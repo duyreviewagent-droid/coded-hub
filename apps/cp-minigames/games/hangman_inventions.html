@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-minigames", "home": "/coded-hub/", "apps": [{"id": "cp-minigames", "pad": {"left": "arrows", "buttons": [["Space", "SPACE"], ["ShiftLeft", "SHIFT", "hold"], ["Enter", "OK"]]}}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Inventions Hangman</title>
+<style>
+:root{
+  --bg-1:#070912; --bg-2:#0d1224;
+  --panel:rgba(255,255,255,0.05); --panel-border:rgba(255,255,255,0.09);
+  --text:#eef1ff; --sub:#8b93b8;
+  --accent:#5ee7ff; --accent2:#c084fc;
+  --good:#4ade80; --bad:#f87171; --gold:#fbbf24;
+  --shadow:0 10px 30px rgba(0,0,0,0.45);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  margin:0; font-family:'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  background:
+    radial-gradient(circle at 15% 0%, #1a2350 0%, transparent 45%),
+    radial-gradient(circle at 85% 100%, #2a1548 0%, transparent 45%),
+    linear-gradient(180deg, var(--bg-1), var(--bg-2));
+  color:var(--text); overflow:hidden; height:100vh; display:flex; flex-direction:column; user-select:none;
+}
+#app{ display:flex; flex-direction:column; height:100%; max-width:900px; margin:0 auto; width:100%; position:relative; }
+#topbar{ display:flex; align-items:center; gap:10px; padding:12px 14px; background:linear-gradient(180deg, rgba(255,255,255,0.04), transparent); border-bottom:1px solid var(--panel-border); flex-shrink:0; position:relative; z-index:20; }
+#titleText{ font-size:15px; font-weight:800; letter-spacing:3px; margin:0; flex:1; text-align:center; background:linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.iconBtn{ background:var(--panel); border:1px solid var(--panel-border); color:var(--text); width:36px;height:36px; border-radius:10px; font-size:16px; display:flex;align-items:center;justify-content:center; cursor:pointer; text-decoration:none; flex-shrink:0; transition:transform .12s ease; }
+.iconBtn:active{ transform:scale(0.9); }
+.iconBtn.muted{ opacity:0.4; }
+#saveFlash{ position:absolute; top:52px; right:14px; background:rgba(74,222,128,0.15); border:1px solid rgba(74,222,128,0.4); color:var(--good); font-size:11px; font-weight:700; letter-spacing:1px; padding:4px 10px; border-radius:20px; opacity:0; pointer-events:none; transform:translateY(-6px); transition:opacity .3s ease, transform .3s ease; z-index:30; }
+#saveFlash.show{ opacity:1; transform:translateY(0); }
+main{ flex:1; position:relative; padding:16px; overflow-y:auto; display:flex; flex-direction:column; min-height:0; }
+.hud{ display:flex; justify-content:space-between; align-items:center; padding:4px 4px 14px; font-size:13px; color:var(--sub); flex-wrap:wrap; gap:8px; }
+.hud .stat{ background:var(--panel); border:1px solid var(--panel-border); padding:6px 12px; border-radius:10px; }
+.hud .stat b{ color:var(--text); font-size:15px; }
+.stage{ flex:1; position:relative; border-radius:20px; border:1px solid var(--panel-border); background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.15)); overflow:hidden; box-shadow:inset 0 0 40px rgba(0,0,0,0.3); min-height:280px; }
+.overlay{ position:absolute; inset:0; background:rgba(6,8,18,0.72); backdrop-filter:blur(4px); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; padding:20px; z-index:15; }
+.overlay.hidden{ display:none; }
+.overlay h2{ margin:0; font-size:22px; }
+.overlay p{ margin:0; color:var(--sub); font-size:13px; max-width:340px; }
+.overlay .bigScore{ font-size:40px; font-weight:800; color:var(--gold); margin:4px 0; text-shadow:0 0 20px rgba(251,191,36,0.4); }
+.btn{ background:linear-gradient(135deg, var(--accent), var(--accent2)); color:#0a0e1c; border:none; font-weight:800; font-size:14px; padding:12px 26px; border-radius:14px; cursor:pointer; box-shadow:0 6px 18px rgba(94,231,255,0.25); transition:transform .12s ease; letter-spacing:.4px; }
+.btn:active{ transform:scale(0.95); }
+.btn.secondary{ background:var(--panel); color:var(--text); border:1px solid var(--panel-border); box-shadow:none; }
+.particle{ position:absolute; width:6px; height:6px; border-radius:50%; pointer-events:none; }
+::-webkit-scrollbar{ width:0; height:0; }
+/* MOBILE-HARDENING */
+input, textarea, select { font-size:16px; }
+button, a, .btn, .iconBtn { touch-action: manipulation; }
+#topbar { padding-top: calc(12px + env(safe-area-inset-top)); }
+#app { padding-bottom: env(safe-area-inset-bottom); }
+@media (max-width:480px){
+  .overlay h2{ font-size:19px; }
+  .overlay .bigScore{ font-size:32px; }
+  .btn{ padding:13px 22px; font-size:14px; }
+}
+
+/* ===== Inventions theme palette ===== */
+:root{ --accent:#fde047; --accent2:#38bdf8; --gold:#fbbf24; }
+.stage::before{
+  content:'💡'; position:absolute; right:-10px; bottom:-30px; font-size:190px; opacity:0.05;
+  pointer-events:none; z-index:0; transform:rotate(-4deg);
+}
+
+/* hangman-specific (shared engine layout) */
+#gameArea{ display:flex; flex-direction:column; align-items:center; height:100%; padding:10px 6px; gap:12px; position:relative; z-index:1; }
+#hintBadge{ background:rgba(253,224,71,0.14); border:1px solid rgba(253,224,71,0.4); color:var(--accent); font-size:11px; font-weight:700; letter-spacing:1px; padding:4px 10px; border-radius:20px; text-transform:uppercase; }
+#figureWrap{ width:150px; height:150px; flex-shrink:0; }
+#wordDisplay{ display:flex; gap:6px; flex-wrap:wrap; justify-content:center; font-size:26px; font-weight:800; letter-spacing:2px; min-height:40px; }
+.letterSlot{ width:30px; text-align:center; border-bottom:3px solid var(--panel-border); }
+.letterSlot.revealed{ border-color:var(--accent); color:var(--accent); }
+#wrongCount{ font-size:12px; color:var(--sub); }
+#keyboard{ display:flex; flex-wrap:wrap; justify-content:center; gap:6px; max-width:480px; margin-top:auto; }
+.key{
+  background:var(--panel); border:1px solid var(--panel-border); color:var(--text);
+  font-size:14px; font-weight:700; width:34px; height:40px; border-radius:8px; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; touch-action:manipulation;
+  transition:transform .1s ease, background .2s ease;
+}
+.key:active{ transform:scale(0.92); }
+.key.correctKey{ background:rgba(74,222,128,0.3); border-color:var(--good); color:#eafff0; }
+.key.wrongKey{ background:rgba(248,113,113,0.3); border-color:var(--bad); color:#fff0f0; opacity:0.6; }
+.key.usedKey{ pointer-events:none; }
+@media (max-width:420px){
+  .key{ width:28px; height:38px; font-size:12px; }
+  #wordDisplay{ font-size:20px; }
+  .letterSlot{ width:22px; }
+}
+.shakeStage{ animation:shakeAnim 0.35s ease; }
+@keyframes shakeAnim{ 10%,90%{transform:translateX(-2px);} 20%,80%{transform:translateX(4px);} 30%,50%,70%{transform:translateX(-8px);} 40%,60%{transform:translateX(8px);} }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <a class="iconBtn" href="../index.html" aria-label="Back to Minigames">←</a>
+    <h1 id="titleText">INVENTIONS HANGMAN</h1>
+    <button id="musicBtn" class="iconBtn" aria-label="Toggle music">🎵</button>
+    <button id="sfxBtn" class="iconBtn" aria-label="Toggle sound effects">🔊</button>
+    <div id="saveFlash">SAVED</div>
+  </header>
+  <main>
+    <div class="hud">
+      <div class="stat">Wrong <b id="wrongStat">0</b>/6</div>
+      <div class="stat">Streak <b id="streakStat">0</b></div>
+      <div class="stat">Best Streak <b id="bestStat">0</b></div>
+    </div>
+    <div class="stage" id="stage">
+      <div id="gameArea">
+        <div id="hintBadge">Category</div>
+        <div id="figureWrap">
+          <svg viewBox="0 0 150 150" width="150" height="150">
+            <rect x="65" y="120" width="20" height="10" rx="2" fill="rgba(255,255,255,0.05)" stroke="var(--accent)" stroke-width="2"/>
+            <line x1="68" y1="130" x2="68" y2="136" stroke="var(--accent)" stroke-width="2"/>
+            <line x1="75" y1="130" x2="75" y2="138" stroke="var(--accent)" stroke-width="2"/>
+            <line x1="82" y1="130" x2="82" y2="136" stroke="var(--accent)" stroke-width="2"/>
+            <circle cx="75" cy="80" r="45" fill="rgba(253,224,71,0.05)" stroke="var(--accent)" stroke-width="3"/>
+            <path d="M60 65 L68 90 L82 70 L90 95" stroke="var(--accent2)" stroke-width="2" fill="none"/>
+            <g id="partHead" style="opacity:0"><path d="M60 65 L68 90 L82 70 L90 95" stroke="#fde047" stroke-width="3" fill="none"/></g>
+            <g id="partBody" style="opacity:0"><polygon points="70,55 78,55 72,68 80,68 66,82 72,70 64,70" fill="#fde047"/></g>
+            <path id="partArmL" d="M45 60 L60 45" stroke="#f87171" stroke-width="2" fill="none" style="opacity:0"/>
+            <path id="partArmR" d="M105 60 L90 45" stroke="#f87171" stroke-width="2" fill="none" style="opacity:0"/>
+            <circle id="partLegL" cx="75" cy="35" r="8" fill="#94a3b8" style="opacity:0"/>
+            <g id="partLegR" style="opacity:0">
+              <circle cx="75" cy="80" r="45" fill="#0a0e1c" opacity="0.55"/>
+              <line x1="75" y1="80" x2="55" y2="55" stroke="#f87171" stroke-width="2"/>
+              <line x1="75" y1="80" x2="95" y2="55" stroke="#f87171" stroke-width="2"/>
+              <line x1="75" y1="80" x2="45" y2="85" stroke="#f87171" stroke-width="2"/>
+              <line x1="75" y1="80" x2="105" y2="85" stroke="#f87171" stroke-width="2"/>
+              <line x1="75" y1="80" x2="60" y2="110" stroke="#f87171" stroke-width="2"/>
+              <line x1="75" y1="80" x2="90" y2="110" stroke="#f87171" stroke-width="2"/>
+            </g>
+          </svg>
+        </div>
+        <div id="wordDisplay"></div>
+        <div id="wrongCount">Wrong guesses: <span id="wrongLetters"></span></div>
+        <div id="keyboard"></div>
+      </div>
+
+      <div class="overlay" id="startOverlay">
+        <h2>💡 Inventions Hangman</h2>
+        <p>Guess the hidden invention one letter at a time before the lightbulb takes 6 wrong guesses and shatters! Use the on-screen keyboard or your physical keyboard.</p>
+        <p id="bestStartText">Best win streak: 0</p>
+        <button class="btn" id="startBtn">Start</button>
+      </div>
+      <div class="overlay hidden" id="overOverlay">
+        <h2 id="overTitle">Nice!</h2>
+        <div class="bigScore" id="finalScore">0</div>
+        <p id="revealWordText"></p>
+        <p id="bestText">Best: 0</p>
+        <button class="btn" id="retryBtn">Play Again</button>
+        <a class="btn secondary" href="../index.html">Home</a>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+// ===== Shared Audio Engine =====
+const Audio1 = (function(){
+  let ctx = null, master, musicGain, sfxGain;
+  let musicMuted = false, sfxMuted = false;
+  let musicVol = 0.3, sfxVol = 0.6;
+  let musicPlaying = false;
+  let schedulerTimer = null;
+  let nextStepTime = 0, stepCounter = 0;
+  const stepDur = 60 / 100 / 4;
+
+  const chords = [
+    { root: 220.00, notes: [220.00, 261.63, 329.63] },
+    { root: 174.61, notes: [174.61, 220.00, 261.63] },
+    { root: 261.63, notes: [261.63, 329.63, 392.00] },
+    { root: 196.00, notes: [196.00, 246.94, 293.66] },
+  ];
+
+  function ensure(){
+    if(ctx) return;
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain(); master.gain.value = 1; master.connect(ctx.destination);
+    musicGain = ctx.createGain(); musicGain.gain.value = musicMuted ? 0 : musicVol; musicGain.connect(master);
+    sfxGain = ctx.createGain(); sfxGain.gain.value = sfxMuted ? 0 : sfxVol; sfxGain.connect(master);
+  }
+  function resume(){ ensure(); if(ctx.state === 'suspended') ctx.resume(); }
+
+  function playTone(when, freq, dur, type, vol, gainNode, slideTo){
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, when);
+    if(slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), when + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0005, vol), when + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    osc.connect(g); g.connect(gainNode);
+    osc.start(when); osc.stop(when + dur + 0.03);
+  }
+  function playNoise(when, dur, vol, gainNode){
+    const bufferSize = Math.floor(ctx.sampleRate * dur);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for(let i=0;i<bufferSize;i++){ data[i] = (Math.random()*2-1) * (1 - i/bufferSize); }
+    const src = ctx.createBufferSource(); src.buffer = buffer;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, when);
+    g.gain.exponentialRampToValueAtTime(0.0005, when + dur);
+    src.connect(g); g.connect(gainNode);
+    src.start(when);
+  }
+  function tone(opts){
+    ensure();
+    const when = ctx.currentTime + (opts.start || 0);
+    playTone(when, opts.freq, opts.dur !== undefined ? opts.dur : 0.15, opts.type || 'sine', opts.vol !== undefined ? opts.vol : 0.4, sfxGain, opts.slideTo);
+  }
+  function noise(opts){
+    ensure();
+    const when = ctx.currentTime + (opts.start || 0);
+    playNoise(when, opts.dur !== undefined ? opts.dur : 0.2, opts.vol !== undefined ? opts.vol : 0.4, sfxGain);
+  }
+
+  const sfx = {
+    click(){ tone({freq:700, dur:0.05, type:'square', vol:0.22}); },
+    select(){ tone({freq:340, dur:0.06, type:'sine', vol:0.22}); },
+    success(){ [523.25,659.25,783.99].forEach((f,i)=>tone({freq:f, start:i*0.08, dur:0.15, type:'triangle', vol:0.28})); },
+    fail(){ tone({freq:220, slideTo:80, dur:0.25, type:'sawtooth', vol:0.28}); },
+    win(){ [523.25,659.25,783.99,1046.5].forEach((f,i)=>tone({freq:f, start:i*0.1, dur:0.2, type:'triangle', vol:0.32})); },
+    gameOver(){ [392,329.63,261.63,196].forEach((f,i)=>tone({freq:f, start:i*0.12, dur:0.18, type:'sawtooth', vol:0.28})); },
+    countdownGo(){ tone({freq:880, dur:0.2, type:'square', vol:0.32}); },
+    correctLetter(){ tone({freq:1174.7, dur:0.06, type:'sine', vol:0.28}); },
+    wrongLetter(){ noise({dur:0.1, vol:0.34}); tone({freq:2000, slideTo:400, dur:0.08, type:'square', vol:0.16}); },
+  };
+
+  function scheduleStep(idx, when){
+    const barIndex = Math.floor(idx/16) % chords.length;
+    const chord = chords[barIndex];
+    const pos = idx % 16;
+    if(pos === 0) chord.notes.forEach(f => playTone(when, f, stepDur*15.2, 'sine', 0.05, musicGain));
+    if(pos === 0 || pos === 8) playTone(when, chord.root/2, stepDur*3.4, 'triangle', 0.11, musicGain);
+    if(pos % 2 === 0){
+      const arpIdx = (pos/2) % chord.notes.length;
+      playTone(when, chord.notes[arpIdx]*2, stepDur*0.85, 'triangle', 0.07, musicGain);
+    }
+  }
+  function schedulerTick(){
+    while(nextStepTime < ctx.currentTime + 0.2){
+      scheduleStep(stepCounter, nextStepTime);
+      nextStepTime += stepDur;
+      stepCounter++;
+    }
+  }
+  function startMusic(){
+    ensure(); resume();
+    if(musicPlaying) return;
+    musicPlaying = true;
+    stepCounter = 0;
+    nextStepTime = ctx.currentTime + 0.1;
+    schedulerTick();
+    schedulerTimer = setInterval(schedulerTick, 50);
+  }
+  function stopMusic(){ musicPlaying = false; if(schedulerTimer){ clearInterval(schedulerTimer); schedulerTimer = null; } }
+  function setMusicMuted(m){ musicMuted = m; if(musicGain) musicGain.gain.value = m ? 0 : musicVol; }
+  function setSfxMuted(m){ sfxMuted = m; if(sfxGain) sfxGain.gain.value = m ? 0 : sfxVol; }
+
+  return { ensure, resume, sfx, startMusic, stopMusic, setMusicMuted, setSfxMuted };
+})();
+
+let musicOn = true, sfxOn = true;
+document.getElementById('musicBtn').addEventListener('click', ()=>{
+  Audio1.resume();
+  musicOn = !musicOn;
+  Audio1.setMusicMuted(!musicOn);
+  document.getElementById('musicBtn').classList.toggle('muted', !musicOn);
+  document.getElementById('musicBtn').textContent = musicOn ? '🎵' : '🔇';
+});
+document.getElementById('sfxBtn').addEventListener('click', ()=>{
+  Audio1.resume();
+  sfxOn = !sfxOn;
+  Audio1.setSfxMuted(!sfxOn);
+  document.getElementById('sfxBtn').classList.toggle('muted', !sfxOn);
+  if(sfxOn) Audio1.sfx.click();
+});
+let musicStarted = false;
+function kickstartAudio(){
+  if(musicStarted) return;
+  musicStarted = true;
+  Audio1.resume();
+  Audio1.startMusic();
+  window.removeEventListener('pointerdown', kickstartAudio);
+  window.removeEventListener('keydown', kickstartAudio);
+}
+window.addEventListener('pointerdown', kickstartAudio, {once:true});
+window.addEventListener('keydown', kickstartAudio, {once:true});
+
+// ===== Shared Save Engine =====
+const SAVE_KEY = 'minigames-save-v1';
+function loadAll(){ try{ return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; }catch(e){ return {}; } }
+function saveField(field, value){
+  const all = loadAll();
+  all[field] = value;
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(all)); }catch(e){}
+}
+let dirty = false;
+function markDirty(){ dirty = true; }
+function flashSaved(){
+  const el = document.getElementById('saveFlash');
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), 1400);
+}
+setInterval(()=>{ if(dirty){ dirty = false; flashSaved(); } }, 30000);
+
+// ===== Particle helper =====
+function burstParticles(container, x, y, color, count){
+  count = count || 10;
+  for(let i=0;i<count;i++){
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = x+'px'; p.style.top = y+'px';
+    p.style.background = color; p.style.boxShadow = '0 0 6px '+color;
+    container.appendChild(p);
+    const angle = Math.random()*Math.PI*2;
+    const dist = 30 + Math.random()*50;
+    const dx = Math.cos(angle)*dist, dy = Math.sin(angle)*dist;
+    const dur = 400 + Math.random()*300;
+    p.animate([
+      { transform:'translate(0,0) scale(1)', opacity:1 },
+      { transform:`translate(${dx}px, ${dy}px) scale(0)`, opacity:0 }
+    ], { duration:dur, easing:'cubic-bezier(.2,.7,.3,1)' });
+    setTimeout(()=>p.remove(), dur+50);
+  }
+}
+
+// ===== Inventions word bank =====
+const WORD_BANK = [
+  {word:'TELEPHONE', cat:'Communication'}, {word:'TELEVISION', cat:'Communication'}, {word:'INTERNET', cat:'Communication'},
+  {word:'RADIO', cat:'Communication'}, {word:'CAMERA', cat:'Communication'}, {word:'TYPEWRITER', cat:'Communication'},
+  {word:'TELEGRAPH', cat:'Communication'}, {word:'PHOTOGRAPH', cat:'Communication'},
+  {word:'AUTOMOBILE', cat:'Transportation'}, {word:'BICYCLE', cat:'Transportation'}, {word:'AIRPLANE', cat:'Transportation'},
+  {word:'HELICOPTER', cat:'Transportation'}, {word:'SUBMARINE', cat:'Transportation'}, {word:'ROCKET', cat:'Transportation'},
+  {word:'LOCOMOTIVE', cat:'Transportation'}, {word:'PARACHUTE', cat:'Transportation'},
+  {word:'VACCINE', cat:'Science & Medicine'}, {word:'PENICILLIN', cat:'Science & Medicine'}, {word:'XRAY', cat:'Science & Medicine'},
+  {word:'INSULIN', cat:'Science & Medicine'}, {word:'ANESTHESIA', cat:'Science & Medicine'}, {word:'MICROSCOPE', cat:'Science & Medicine'},
+  {word:'THERMOMETER', cat:'Science & Medicine'}, {word:'STETHOSCOPE', cat:'Science & Medicine'},
+  {word:'ZIPPER', cat:'Everyday'}, {word:'VELCRO', cat:'Everyday'}, {word:'REFRIGERATOR', cat:'Everyday'},
+  {word:'MICROWAVE', cat:'Everyday'}, {word:'ELEVATOR', cat:'Everyday'}, {word:'ESCALATOR', cat:'Everyday'},
+  {word:'DISHWASHER', cat:'Everyday'}, {word:'VACUUM', cat:'Everyday'},
+  {word:'BATTERY', cat:'Energy'}, {word:'GENERATOR', cat:'Energy'}, {word:'TURBINE', cat:'Energy'},
+  {word:'DYNAMO', cat:'Energy'}, {word:'SOLARPANEL', cat:'Energy'}, {word:'LIGHTBULB', cat:'Energy'},
+  {word:'ENGINE', cat:'Energy'}, {word:'TRANSFORMER', cat:'Energy'},
+  {word:'GUNPOWDER', cat:'Navigation & Discovery'}, {word:'COMPASS', cat:'Navigation & Discovery'}, {word:'SEXTANT', cat:'Navigation & Discovery'},
+  {word:'GYROSCOPE', cat:'Navigation & Discovery'},
+];
+const FIELD = 'hangman_inventions';
+const MAX_WRONG = 6;
+const PART_ORDER = ['partHead','partBody','partArmL','partArmR','partLegL','partLegR'];
+
+let currentWord = '';
+let currentCat = '';
+let guessedLetters = new Set();
+let wrongCount = 0;
+let streak = 0;
+let best = loadAll()[FIELD] || 0;
+let gameActive = false;
+
+const stage = document.getElementById('stage');
+const hintBadge = document.getElementById('hintBadge');
+const wordDisplay = document.getElementById('wordDisplay');
+const wrongLettersEl = document.getElementById('wrongLetters');
+const keyboardEl = document.getElementById('keyboard');
+const wrongStat = document.getElementById('wrongStat');
+const streakStat = document.getElementById('streakStat');
+const bestStat = document.getElementById('bestStat');
+const startOverlay = document.getElementById('startOverlay');
+const overOverlay = document.getElementById('overOverlay');
+const finalScore = document.getElementById('finalScore');
+const bestText = document.getElementById('bestText');
+const bestStartText = document.getElementById('bestStartText');
+const overTitle = document.getElementById('overTitle');
+const revealWordText = document.getElementById('revealWordText');
+
+bestStat.textContent = best;
+streakStat.textContent = 0;
+bestStartText.textContent = 'Best win streak: ' + best;
+
+function buildKeyboard(){
+  keyboardEl.innerHTML = '';
+  const rows = 'QWERTYUIOP ASDFGHJKL ZXCVBNM'.split(' ');
+  rows.join('').split('').forEach(letter => {
+    const key = document.createElement('button');
+    key.className = 'key';
+    key.textContent = letter;
+    key.dataset.letter = letter;
+    key.addEventListener('click', () => guessLetter(letter));
+    keyboardEl.appendChild(key);
+  });
+}
+
+function pickWord(){
+  const entry = WORD_BANK[Math.floor(Math.random()*WORD_BANK.length)];
+  return entry;
+}
+
+function renderWord(){
+  wordDisplay.innerHTML = '';
+  currentWord.split('').forEach(letter => {
+    const slot = document.createElement('div');
+    slot.className = 'letterSlot';
+    if(guessedLetters.has(letter)){
+      slot.textContent = letter;
+      slot.classList.add('revealed');
+    } else {
+      slot.textContent = '';
+    }
+    wordDisplay.appendChild(slot);
+  });
+}
+
+function renderParts(){
+  for(let i=0;i<PART_ORDER.length;i++){
+    const el = document.getElementById(PART_ORDER[i]);
+    el.style.opacity = i < wrongCount ? '1' : '0';
+  }
+}
+
+function updateWrongList(){
+  const wrong = Array.from(guessedLetters).filter(l => !currentWord.includes(l));
+  wrongLettersEl.textContent = wrong.join(' ') || '—';
+}
+
+function guessLetter(letter){
+  if(!gameActive || guessedLetters.has(letter)) return;
+  guessedLetters.add(letter);
+  const keyEl = keyboardEl.querySelector(`[data-letter="${letter}"]`);
+  if(keyEl) keyEl.classList.add('usedKey');
+
+  if(currentWord.includes(letter)){
+    Audio1.sfx.correctLetter();
+    if(keyEl) keyEl.classList.add('correctKey');
+    const stageRect = stage.getBoundingClientRect();
+    burstParticles(stage, stageRect.width/2, stageRect.height/2, 'var(--good)', 8);
+    renderWord();
+    updateWrongList();
+    checkWin();
+  } else {
+    wrongCount++;
+    Audio1.sfx.wrongLetter();
+    if(keyEl) keyEl.classList.add('wrongKey');
+    stage.classList.add('shakeStage');
+    setTimeout(()=>stage.classList.remove('shakeStage'), 350);
+    wrongStat.textContent = wrongCount;
+    renderParts();
+    updateWrongList();
+    checkLose();
+  }
+}
+
+function checkWin(){
+  const allRevealed = currentWord.split('').every(l => guessedLetters.has(l));
+  if(allRevealed){
+    gameActive = false;
+    streak++;
+    if(streak > best){
+      best = streak;
+      saveField(FIELD, best);
+      markDirty();
+    }
+    streakStat.textContent = streak;
+    bestStat.textContent = best;
+    Audio1.sfx.win();
+    overTitle.textContent = '🎉 Eureka!';
+    finalScore.textContent = streak;
+    revealWordText.textContent = 'The word was: ' + currentWord;
+    bestText.textContent = 'Best streak: ' + best;
+    setTimeout(()=>overOverlay.classList.remove('hidden'), 600);
+  }
+}
+
+function checkLose(){
+  if(wrongCount >= MAX_WRONG){
+    gameActive = false;
+    streak = 0;
+    streakStat.textContent = 0;
+    Audio1.sfx.gameOver();
+    overTitle.textContent = '💡 Bulb Shattered!';
+    finalScore.textContent = 0;
+    revealWordText.textContent = 'The word was: ' + currentWord;
+    bestText.textContent = 'Best streak: ' + best;
+    guessedLetters = new Set(currentWord.split(''));
+    renderWord();
+    setTimeout(()=>overOverlay.classList.remove('hidden'), 600);
+  }
+}
+
+function startGame(){
+  Audio1.resume();
+  const entry = pickWord();
+  currentWord = entry.word;
+  currentCat = entry.cat;
+  hintBadge.textContent = currentCat;
+  guessedLetters = new Set();
+  wrongCount = 0;
+  gameActive = true;
+  wrongStat.textContent = 0;
+  buildKeyboard();
+  renderWord();
+  renderParts();
+  updateWrongList();
+  startOverlay.classList.add('hidden');
+  overOverlay.classList.add('hidden');
+}
+
+document.getElementById('startBtn').addEventListener('click', () => {
+  Audio1.sfx.click();
+  startGame();
+});
+document.getElementById('retryBtn').addEventListener('click', () => {
+  Audio1.sfx.click();
+  startGame();
+});
+
+window.addEventListener('keydown', (e) => {
+  if(!gameActive) return;
+  const letter = e.key.toUpperCase();
+  if(letter.length === 1 && letter >= 'A' && letter <= 'Z'){
+    guessLetter(letter);
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+All recordings are CC0 / public domain.
+applause.mp3 - "Applause in a large hall or church", CC0 https://opengameart.org/content/applause-in-a-large-hall-or-church
+hurray.mp3   - "Hurray.ogg" (public domain) https://commons.wikimedia.org/wiki/File:Hurray.ogg
+ohh.mp3      - "Ohhh ahhh.ogg" (public domain) https://commons.wikimedia.org/wiki/File:Ohhh_ahhh.ogg
+crowd_0..2.mp3 - "Crowd Shouting/Speaking Ambience" by StarNinjas, CC0 https://opengameart.org/content/crowd-shoutingspeaking-ambience
+All music is original and synthesized live in the game (js/music.js).

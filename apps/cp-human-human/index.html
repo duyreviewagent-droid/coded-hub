@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-human-human", "home": "/coded-hub/", "apps": [{"id": "cp-human-human", "pad": {"buttons": [["Space", "SPACE", "big"], ["Enter", "OK"], ["Escape", "ESC"]]}}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>HUMAN</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color: #e9e6e1; user-select: none; -webkit-user-select: none;
+    font-family: -apple-system, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  canvas#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+  canvas#gl:active { cursor: grabbing; }
+  #load { position: fixed; inset: 0; display: grid; place-content: center; gap: 14px; text-align: center; background: #000; transition: opacity 1.2s; z-index: 5; }
+  body.ready #load { opacity: 0; pointer-events: none; }
+  #load .bar { width: 180px; height: 1px; background: #222; }
+  #loadbar { height: 1px; width: 0; background: #ddd; transition: width .2s; }
+  #loadtext { font-size: 11px; letter-spacing: .3em; color: #777; text-transform: uppercase; }
+
+  #title { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding-bottom: 9vh; cursor: pointer; transition: opacity 1.6s; z-index: 3;
+    background: radial-gradient(ellipse at 50% 120%, rgba(0,0,0,0) 30%, rgba(0,0,0,.55) 100%); }
+  #title.gone { opacity: 0; pointer-events: none; }
+  #title h1 { margin: 0; font-weight: 200; font-size: clamp(48px, 9vw, 120px); letter-spacing: .55em; padding-left: .55em; color: #f3f0ea; }
+  #title p { margin: 18px 0 0; font-size: 12px; letter-spacing: .4em; text-transform: uppercase; color: #8a8580; animation: breathe 3.2s ease-in-out infinite; }
+  @keyframes breathe { 50% { opacity: .35; } }
+
+  .hud { position: fixed; pointer-events: none; opacity: 0; transition: opacity 1.5s 1s; text-shadow: 0 1px 6px #000; }
+  body.playing .hud { opacity: 1; }
+  #stats { left: 28px; bottom: 24px; font-size: 12px; letter-spacing: .14em; color: #9b968f; text-transform: uppercase; line-height: 1.9; }
+  #stats b { color: #ece8e2; font-weight: 500; letter-spacing: .06em; font-variant-numeric: tabular-nums; margin-right: 4px; }
+  #pace { color: #6f6a64; }
+  #stamina { position: fixed; left: 50%; bottom: 30px; width: 160px; margin-left: -80px; height: 2px; background: rgba(255,255,255,.08); transition: opacity .8s; opacity: 0; }
+  #stamina div { height: 100%; background: rgba(240,236,228,.75); }
+  #stamina.winded div { background: #c9583f; }
+  #help { right: 28px; bottom: 24px; font-size: 11px; letter-spacing: .12em; color: #7d7872; text-align: right; line-height: 2; text-transform: uppercase; }
+  #help.fade { opacity: 0 !important; transition: opacity 3s; }
+  #help kbd { font: inherit; color: #ddd8d0; border: 1px solid #3a3733; border-radius: 3px; padding: 0 5px; margin: 0 2px; }
+  #saved { right: 28px; top: 24px; font-size: 10px; letter-spacing: .35em; color: #8d8880; opacity: 0 !important; }
+  #saved.show { animation: flash 2.2s; }
+  @keyframes flash { 15%, 70% { opacity: 1; } }
+
+  #pause { position: fixed; inset: 0; display: none; place-content: center; background: rgba(0,0,0,.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 4; }
+  #pause.show { display: grid; }
+  .panel { width: 340px; text-align: center; }
+  .panel h2 { font-weight: 200; letter-spacing: .5em; padding-left: .5em; margin: 0 0 28px; font-size: 28px; }
+  .panel button { display: block; width: 100%; margin: 8px 0; padding: 11px; background: transparent; border: 1px solid #3c3934; color: #e9e6e1; font: inherit; font-size: 12px; letter-spacing: .3em; text-transform: uppercase; cursor: pointer; border-radius: 2px; }
+  .panel button:hover { background: rgba(255,255,255,.06); border-color: #6a655e; }
+  .panel label { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: #9b968f; margin: 14px 0; }
+  .panel input[type=range] { width: 160px; accent-color: #d9d4cc; }
+  .panel select { background: #111; color: #ddd; border: 1px solid #3c3934; font: inherit; font-size: 11px; padding: 3px 6px; }
+  .panel .keys { margin-top: 22px; font-size: 10px; letter-spacing: .15em; color: #6f6a64; line-height: 2; text-transform: uppercase; }
+  #reset { border-color: #2a2826 !important; color: #8a857e !important; font-size: 10px !important; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div id="load"><div class="bar"><div id="loadbar"></div></div><div id="loadtext">loading</div></div>
+
+<div id="title"><h1>HUMAN</h1><p>click to begin</p></div>
+
+<div class="hud" id="stats"><div><b id="steps">0</b> steps</div><div><b id="dist">0 m</b> walked</div><div id="pace">standing</div></div>
+<div class="hud" id="help">
+  <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk</div>
+  <div><kbd>Space</kbd> jump &nbsp; <kbd>Shift</kbd> run &nbsp; <kbd>C</kbd> sneak</div>
+  <div><kbd>N</kbd> nod &nbsp; <kbd>H</kbd> shake head</div>
+  <div>drag to look &nbsp; scroll to zoom &nbsp; <kbd>P</kbd> pause</div>
+</div>
+<div id="stamina"><div></div></div>
+<div class="hud" id="saved">SAVED</div>
+
+<div id="pause"><div class="panel">
+  <h2>PAUSED</h2>
+  <button id="resume">Resume</button>
+  <label>Music <input id="vmusic" type="range" min="0" max="1" step="0.05"></label>
+  <label>Sound <input id="vsfx" type="range" min="0" max="1" step="0.05"></label>
+  <label>Quality <select id="vq"><option value="0">Low</option><option value="1">Medium</option><option value="2">High</option><option value="3">Ultra</option></select></label>
+  <label>Camera sway <input id="vshake" type="checkbox"></label>
+  <button id="reset">Reset steps</button>
+  <div class="keys">WASD / arrows walk · Space jump<br>Shift run · C sneak<br>N nod · H shake head · V camera behind<br>M music · P / Esc pause</div>
+</div></div>
+
+<script type="importmap">{ "imports": { "three": "./three/three.module.js", "three/addons/": "./three/addons/" } }</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

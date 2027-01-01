@@ -1,0 +1,2308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-idlethrow", "home": "/coded-hub/", "apps": [{"id": "cp-idlethrow", "pad": {"left": "wasd", "buttons": [["Space", "SPACE"]]}}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>IdleThrow — from atoms to the universe</title>
+<style>
+  :root{
+    --bg:#04060d;
+    --panel:rgba(9,14,26,.86);
+    --panel-solid:#090e1a;
+    --line:#1d2c48;
+    --line-hot:#2b4a7a;
+    --fg:#d8e6ff;
+    --dim:#7d90b3;
+    --cyan:#5fe7ff;
+    --amber:#ffc75f;
+    --violet:#b78bff;
+    --green:#6bff9e;
+    --red:#ff6b6b;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);}
+  body{
+    color:var(--fg);
+    font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
+    touch-action:manipulation;
+  }
+  .mono{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;}
+  canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0;}
+
+  /* ---------- HUD ---------- */
+  #hud{position:fixed;inset:0;z-index:2;pointer-events:none;}
+  #hud > *{pointer-events:auto;}
+
+  #topleft{position:absolute;top:12px;left:12px;min-width:212px;}
+  .card{
+    background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);
+    box-shadow:0 6px 26px rgba(0,0,0,.45);
+  }
+  #xpcard{padding:9px 11px;}
+  .lbl{font-size:9.5px;letter-spacing:.16em;color:var(--dim);text-transform:uppercase;}
+  #xpval{font-size:25px;line-height:1.05;font-weight:700;color:var(--cyan);text-shadow:0 0 18px rgba(95,231,255,.35);}
+  #xpval small{font-size:11px;color:var(--dim);font-weight:500;letter-spacing:.1em;}
+  .lvlrow{display:flex;align-items:center;gap:7px;margin-top:7px;}
+  .chip{
+    font-size:10.5px;padding:2px 7px;border-radius:999px;border:1px solid var(--line-hot);
+    background:rgba(43,74,122,.28);color:var(--fg);letter-spacing:.05em;white-space:nowrap;
+  }
+  .chip.sd{border-color:#6a4fa8;background:rgba(120,80,200,.2);color:var(--violet);}
+  .bar{height:5px;border-radius:3px;background:#131c2f;overflow:hidden;flex:1;border:1px solid #16203a;}
+  .bar > i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#2b7fff,var(--cyan));transition:width .25s;}
+  .bar.milestone > i{background:linear-gradient(90deg,#a06bff,var(--amber));}
+
+  #topmid{position:absolute;top:12px;left:50%;transform:translateX(-50%);padding:8px 14px;text-align:center;min-width:240px;max-width:44vw;}
+  #tiername{font-size:14px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--amber);}
+  #nextms{font-size:10.5px;color:var(--dim);margin:5px 0 5px;}
+  #nextms b{color:var(--fg);font-weight:600;}
+
+  #telem{position:absolute;left:12px;bottom:96px;padding:8px 10px;display:none;min-width:186px;}
+  #telem.on{display:block;}
+  .trow{display:flex;justify-content:space-between;gap:14px;font-size:11.5px;margin:2px 0;}
+  .trow span:first-child{color:var(--dim);letter-spacing:.08em;font-size:9.5px;text-transform:uppercase;padding-top:2px;}
+  .trow span:last-child{color:var(--cyan);font-weight:600;}
+
+  /* ---------- throw controls ---------- */
+  #bottom{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:min(430px,92vw);text-align:center;}
+  #lastline{font-size:12px;color:var(--dim);height:17px;margin-bottom:7px;text-shadow:0 1px 6px #000;}
+  #lastline b{color:var(--fg);}
+  #powerwrap{height:15px;border-radius:8px;border:1px solid var(--line-hot);background:#0a1120;overflow:hidden;position:relative;margin-bottom:8px;}
+  #powerfill{height:100%;width:0%;background:linear-gradient(90deg,#2b6cff,#5fe7ff 55%,#ffc75f 82%,#ff5f5f);}
+  #perfzone{position:absolute;top:0;bottom:0;right:0;width:6%;background:repeating-linear-gradient(45deg,rgba(255,255,255,.22) 0 4px,transparent 4px 8px);border-left:1px solid rgba(255,255,255,.5);}
+  #powertext{position:absolute;inset:0;font-size:9.5px;line-height:13px;letter-spacing:.2em;color:#fff;mix-blend-mode:difference;}
+  #throwbtn{
+    width:100%;padding:13px 0;font-size:16px;font-weight:800;letter-spacing:.2em;
+    border-radius:11px;border:1px solid var(--line-hot);cursor:pointer;color:#02121c;
+    background:linear-gradient(180deg,#7ff0ff,#28b6d8);
+    box-shadow:0 0 26px rgba(95,231,255,.28),inset 0 1px 0 rgba(255,255,255,.6);
+    font-family:inherit;transition:transform .06s,filter .12s;
+  }
+  #throwbtn:active{transform:translateY(2px);}
+  #throwbtn.charging{background:linear-gradient(180deg,#ffe08a,#ff9c3d);box-shadow:0 0 30px rgba(255,199,95,.45);}
+  #throwbtn.busy{filter:grayscale(.7) brightness(.72);cursor:default;}
+  #hint{font-size:10px;color:var(--dim);margin-top:6px;letter-spacing:.05em;}
+
+  /* ---------- side panel ---------- */
+  #panel{
+    position:absolute;top:12px;right:12px;bottom:12px;width:322px;display:flex;flex-direction:column;
+    border-radius:12px;overflow:hidden;
+  }
+  #tabs{display:flex;border-bottom:1px solid var(--line);flex:0 0 auto;}
+  .tab{
+    flex:1;padding:9px 0;font-size:10px;letter-spacing:.13em;text-align:center;cursor:pointer;
+    color:var(--dim);background:transparent;border:0;font-family:inherit;text-transform:uppercase;font-weight:600;
+  }
+  .tab.on{color:var(--cyan);background:rgba(95,231,255,.09);box-shadow:inset 0 -2px 0 var(--cyan);}
+  #panelbody{flex:1;overflow-y:auto;overflow-x:hidden;padding:9px;scrollbar-width:thin;}
+  #panelbody::-webkit-scrollbar{width:7px;}
+  #panelbody::-webkit-scrollbar-thumb{background:#22334f;border-radius:4px;}
+  .page{display:none;}
+  .page.on{display:block;}
+
+  #buymode{display:flex;gap:5px;margin-bottom:8px;}
+  .bm{
+    flex:1;font-size:10px;padding:5px 0;border-radius:6px;border:1px solid var(--line);
+    background:#0c1424;color:var(--dim);cursor:pointer;font-family:inherit;letter-spacing:.08em;
+  }
+  .bm.on{border-color:var(--cyan);color:var(--cyan);background:rgba(95,231,255,.12);}
+
+  .up{
+    border:1px solid var(--line);border-radius:9px;padding:8px 9px;margin-bottom:7px;background:rgba(12,19,33,.72);
+    cursor:pointer;transition:border-color .12s,background .12s;position:relative;overflow:hidden;
+  }
+  .up:hover{border-color:var(--line-hot);background:rgba(18,28,48,.8);}
+  .up.no{opacity:.5;cursor:default;}
+  .up.no:hover{border-color:var(--line);}
+  .up.locked{opacity:.42;cursor:default;filter:grayscale(.6);}
+  .up .n{font-size:12.5px;font-weight:700;display:flex;justify-content:space-between;gap:8px;align-items:baseline;}
+  .up .n em{font-style:normal;font-size:10px;color:var(--dim);font-weight:600;}
+  .up .d{font-size:10.5px;color:var(--dim);margin:3px 0 5px;line-height:1.35;}
+  .up .e{font-size:10.5px;color:var(--green);}
+  .up .c{font-size:11.5px;color:var(--amber);font-weight:700;text-align:right;margin-top:3px;}
+  .up.no .c{color:var(--red);}
+
+  .ammo{border:1px solid var(--line);border-radius:9px;padding:8px 9px;margin-bottom:7px;display:flex;gap:9px;align-items:center;background:rgba(12,19,33,.72);cursor:pointer;}
+  .ammo.on{border-color:var(--cyan);background:rgba(95,231,255,.1);}
+  .ammo.locked{opacity:.4;cursor:default;}
+  .ammo .dot{width:22px;height:22px;border-radius:50%;flex:0 0 auto;box-shadow:0 0 12px currentColor;}
+  .ammo .info{flex:1;min-width:0;}
+  .ammo .info b{font-size:12px;display:block;}
+  .ammo .info span{font-size:9.5px;color:var(--dim);display:block;line-height:1.3;}
+  .ammo .buy{font-size:10.5px;color:var(--amber);font-weight:700;white-space:nowrap;}
+
+  .ms{display:flex;gap:8px;align-items:center;padding:5px 6px;border-radius:7px;font-size:11px;border:1px solid transparent;}
+  .ms.done{color:var(--green);}
+  .ms.now{border-color:var(--amber);background:rgba(255,199,95,.08);}
+  .ms.todo{color:#5b6d8f;}
+  .ms .k{width:19px;text-align:center;flex:0 0 auto;}
+  .ms .nm{flex:1;}
+  .ms .dv{color:var(--dim);font-size:10px;}
+
+  .stat{display:flex;justify-content:space-between;font-size:11.5px;padding:4px 2px;border-bottom:1px solid rgba(29,44,72,.5);}
+  .stat span:first-child{color:var(--dim);}
+  .sect{font-size:9.5px;letter-spacing:.16em;color:var(--dim);text-transform:uppercase;margin:12px 0 6px;border-bottom:1px solid var(--line);padding-bottom:4px;}
+  .btn{
+    width:100%;padding:9px;border-radius:8px;border:1px solid var(--line-hot);background:#101a2e;color:var(--fg);
+    font-family:inherit;font-size:11.5px;cursor:pointer;letter-spacing:.08em;margin-top:7px;font-weight:600;
+  }
+  .btn:hover{background:#16233c;}
+  .btn.hot{border-color:#a06bff;color:#dcc7ff;background:rgba(120,80,200,.16);}
+  .btn.hot:hover{background:rgba(120,80,200,.3);}
+  .btn.off{opacity:.45;cursor:default;}
+  .row2{display:flex;gap:7px;}
+  .slider{width:100%;margin:7px 0 2px;accent-color:#5fe7ff;}
+
+  /* ---------- toasts / flashes ---------- */
+  #toasts{position:absolute;top:78px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;z-index:5;pointer-events:none;}
+  .toast{
+    padding:7px 15px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.06em;
+    background:rgba(9,14,26,.92);border:1px solid var(--line-hot);animation:tin .35s ease both;white-space:nowrap;
+    box-shadow:0 4px 22px rgba(0,0,0,.5);
+  }
+  .toast.gold{border-color:var(--amber);color:var(--amber);box-shadow:0 0 24px rgba(255,199,95,.3);}
+  .toast.vio{border-color:#a06bff;color:var(--violet);}
+  .toast.grn{border-color:var(--green);color:var(--green);}
+  @keyframes tin{from{opacity:0;transform:translateY(-10px) scale(.94);}to{opacity:1;transform:none;}}
+  .toast.out{animation:tout .4s ease both;}
+  @keyframes tout{to{opacity:0;transform:translateY(-8px);}}
+
+  #savedFlash{
+    position:absolute;left:12px;bottom:14px;font-size:10.5px;letter-spacing:.18em;color:var(--green);
+    opacity:0;transition:opacity .3s;text-shadow:0 0 10px rgba(107,255,158,.6);
+  }
+  #savedFlash.show{opacity:1;}
+
+  #bigmsg{
+    position:absolute;top:34%;left:50%;transform:translate(-50%,-50%);text-align:center;
+    font-size:min(7vw,46px);font-weight:900;letter-spacing:.05em;pointer-events:none;opacity:0;
+    text-shadow:0 0 40px rgba(255,199,95,.7),0 4px 20px #000;white-space:nowrap;
+  }
+  #bigmsg.pop{animation:bigpop 1.9s ease both;}
+  @keyframes bigpop{
+    0%{opacity:0;transform:translate(-50%,-50%) scale(.6);}
+    15%{opacity:1;transform:translate(-50%,-50%) scale(1.06);}
+    75%{opacity:1;transform:translate(-50%,-50%) scale(1);}
+    100%{opacity:0;transform:translate(-50%,-58%) scale(1);}
+  }
+
+  /* ---------- overlays ---------- */
+  .ovl{
+    position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(ellipse at 50% 40%,rgba(20,40,80,.6),rgba(2,4,10,.95));
+    backdrop-filter:blur(4px);
+  }
+  .ovl.hide{display:none;}
+  .box{
+    width:min(520px,92vw);max-height:86vh;overflow:auto;padding:24px;border-radius:16px;text-align:center;
+    background:var(--panel-solid);border:1px solid var(--line-hot);box-shadow:0 20px 70px rgba(0,0,0,.7);
+  }
+  .box h1{font-size:min(11vw,52px);margin:0 0 4px;letter-spacing:.03em;font-weight:900;
+    background:linear-gradient(95deg,#5fe7ff,#b78bff 55%,#ffc75f);-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .box h2{font-size:19px;margin:0 0 10px;color:var(--amber);letter-spacing:.06em;}
+  .box p{font-size:13px;color:var(--dim);line-height:1.6;margin:9px 0;}
+  .box p b{color:var(--fg);}
+  .keys{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:14px 0;}
+  .key{font-size:10.5px;color:var(--dim);border:1px solid var(--line);padding:4px 9px;border-radius:6px;}
+  .key b{color:var(--cyan);}
+  #startbtn{
+    margin-top:12px;padding:14px 46px;font-size:17px;font-weight:800;letter-spacing:.22em;border-radius:11px;
+    border:0;cursor:pointer;color:#02121c;background:linear-gradient(180deg,#7ff0ff,#28b6d8);
+    box-shadow:0 0 34px rgba(95,231,255,.4);font-family:inherit;
+  }
+  #startbtn:active{transform:translateY(2px);}
+
+  #mobtoggle{
+    position:absolute;top:12px;right:12px;display:none;width:44px;height:38px;border-radius:9px;
+    border:1px solid var(--line-hot);background:var(--panel);color:var(--cyan);font-size:17px;cursor:pointer;z-index:6;
+  }
+
+  @media (max-width:860px){
+    #panel{top:auto;bottom:0;right:0;left:0;width:100%;height:56%;border-radius:14px 14px 0 0;
+      transform:translateY(102%);transition:transform .25s,opacity .2s;opacity:0;pointer-events:none;}
+    #panel.open{transform:none;opacity:1;pointer-events:auto;}
+    #mobtoggle{display:block;}
+    #topmid{left:12px;right:12px;top:92px;bottom:auto;transform:none;max-width:none;}
+    #telem{bottom:138px;min-width:148px;padding:6px 8px;}
+    #topleft{min-width:158px;}
+    #xpval{font-size:20px;}
+    #bottom{left:12px;right:12px;width:auto;transform:none;bottom:10px;}
+    #toasts{top:158px;}
+    #bigmsg{font-size:min(8vw,30px);white-space:normal;width:88vw;}
+  }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud">
+  <div id="topleft">
+    <div id="xpcard" class="card">
+      <div class="lbl">Experience</div>
+      <div id="xpval" class="mono">0 <small>XP</small></div>
+      <div class="lvlrow">
+        <span class="chip mono" id="lvlchip">LV 1</span>
+        <span class="bar"><i id="lvlbar"></i></span>
+      </div>
+      <div class="lvlrow" id="sdrow" style="display:none">
+        <span class="chip sd mono" id="sdchip">✦ 0 STARDUST</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="topmid" class="card">
+    <div id="tiername">Atomic Scale</div>
+    <div id="nextms">next: <b>—</b></div>
+    <span class="bar milestone" style="display:flex"><i id="msbar"></i></span>
+  </div>
+
+  <div id="telem" class="card mono">
+    <div class="trow"><span>Speed</span><span id="t-spd">0</span></div>
+    <div class="trow"><span>Altitude</span><span id="t-alt">0</span></div>
+    <div class="trow"><span>Distance</span><span id="t-dst">0</span></div>
+    <div class="trow"><span>Time</span><span id="t-tim">0</span></div>
+  </div>
+
+  <div id="bigmsg"></div>
+  <div id="toasts"></div>
+  <div id="savedFlash">💾 SAVED</div>
+
+  <div id="bottom">
+    <div id="lastline">Hold to charge, release to throw.</div>
+    <div id="powerwrap">
+      <div id="powerfill"></div>
+      <div id="perfzone"></div>
+      <div id="powertext" class="mono">POWER</div>
+    </div>
+    <button id="throwbtn">HOLD TO CHARGE</button>
+    <div id="hint">SPACE charge · A auto · M music · TAB panel</div>
+  </div>
+
+  <button id="mobtoggle">▤</button>
+
+  <div id="panel" class="card">
+    <div id="tabs">
+      <button class="tab on" data-p="up">Upgrades</button>
+      <button class="tab" data-p="ammo">Ammo</button>
+      <button class="tab" data-p="map">Map</button>
+      <button class="tab" data-p="sys">Stats</button>
+    </div>
+    <div id="panelbody">
+      <div class="page on" id="page-up">
+        <div id="buymode">
+          <button class="bm on" data-b="1">BUY ×1</button>
+          <button class="bm" data-b="10">×10</button>
+          <button class="bm" data-b="max">MAX</button>
+        </div>
+        <div id="uplist"></div>
+      </div>
+      <div class="page" id="page-ammo"><div id="ammolist"></div></div>
+      <div class="page" id="page-map"><div id="mslist"></div></div>
+      <div class="page" id="page-sys">
+        <div id="statlist"></div>
+        <div class="sect">Big Bang</div>
+        <p style="font-size:11px;color:var(--dim);line-height:1.5;margin:0 0 6px" id="pretext"></p>
+        <button class="btn hot" id="prebtn">COLLAPSE THE UNIVERSE</button>
+        <div class="sect">Audio</div>
+        <div class="row2">
+          <button class="btn" id="mbtn" style="margin-top:0">MUSIC: ON</button>
+          <button class="btn" id="sbtn" style="margin-top:0">SFX: ON</button>
+        </div>
+        <div class="lbl" style="margin-top:10px">Volume</div>
+        <input type="range" class="slider" id="vol" min="0" max="100" value="70">
+        <div class="sect">Save</div>
+        <div class="row2">
+          <button class="btn" id="savebtn" style="margin-top:0">SAVE NOW</button>
+          <button class="btn" id="resetbtn" style="margin-top:0;border-color:#7a2b2b;color:#ff9b9b">HARD RESET</button>
+        </div>
+        <p style="font-size:10px;color:var(--dim);margin-top:14px;line-height:1.5">
+          IdleThrow runs a real ballistic simulation: Newtonian gravity that weakens with altitude,
+          exponential atmospheric density, quadratic drag against your projectile's ballistic
+          coefficient, restitution bounces, and a relativistic speed limit. Every number you see is
+          the sim's own output.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="ovl" id="startovl">
+  <div class="box">
+    <h1>IdleThrow</h1>
+    <p style="margin-top:0;letter-spacing:.18em;font-size:11px;color:var(--amber)">FROM A SINGLE ATOM TO THE EDGE OF THE OBSERVABLE UNIVERSE</p>
+    <p>You start by flicking a <b>hydrogen atom</b> across a few hundred nanometres. Air is a wall at
+      that size. Earn <b>XP</b>, buy <b>launch power</b> and <b>denser ammunition</b>, punch through the
+      atmosphere, escape Earth, and keep throwing until nothing is left to throw past.</p>
+    <div class="keys">
+      <span class="key"><b>HOLD</b> charge</span>
+      <span class="key"><b>RELEASE</b> throw</span>
+      <span class="key"><b>SPACE</b> keyboard</span>
+      <span class="key"><b>A</b> auto-thrower</span>
+      <span class="key"><b>TAB</b> panel</span>
+    </div>
+    <button id="startbtn">BEGIN</button>
+    <p style="font-size:10px;margin-top:14px">Sound on is strongly recommended — the soundtrack grows with your scale.</p>
+  </div>
+</div>
+
+<div class="ovl hide" id="offovl">
+  <div class="box">
+    <h2>WHILE YOU WERE GONE</h2>
+    <p id="offtext"></p>
+    <button id="offbtn" class="btn" style="max-width:200px;margin:8px auto 0">COLLECT</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* =========================================================================
+   IdleThrow — a physically simulated idle throwing game.
+   Everything is one file: physics, renderer, procedural audio, UI, saves.
+   ========================================================================= */
+
+/* ------------------------------- constants ------------------------------ */
+const G_CONST = 6.674e-11;
+const M_EARTH = 5.972e24;
+const R_EARTH = 6.371e6;
+const RHO0    = 1.225;        // sea level air density kg/m^3
+const H_SCALE = 8500;         // atmospheric scale height, m
+const ATM_TOP = 2.0e5;        // above this we treat air as absent
+const C_LIGHT = 299792458;
+const COSMIC_R0 = 1e9;        // where "cosmic drag" starts (m from Earth centre)
+const COSMIC_A0  = 8.0;        // cosmological drag at r0 (the one game-y force)
+const UNIVERSE  = 8.8e26;     // observable universe diameter, m
+const SAVE_KEY  = 'idlethrow_save_v1';
+
+/* ------------------------------ formatting ------------------------------ */
+const SUF = ['','K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc','UDc','DDc','TDc','QaDc','QiDc','SxDc','SpDc','OcDc','NoDc','Vg'];
+function fmt(n){
+  n = Number(n)||0;
+  if(!isFinite(n)) return '∞';
+  if(n<0) return '-'+fmt(-n);
+  if(n<1) return n===0?'0':(n<0.01?n.toExponential(1):n.toFixed(2));
+  if(n<1000) return n<10 ? (Math.round(n*10)/10).toString() : Math.floor(n).toString();
+  const t = Math.floor(Math.log10(n)/3);
+  if(t>=SUF.length) return n.toExponential(2).replace('e+','e');
+  const v = n/Math.pow(1000,t);
+  return (v<10?v.toFixed(2):v<100?v.toFixed(1):Math.floor(v).toString())+SUF[t];
+}
+const AU_M = 1.495978707e11, LY_M = 9.4607e15;
+function sig(v,d){ return v>=100?Math.round(v).toString() : v>=10?v.toFixed(1) : v.toFixed(d===undefined?2:d); }
+function fmtDist(m){
+  m = Math.abs(Number(m)||0);
+  if(m < 1e-12) return sig(m*1e15)+' fm';
+  if(m < 1e-9)  return sig(m*1e12)+' pm';
+  if(m < 1e-6)  return sig(m*1e9)+' nm';
+  if(m < 1e-3)  return sig(m*1e6)+' µm';
+  if(m < 1e-2)  return sig(m*1e3)+' mm';
+  if(m < 1)     return sig(m*100)+' cm';
+  if(m < 1000)  return sig(m)+' m';
+  if(m < 0.35*AU_M) return fmt(m/1000)+' km';
+  if(m < 0.2*LY_M)  return sig(m/AU_M)+' AU';
+  if(m < 1e3*LY_M)  return sig(m/LY_M)+' ly';
+  if(m < 1e6*LY_M)  return sig(m/LY_M/1e3)+' kly';
+  if(m < 1e9*LY_M)  return sig(m/LY_M/1e6)+' Mly';
+  return sig(m/LY_M/1e9)+' Gly';
+}
+function fmtSpeed(v){
+  if(v > 0.01*C_LIGHT) return (100*v/C_LIGHT).toFixed(v>0.9*C_LIGHT?4:2)+'% c';
+  if(v > 343) return fmt(v)+' m/s · M'+(v/343).toFixed(1);
+  return sig(v)+' m/s';
+}
+function fmtTime(s){
+  if(s < 1e-6) return sig(s*1e9)+' ns';
+  if(s < 1e-3) return sig(s*1e6)+' µs';
+  if(s < 1)    return sig(s*1e3)+' ms';
+  if(s < 90)   return sig(s)+' s';
+  if(s < 5400) return sig(s/60)+' min';
+  if(s < 1.8e5)return sig(s/3600)+' h';
+  if(s < 3e7)  return sig(s/86400)+' days';
+  if(s < 3e10) return sig(s/3.156e7)+' yr';
+  return fmt(s/3.156e7)+' yr';
+}
+const clamp = (v,a,b)=>v<a?a:v>b?b:v;
+const lerp  = (a,b,t)=>a+(b-a)*t;
+function hash(n){ let x = Math.sin(n*127.1+311.7)*43758.5453; return x-Math.floor(x); }
+
+/* ------------------------------ projectiles ----------------------------- */
+/* mass kg, radius m, drag coefficient, unlock level, xp price */
+const AMMO = [
+  {n:'Hydrogen Atom',  m:1.67e-27, r:5.3e-11, cd:0.47, lv:1,  cost:0,      c:'#9fe8ff', d:'One proton. Air might as well be concrete.'},
+  {n:'Water Molecule', m:2.99e-26, r:1.4e-10, cd:0.47, lv:2,  cost:127,    c:'#7fd8ff', d:'Three atoms of momentum.'},
+  {n:'Buckyball C₆₀',  m:1.20e-24, r:5.0e-10, cd:0.45, lv:4,  cost:270,  c:'#a9ffd0', d:'A carbon football. Actually aerodynamic.'},
+  {n:'Virion',         m:1.0e-18,  r:5.0e-8,  cd:0.47, lv:7,  cost:572,  c:'#c7ff8a', d:'Evolved for travel. Poorly.'},
+  {n:'Bacterium',      m:1.0e-15,  r:1.0e-6,  cd:0.47, lv:10, cost:1212,  c:'#ffe98a', d:'A whole organism, launched.'},
+  {n:'Pollen Grain',   m:5.0e-11,  r:2.0e-5,  cd:0.47, lv:13, cost:2569,  c:'#ffd15f', d:'Nature\'s own long-range projectile.'},
+  {n:'Dust Mote',      m:1.0e-9,   r:5.0e-5,  cd:0.47, lv:16, cost:5447,  c:'#e0c9a6', d:'Enough mass to argue with the wind.'},
+  {n:'Sand Grain',     m:3.0e-7,   r:3.0e-4,  cd:0.45, lv:19, cost:11548,  c:'#f0d9a0', d:'Silica. Dense. Finally.'},
+  {n:'Pebble',         m:0.011,    r:0.01,    cd:0.42, lv:22, cost:24482,  c:'#b9c2cc', d:'The classic. Skips beautifully.'},
+  {n:'Baseball',       m:0.145,    r:0.0366,  cd:0.35, lv:25, cost:51901, c:'#fff3e0', d:'Engineered by humans to be thrown.'},
+  {n:'Cannonball',     m:8.0,      r:0.06,    cd:0.42, lv:28, cost:110030, c:'#5f6b7a', d:'Ballistic coefficient: excellent.'},
+  {n:'Boulder',        m:1390,     r:0.5,     cd:0.45, lv:31, cost:233263, c:'#8a8377', d:'Granite. Punches a hole in the air.'},
+  {n:'Iron Meteorite', m:2.6e5,    r:2.0,     cd:0.40, lv:35, cost:494517, c:'#9a6a4a', d:'Built to survive re-entry, thrown the other way.'},
+  {n:'Asteroid',       m:1.4e9,    r:50,      cd:0.42, lv:39, cost:1.048e+06, c:'#7d7469', d:'The atmosphere no longer registers.'},
+  {n:'Comet',          m:3.8e12,   r:1000,    cd:0.45, lv:43, cost:2.223e+06, c:'#a9f0ff', d:'Ice and dust with a tail of its own.'},
+  {n:'Moonlet',        m:1.1e19,   r:1.0e5,   cd:0.45, lv:47, cost:4.712e+06, c:'#cfd4dd', d:'A small world, released underhand.'},
+  {n:'Neutronium Ball',m:4.0e17,   r:1.0,     cd:0.40, lv:51, cost:9.989e+06, c:'#e8f4ff', d:'A teaspoon of dead star. Drag is a rumour.'},
+  {n:'Black Hole Marble',m:6.7e23, r:0.001,   cd:0.40, lv:56, cost:2.118e+07, c:'#c08bff', d:'One millimetre of event horizon. Nothing slows it.'}
+];
+function bcOf(a){ return a.m / (a.cd * Math.PI * a.r * a.r); }  // ballistic coefficient kg/m^2
+
+/* ------------------------------- upgrades ------------------------------- */
+const UPGRADES = [
+  {id:'power', n:'Launch Power', c0:200, g:1.125, h:3.2e-4, max:400,
+   d:'Every joule you put behind the throw. +13% launch velocity per level.',
+   e:s=>'×'+fmt(Math.pow(1.13,s.up.power))+' velocity'},
+  {id:'aero', n:'Aero Shaping', c0:120, g:1.175, h:3.5e-4, max:300,
+   d:'Polish and streamline the projectile. +9% ballistic coefficient, so the air bites less.',
+   e:s=>'×'+fmt(Math.pow(1.09,s.up.aero))+' ballistic coeff.'},
+  {id:'grip', n:'Grip Control', c0:900, g:1.40, max:20,
+   d:'Tighter release. Shrinks angle scatter and widens the PERFECT window.',
+   e:s=>'±'+(9*(1-s.up.grip/24)).toFixed(1)+'° scatter · '+(3.5+s.up.grip*0.55).toFixed(1)+'% perfect zone'},
+  {id:'insight', n:'Insight', c0:650, g:1.60, max:25,
+   d:'Learn something from every throw. +10% XP earned.',
+   e:s=>'×'+Math.pow(1.10,s.up.insight).toFixed(2)+' XP'},
+  {id:'crit', n:'Lucky Spin', c0:6000, g:1.34, max:40, lock:s=>s.level>=6,
+   d:'Chance of a critical launch worth ×1.65 velocity — roughly triple distance.',
+   e:s=>(s.up.crit*1.6).toFixed(1)+'% critical chance', lockTxt:'Level 6'},
+  {id:'auto', n:'Auto-Thrower', c0:6000, g:1.34, max:55, lock:s=>s.level>=8,
+   d:'A machine that throws for you, awake or not. Offline throws count at 50%.',
+   e:s=>s.up.auto===0?'idle machine offline': fmt(autoRate(s))+' throws/sec',
+   lockTxt:'Level 8'},
+  {id:'servo', n:'Servo Calibration', c0:40000, g:1.32, max:30, lock:s=>s.up.auto>0,
+   d:'Teaches the auto-thrower to hold its charge longer before releasing.',
+   e:s=>'auto power '+Math.round(autoPower(s)*100)+'%', lockTxt:'Buy Auto-Thrower'},
+  {id:'damp', n:'Inertial Dampener', c0:3.0e6, g:1.42, max:22, lock:s=>s.best>=1e5,
+   d:'A field that thins the gravity well around the launch site. −2.5% effective gravity.',
+   e:s=>'gravity ×'+gravMul(s).toFixed(3), lockTxt:'Throw 100 km'},
+  {id:'void', n:'Void Slip', c0:1.0e8, g:1.125, h:2.0e-4, max:140, lock:s=>s.best>=1e9,
+   d:'Cuts the cosmological drag of intergalactic matter by 6% a level. Deep-space range scales with 1/drag².',
+   e:s=>'cosmic drag ×'+cosmicMul(s).toPrecision(3), lockTxt:'Throw 1 Gm'},
+  {id:'warp', n:'Alcubierre Field', c0:1.0e12, g:1.29, h:2.0e-4, max:60, lock:s=>s.best>=1e16,
+   d:'A metric bubble around the projectile. Divides cosmological drag by 1.28 every level.',
+   e:s=>'warp ×'+fmt(Math.pow(1.28,s.up.warp)), lockTxt:'Throw 1 Pm'}
+];
+function autoRate(s){ return s.up.auto===0?0 : 0.2*Math.pow(1.21, s.up.auto-1); }
+function autoPower(s){ return Math.min(1, 0.55 + 0.015*s.up.servo); }
+function gravMul(s){ return Math.max(0.4, 1 - 0.025*s.up.damp); }
+function cosmicMul(s){ return Math.pow(0.94, s.up.void) / Math.pow(1.28, s.up.warp); }
+
+/* ------------------------------ milestones ------------------------------ */
+const MILE = [
+  [1e-7,'Virus','A hundred nanometres. Air is still a brick wall.'],
+  [1e-6,'Human Cell','One micron. A red blood cell could not care less.'],
+  [1e-5,'Speck of Dust',''],
+  [1e-4,'Grain of Sand',''],
+  [1e-3,'Millimetre',''],
+  [1e-2,'Fingernail',''],
+  [0.1,'Hand Span',''],
+  [1,'One Metre','You have thrown something one whole metre.'],
+  [10,'Across the Room',''],
+  [100,'Football Pitch',''],
+  [400,'Javelin World Record','Officially, better than any human.'],
+  [1000,'One Kilometre',''],
+  [8848,'Height of Everest',''],
+  [42195,'A Marathon',''],
+  [1e5,'The Kármán Line','100 km up. That was space.'],
+  [4.08e5,'ISS Orbit',''],
+  [1.276e7,'Diameter of Earth',''],
+  [3.844e8,'The Moon','You threw something at the Moon and hit it.'],
+  [1e9,'One Gigametre',''],
+  [5.46e10,'Venus at Closest',''],
+  [7.83e10,'Mars at Closest',''],
+  [1.496e11,'One Astronomical Unit','The Sun is exactly this far away.'],
+  [7.78e11,'Jupiter',''],
+  [4.50e12,'Neptune',''],
+  [1.80e13,'The Heliopause','Interstellar space begins here.'],
+  [9.46e15,'One Light Year',''],
+  [4.01e16,'Proxima Centauri','The nearest other star.'],
+  [1.4e18,'The Local Bubble',''],
+  [2.46e20,'Galactic Core',''],
+  [9.46e20,'Across the Milky Way',''],
+  [2.4e22,'Andromeda Galaxy',''],
+  [1.0e24,'Virgo Supercluster',''],
+  [1.2e25,'Laniakea',''],
+  [8.8e26,'THE OBSERVABLE UNIVERSE','There is nothing further to throw past.']
+];
+const TIERS = [
+  [1e-9,'Atomic Scale'],[1e-6,'Molecular Scale'],[1e-3,'Microscopic'],[1,'Tabletop'],
+  [1e3,'Human Scale'],[1e5,'Regional'],[1e7,'Planetary'],[1e9,'Orbital'],
+  [1e12,'Interplanetary'],[1e16,'Interstellar'],[1e21,'Galactic'],[1e24,'Intergalactic'],[Infinity,'Cosmological']
+];
+function tierOf(d){ for(const t of TIERS) if(d < t[0]) return t[1]; return 'Cosmological'; }
+function tierIdx(d){ for(let i=0;i<TIERS.length;i++) if(d<TIERS[i][0]) return i; return TIERS.length-1; }
+
+/* -------------------------------- state --------------------------------- */
+function freshState(){
+  return {
+    xp:0, xpTotal:0, level:1, best:0, last:0, lastXp:0, throws:0, perfects:0, crits:0,
+    bestSpeed:0, bestAlt:0, playTime:0,
+    up:{power:0,aero:0,grip:0,insight:0,crit:0,auto:0,servo:0,damp:0,void:0,warp:0},
+    ammo:0, owned:[0], mile:0, stardust:0, bangs:0, sdBest:0,
+    autoOn:true, music:true, sfx:true, vol:0.7, won:false, lastSeen:Date.now()
+  };
+}
+let S = freshState();
+
+function levelReq(lv){ return Math.floor(60*(Math.pow(1.48,lv)-1)/0.48); }   // cumulative XP for level lv
+function xpMul(){ return Math.pow(1.10,S.up.insight) * (1+0.02*(S.level-1)) * (1+0.05*S.stardust); }
+function powerMul(){ return Math.pow(1.13,S.up.power) * (1+0.02*S.stardust); }
+function bcMul(){ return Math.pow(1.09,S.up.aero); }
+function critChance(){ return S.up.crit*0.016; }
+function perfWindow(){ return 0.035 + S.up.grip*0.0055; }
+function scatter(){ return (9*(1-S.up.grip/24))*Math.PI/180; }
+function xpFor(dist){ return Math.max(1, Math.ceil(7*Math.pow(Math.max(dist,1e-12)/1e-10, 0.1552)*xpMul())); }
+function stardustFor(best){
+  if(best < 1e6) return 0;
+  return Math.max(1, Math.floor(Math.pow((Math.log10(best)+10)/3, 2.2)));
+}
+function costOf(u, lvl){ return Math.ceil(u.c0*Math.pow(u.g, lvl)*Math.exp((u.h||0)*lvl*lvl)); }
+function bulkCost(u, from, count){
+  let c=0; for(let i=0;i<count;i++){ c += costOf(u, from+i); if(c>1e300) break; } return c;
+}
+function maxAfford(u, from, xp){
+  let c=0,n=0;
+  while(from+n < u.max){ const k=costOf(u,from+n); if(c+k>xp) break; c+=k; n++; if(n>100000) break; }
+  return {n, c};
+}
+
+/* ------------------------------- physics -------------------------------- */
+/* Integrates a throw in SI units. Origin = launch point on the ground.
+   Earth centre sits at (0, -R_EARTH). +x downrange, +y up. */
+function simulate(opt){
+  const a = AMMO[opt.ammo];
+  const BC = bcOf(a) * opt.bcMul;
+  const GM = G_CONST * M_EARTH * opt.gravMul;
+  const A0 = COSMIC_A0 * opt.cosmicMul;
+  const h0 = clamp(20*a.r, 1e-9, 2);
+
+  // relativistic rapidity limiter — you can push forever, you just approach c
+  const v0 = C_LIGHT * Math.tanh(opt.v0 / C_LIGHT);
+
+  let x = 0, y = h0;
+  let vx = v0*Math.cos(opt.ang), vy = v0*Math.sin(opt.ang);
+  let t = 0, s = 0, bounces = 0, maxAlt = h0, maxV = v0, escaped = false, steps = 0;
+  const samples = [{x, y, t, v:v0, s:0}];
+  const MAXSTEP = 60000;
+  const restitution = 0.42, friction = 0.72;
+
+  function accel(px, py, pvx, pvy){
+    const ry = py + R_EARTH;
+    const r  = Math.hypot(px, ry) || 1;
+    const alt = r - R_EARTH;
+    let ax = -GM*px/(r*r*r), ay = -GM*ry/(r*r*r);
+    const v = Math.hypot(pvx,pvy);
+    if(v > 1e-14){
+      if(alt < ATM_TOP){
+        const rho = RHO0*Math.exp(-Math.max(alt,0)/H_SCALE);
+        const k = 0.5*rho*v/BC;          // a = 0.5*rho*v^2/BC, split for direction
+        ax -= k*pvx; ay -= k*pvy;
+      }
+      if(r > COSMIC_R0){
+        const d = A0*Math.sqrt(COSMIC_R0/r)/v;
+        ax -= d*pvx; ay -= d*pvy;
+      }
+    }
+    return [ax, ay, alt, r, v];
+  }
+
+  while(steps < MAXSTEP){
+    steps++;
+    let [ax, ay, alt, r, v] = accel(x, y, vx, vy);
+    const acc = Math.hypot(ax,ay) || 1e-30;
+    const spd = v || 1e-30;
+    // adaptive step: resolve velocity change, altitude and orbital position
+    let dt = Math.min(0.035*spd/acc, 0.03*Math.max(alt+h0, h0)/spd, 0.012*r/spd, 3.156e16);
+    if(!isFinite(dt) || dt<=0) dt = 1e-9;
+    dt = Math.max(dt, 1e-13);
+
+    // midpoint step
+    let mx = x+vx*dt*0.5, my = y+vy*dt*0.5;
+    let mvx = vx+ax*dt*0.5, mvy = vy+ay*dt*0.5;
+    let [max_, may_] = accel(mx, my, mvx, mvy);
+    let nx = x+mvx*dt, ny = y+mvy*dt;
+    let nvx = vx+max_*dt, nvy = vy+may_*dt;
+
+    // don't tunnel through the ground: shrink the step until we land cleanly
+    let guard = 0;
+    while(Math.hypot(nx, ny+R_EARTH) < R_EARTH && dt > 1e-12 && guard++ < 40){
+      dt *= 0.5;
+      mx = x+vx*dt*0.5; my = y+vy*dt*0.5;
+      mvx = vx+ax*dt*0.5; mvy = vy+ay*dt*0.5;
+      const m2 = accel(mx,my,mvx,mvy); max_=m2[0]; may_=m2[1];
+      nx = x+mvx*dt; ny = y+mvy*dt;
+      nvx = vx+max_*dt; nvy = vy+may_*dt;
+    }
+
+    // relativity: never exceed c
+    const nv = Math.hypot(nvx,nvy);
+    if(nv > C_LIGHT*0.9999999){ const f = C_LIGHT*0.9999999/nv; nvx*=f; nvy*=f; }
+
+    s += Math.hypot(nx-x, ny-y);
+    x = nx; y = ny; vx = nvx; vy = nvy; t += dt;
+    const nr = Math.hypot(x, y+R_EARTH);
+    const nalt = nr - R_EARTH;
+    if(nalt > maxAlt) maxAlt = nalt;
+    const sp = Math.hypot(vx,vy);
+    if(sp > maxV) maxV = sp;
+    samples.push({x, y, t, v:sp, s});
+
+    // escaped Earth?
+    if(!escaped && nr > R_EARTH+ATM_TOP && 0.5*sp*sp - GM/nr > 0) escaped = true;
+
+    // ground contact
+    if(nalt <= 0){
+      // radial (normal) and tangential split
+      const ux = x/nr, uy = (y+R_EARTH)/nr;
+      const vn = vx*ux + vy*uy;
+      const tvx = vx - vn*ux, tvy = vy - vn*uy;
+      const tanSpeed = Math.hypot(tvx,tvy);
+      // snap back to the surface
+      x = ux*R_EARTH; y = uy*R_EARTH - R_EARTH;
+      if(tanSpeed < 0.35 || bounces > 60 || Math.abs(vn)*restitution < 0.05){
+        // roll to a stop with sliding friction
+        const roll = Math.min(tanSpeed*tanSpeed/(2*0.42*9.81), 1e7);
+        s += roll;
+        x += roll*Math.sign(tvx||1);
+        samples.push({x, y, t, v:0, s});
+        break;
+      }
+      bounces++;
+      const rest = restitution + Math.min(0.3, bounces*0.0);
+      vx = tvx*friction - vn*ux*rest;
+      vy = tvy*friction - vn*uy*rest;
+    }
+
+    // deep-space stop
+    if(nr > COSMIC_R0 && sp < 1e-3) break;
+    if(t > 1e20) break;
+  }
+
+  // decimate samples for playback
+  let out = samples;
+  if(samples.length > 900){
+    out = []; const stride = samples.length/900;
+    for(let i=0;i<900;i++) out.push(samples[Math.floor(i*stride)]);
+    out.push(samples[samples.length-1]);
+  }
+  return {samples:out, dist:s, time:t, maxAlt, maxV, escaped, bounces, h0};
+}
+
+function throwParams(power, isAuto){
+  const v0 = 1.2 * powerMul() * (0.35 + 0.85*power);
+  // the machine releases on rails; a human wobbles
+  let ang = 45*Math.PI/180 + (isAuto ? 0 : (Math.random()-0.5)*scatter()*2);
+  ang = clamp(ang, 12*Math.PI/180, 78*Math.PI/180);
+  return {v0, ang, ammo:S.ammo, bcMul:bcMul(), gravMul:gravMul(S), cosmicMul:cosmicMul(S)};
+}
+
+/* The auto-thrower repeats the same shot thousands of times a second, so the
+   integrator result is memoised — only a changed loadout re-runs the physics. */
+const SIMCACHE = new Map();
+function simCached(p){
+  const k = p.ammo+'|'+p.v0.toPrecision(8)+'|'+p.ang.toFixed(4)+'|'+
+            p.bcMul.toPrecision(8)+'|'+p.gravMul.toPrecision(6)+'|'+p.cosmicMul.toPrecision(8);
+  let r = SIMCACHE.get(k);
+  if(!r){
+    r = simulate(p);
+    if(SIMCACHE.size > 64) SIMCACHE.clear();
+    SIMCACHE.set(k, r);
+  }
+  return r;
+}
+
+/* ================================ AUDIO ================================= */
+const AU = {
+  ctx:null, master:null, music:null, sfx:null, rev:null, ready:false,
+  init(){
+    if(this.ctx) return;
+    const AC = window.AudioContext||window.webkitAudioContext;
+    if(!AC) return;
+    const ctx = this.ctx = new AC();
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value=-14; comp.knee.value=22; comp.ratio.value=7; comp.attack.value=.004; comp.release.value=.22;
+    const master = this.master = ctx.createGain();
+    master.gain.value = S.vol;
+    comp.connect(master); master.connect(ctx.destination);
+
+    // convolution reverb from generated noise
+    const len = Math.floor(ctx.sampleRate*2.9);
+    const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+    for(let ch=0;ch<2;ch++){
+      const d = buf.getChannelData(ch);
+      for(let i=0;i<len;i++){
+        const f = 1-i/len;
+        d[i] = (Math.random()*2-1)*Math.pow(f,2.6)*0.6;
+      }
+    }
+    const conv = ctx.createConvolver(); conv.buffer = buf;
+    const revGain = ctx.createGain(); revGain.gain.value = 0.85;
+    conv.connect(revGain); revGain.connect(comp);
+    this.rev = conv;
+
+    this.music = ctx.createGain(); this.music.gain.value = S.music?0.32:0;
+    this.sfx   = ctx.createGain(); this.sfx.gain.value   = S.sfx?0.9:0;
+    this.music.connect(comp); this.sfx.connect(comp);
+    const mrev = ctx.createGain(); mrev.gain.value=0.45; this.music.connect(mrev); mrev.connect(conv);
+    const srev = ctx.createGain(); srev.gain.value=0.22; this.sfx.connect(srev); srev.connect(conv);
+    this.ready = true;
+    Music.start();
+  },
+  resume(){ if(this.ctx && this.ctx.state==='suspended') this.ctx.resume(); },
+  now(){ return this.ctx?this.ctx.currentTime:0; },
+  noiseBuf:null,
+  noise(){
+    if(this.noiseBuf) return this.noiseBuf;
+    const ctx=this.ctx, len=ctx.sampleRate*2;
+    const b=ctx.createBuffer(1,len,ctx.sampleRate), d=b.getChannelData(0);
+    for(let i=0;i<len;i++) d[i]=Math.random()*2-1;
+    return (this.noiseBuf=b);
+  }
+};
+
+/* ------------------------------ sound effects --------------------------- */
+const SFX = {
+  env(node, t, a, d, peak){
+    const g = AU.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(Math.max(peak,0.0002), t+a);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+a+d);
+    node.connect(g); g.connect(AU.sfx);
+    return g;
+  },
+  tone(freq, t, dur, type, gain, glide){
+    if(!AU.ready||!S.sfx) return;
+    const o = AU.ctx.createOscillator();
+    o.type = type||'sine'; o.frequency.setValueAtTime(freq,t);
+    if(glide) o.frequency.exponentialRampToValueAtTime(Math.max(glide,1), t+dur);
+    this.env(o, t, Math.min(0.012,dur*0.2), dur, gain||0.2);
+    o.start(t); o.stop(t+dur+0.06);
+  },
+  noiseHit(t, dur, f0, f1, gain, q){
+    if(!AU.ready||!S.sfx) return;
+    const src = AU.ctx.createBufferSource(); src.buffer = AU.noise(); src.loop=true;
+    const bp = AU.ctx.createBiquadFilter(); bp.type='bandpass'; bp.Q.value=q||1.1;
+    bp.frequency.setValueAtTime(f0,t);
+    bp.frequency.exponentialRampToValueAtTime(Math.max(f1,20), t+dur);
+    src.connect(bp);
+    this.env(bp, t, Math.min(0.02,dur*0.25), dur, gain||0.25);
+    src.start(t); src.stop(t+dur+0.08);
+  },
+  chargeNode:null,
+  chargeStart(){
+    if(!AU.ready||!S.sfx) return;
+    this.chargeStop();
+    const t = AU.now();
+    const o = AU.ctx.createOscillator(); o.type='sawtooth'; o.frequency.setValueAtTime(70,t);
+    const lp = AU.ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.setValueAtTime(340,t); lp.Q.value=6;
+    const g = AU.ctx.createGain(); g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(0.075, t+0.08);
+    o.connect(lp); lp.connect(g); g.connect(AU.sfx);
+    o.start(t);
+    this.chargeNode = {o,g,lp};
+  },
+  chargeSet(p){
+    if(!this.chargeNode) return;
+    const t = AU.now();
+    this.chargeNode.o.frequency.setTargetAtTime(70+p*p*330, t, 0.03);
+    this.chargeNode.lp.frequency.setTargetAtTime(340+p*2600, t, 0.03);
+  },
+  chargeStop(){
+    if(!this.chargeNode) return;
+    const t = AU.now(), n = this.chargeNode; this.chargeNode=null;
+    n.g.gain.cancelScheduledValues(t);
+    n.g.gain.setValueAtTime(Math.max(n.g.gain.value,0.0001), t);
+    n.g.gain.exponentialRampToValueAtTime(0.0001, t+0.07);
+    n.o.stop(t+0.12);
+  },
+  release(power, speed){
+    if(!AU.ready||!S.sfx) return;
+    const t = AU.now();
+    this.noiseHit(t, 0.24+power*0.22, 900+power*2600, 180, 0.3, 0.9);
+    this.tone(180+power*260, t, 0.16, 'triangle', 0.14, 60);
+    if(speed > 343){ // sonic boom
+      this.noiseHit(t+0.05, 0.5, 260, 45, 0.42, 0.6);
+      this.tone(48, t+0.05, 0.5, 'sine', 0.3, 26);
+    }
+    if(speed > 1e6){
+      this.tone(1200, t, 0.9, 'sine', 0.06, 90);
+    }
+  },
+  bounce(v, i){
+    if(!AU.ready||!S.sfx) return;
+    const t = AU.now();
+    const p = clamp(v/60, 0.06, 1);
+    this.noiseHit(t, 0.05+0.09*p, 1600*Math.pow(0.88,i), 200, 0.16*p+0.03, 2.2);
+    this.tone(70+120*p, t, 0.1, 'sine', 0.1*p+0.02, 40);
+  },
+  perfect(){
+    if(!AU.ready||!S.sfx) return;
+    const t=AU.now();
+    [1318.5,1760,2637].forEach((f,i)=>this.tone(f, t+i*0.045, 0.35, 'triangle', 0.13));
+  },
+  crit(){
+    if(!AU.ready||!S.sfx) return;
+    const t=AU.now();
+    this.tone(2200, t, 0.3, 'square', 0.07, 5200);
+    this.noiseHit(t, 0.22, 5200, 1200, 0.14, 3);
+  },
+  land(dist){
+    if(!AU.ready||!S.sfx) return;
+    const t=AU.now();
+    this.tone(320, t, 0.14, 'sine', 0.1, 190);
+    this.tone(480, t+0.05, 0.2, 'triangle', 0.07);
+  },
+  lastXp:0,
+  xp(){
+    if(!AU.ready||!S.sfx) return;
+    const t=AU.now();
+    if(t - this.lastXp < 0.14) return;      // the auto-thrower would machine-gun this
+    this.lastXp = t;
+    this.tone(880, t, 0.09, 'triangle', 0.05, 1320);
+  },
+  buy(){
+    if(!AU.ready||!S.sfx) return;
+    const t=AU.now();
+    this.tone(520, t, 0.07, 'square', 0.06);
+    this.tone(780, t+0.06, 0.12, 'square', 0.055);
+  },
+  deny(){
+    if(!AU.ready||!S.sfx) return;
+    this.tone(150, AU.now(), 0.12, 'square', 0.05, 90);
+  },
+  level(){
+    if(!AU.ready||!S.sfx) return;
+    const t=AU.now();
+    [523.3,659.3,784,1046.5].forEach((f,i)=>this.tone(f, t+i*0.07, 0.5, 'triangle', 0.12));
+  },
+  milestone(){
+    if(!AU.ready||!S.sfx) return;
+    const t=AU.now();
+    [130.8,196,261.6,329.6,392].forEach((f,i)=>this.tone(f, t+i*0.02, 1.6, 'sawtooth', 0.055));
+    this.noiseHit(t, 1.2, 3000, 200, 0.1, 0.7);
+  },
+  cosmic(){
+    if(!AU.ready||!S.sfx) return;
+    const t=AU.now();
+    [65.4,98,130.8,164.8,196,261.6].forEach((f,i)=>this.tone(f, t+i*0.05, 3.4, 'sawtooth', 0.06));
+    this.noiseHit(t+0.1, 2.6, 120, 4000, 0.09, 0.5);
+  },
+  ui(){ if(AU.ready&&S.sfx) this.tone(1400, AU.now(), 0.03, 'square', 0.025); }
+};
+
+/* --------------------------- procedural music --------------------------- */
+const Music = {
+  timer:null, next:0, step:0, bpm:82, intensity:0, target:0,
+  // Am - F - Cmaj7 - G  (roots as midi note numbers)
+  prog:[
+    {root:45, ch:[57,60,64,69]},
+    {root:41, ch:[53,57,60,65]},
+    {root:48, ch:[55,60,64,67]},
+    {root:43, ch:[55,59,62,67]}
+  ],
+  penta:[0,3,5,7,10],
+  mtof(m){ return 440*Math.pow(2,(m-69)/12); },
+  start(){
+    if(!AU.ready || this.timer) return;
+    this.next = AU.now()+0.15; this.step = 0;
+    // short interval + long lookahead so a throttled hidden tab stays in tempo
+    this.timer = setInterval(()=>this.tick(), 60);
+  },
+  tick(){
+    if(!AU.ctx) return;
+    const beat = 60/this.bpm, sixteenth = beat/4;
+    const horizon = AU.now()+2.6;
+    // a hidden tab or a sleeping machine can leave the playhead far in the past;
+    // jump forward by whole sixteenths so the bar phase — and the tempo — survive
+    if(this.next < AU.now()-0.25){
+      const skip = Math.ceil((AU.now()+0.05-this.next)/sixteenth);
+      this.next += skip*sixteenth;
+      this.step += skip;
+    }
+    let guard = 0;
+    while(this.next < horizon && guard++ < 400){
+      this.schedule(this.step, this.next);
+      this.next += sixteenth;
+      this.step++;
+    }
+    this.intensity += (this.target-this.intensity)*0.06;
+  },
+  schedule(st, t){
+    if(!S.music) return;
+    const bar = Math.floor(st/16) % 4;
+    const inBar = st%16;
+    const chord = this.prog[bar];
+    const I = this.intensity;
+
+    // ---- pad: two detuned saws per chord tone, one long swell per bar
+    if(inBar===0){
+      const dur = 60/this.bpm*4;
+      chord.ch.forEach((n,i)=>{
+        const f = this.mtof(n + (I>0.62?12:0)*(i===3?1:0));
+        for(let d=-1;d<=1;d+=2){
+          const o = AU.ctx.createOscillator();
+          o.type='sawtooth';
+          o.frequency.value = f*Math.pow(2, d*3.5/1200);
+          const lp = AU.ctx.createBiquadFilter();
+          lp.type='lowpass';
+          lp.frequency.setValueAtTime(420+I*900, t);
+          lp.frequency.linearRampToValueAtTime(620+I*1500, t+dur*0.5);
+          lp.Q.value=1.2;
+          const g = AU.ctx.createGain();
+          const peak = 0.028*(1-i*0.12);
+          g.gain.setValueAtTime(0.0001,t);
+          g.gain.exponentialRampToValueAtTime(peak, t+dur*0.35);
+          g.gain.exponentialRampToValueAtTime(0.0001, t+dur*1.02);
+          o.connect(lp); lp.connect(g); g.connect(AU.music);
+          o.start(t); o.stop(t+dur*1.1);
+        }
+      });
+      // sub bass
+      const bo = AU.ctx.createOscillator(); bo.type='sine';
+      bo.frequency.value = this.mtof(chord.root-12);
+      const bg = AU.ctx.createGain();
+      bg.gain.setValueAtTime(0.0001,t);
+      bg.gain.exponentialRampToValueAtTime(0.13, t+0.06);
+      bg.gain.exponentialRampToValueAtTime(0.0001, t+dur*0.9);
+      bo.connect(bg); bg.connect(AU.music);
+      bo.start(t); bo.stop(t+dur);
+    }
+
+    // ---- arpeggio, from Molecular scale onward
+    if(I > 0.16 && inBar%2===0){
+      const idx = (st/2)|0;
+      const n = chord.ch[idx%chord.ch.length] + 12*((idx%7===6)?1:0);
+      const o = AU.ctx.createOscillator(); o.type='triangle';
+      o.frequency.value = this.mtof(n+12);
+      const g = AU.ctx.createGain();
+      const pk = 0.035*clamp((I-0.14)*3,0,1);
+      g.gain.setValueAtTime(0.0001,t);
+      g.gain.exponentialRampToValueAtTime(pk, t+0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t+0.42);
+      o.connect(g); g.connect(AU.music);
+      const rs = AU.ctx.createGain(); rs.gain.value=0.5; g.connect(rs); rs.connect(AU.rev);
+      o.start(t); o.stop(t+0.5);
+    }
+
+    // ---- percussion, from Human scale onward
+    if(I > 0.38){
+      if(inBar===0 || inBar===8 || (inBar===11 && bar%2===1)){
+        const o = AU.ctx.createOscillator(); o.type='sine';
+        o.frequency.setValueAtTime(130,t); o.frequency.exponentialRampToValueAtTime(42, t+0.12);
+        const g = AU.ctx.createGain();
+        g.gain.setValueAtTime(0.0001,t);
+        g.gain.exponentialRampToValueAtTime(0.24, t+0.006);
+        g.gain.exponentialRampToValueAtTime(0.0001, t+0.24);
+        o.connect(g); g.connect(AU.music); o.start(t); o.stop(t+0.3);
+      }
+      if(inBar%4===2){
+        const src = AU.ctx.createBufferSource(); src.buffer=AU.noise(); src.loop=true;
+        const hp = AU.ctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=7200;
+        const g = AU.ctx.createGain();
+        g.gain.setValueAtTime(0.0001,t);
+        g.gain.exponentialRampToValueAtTime(0.03*clamp((I-0.36)*3,0,1), t+0.004);
+        g.gain.exponentialRampToValueAtTime(0.0001, t+0.06);
+        src.connect(hp); hp.connect(g); g.connect(AU.music);
+        src.start(t); src.stop(t+0.1);
+      }
+    }
+
+    // ---- high bells, cosmic tiers only
+    if(I > 0.7 && inBar===((st*7)%16|0) && hash(st)>0.72){
+      const n = chord.root + 24 + this.penta[(st*3)%5];
+      const o = AU.ctx.createOscillator(); o.type='sine';
+      o.frequency.value = this.mtof(n+12);
+      const g = AU.ctx.createGain();
+      g.gain.setValueAtTime(0.0001,t);
+      g.gain.exponentialRampToValueAtTime(0.05, t+0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t+1.9);
+      o.connect(g); g.connect(AU.music);
+      const rs=AU.ctx.createGain(); rs.gain.value=1.1; g.connect(rs); rs.connect(AU.rev);
+      o.start(t); o.stop(t+2);
+    }
+  },
+  setScale(d){ this.target = clamp(tierIdx(d)/(TIERS.length-1), 0, 1); }
+};
+
+/* ================================ CANVAS ================================ */
+const cv = document.getElementById('game');
+const cx = cv.getContext('2d');
+let W=0, H=0, DPR=1;
+function resize(){
+  DPR = Math.min(window.devicePixelRatio||1, 2);
+  W = cv.clientWidth; H = cv.clientHeight;
+  cv.width = Math.floor(W*DPR); cv.height = Math.floor(H*DPR);
+  cx.setTransform(DPR,0,0,DPR,0,0);
+}
+window.addEventListener('resize', resize);
+
+const cam = {x:0, y:0, mpp:1e-11, tmpp:1e-11, tx:0, ty:0};
+function w2sx(wx){ return (wx-cam.x)/cam.mpp + W/2; }
+function w2sy(wy){ return H*0.58 - (wy-cam.y)/cam.mpp; }
+
+/* ground height (world y) directly under world x, on a spherical Earth */
+function groundY(x){
+  const ax = Math.abs(x);
+  if(ax >= R_EARTH) return -R_EARTH;
+  return Math.sqrt(R_EARTH*R_EARTH - x*x) - R_EARTH;
+}
+
+/* --------------------------- scenery definitions ------------------------ */
+const SCEN = [
+  {k:'lattice', size:1.4e-10, gap:3.4e-10, c:'#4a7fd8'},
+  {k:'mol',     size:9e-10,   gap:4.0e-9,  c:'#5fb8d8'},
+  {k:'protein', size:1.2e-8,  gap:6.0e-8,  c:'#7f8fd8'},
+  {k:'virus',   size:1.0e-7,  gap:7.0e-7,  c:'#c88fd8'},
+  {k:'cell',    size:1.5e-5,  gap:6.0e-5,  c:'#d88fa8'},
+  {k:'dust',    size:6e-5,    gap:4.0e-4,  c:'#9a8f7f'},
+  {k:'sand',    size:5e-4,    gap:1.8e-3,  c:'#c9a878'},
+  {k:'ant',     size:6e-3,    gap:0.05,    c:'#4a3626'},
+  {k:'grass',   size:0.13,    gap:0.22,    c:'#3f7a3a'},
+  {k:'flower',  size:0.45,    gap:3.2,     c:'#7aa84a'},
+  {k:'human',   size:1.75,    gap:22,      c:'#2b3550'},
+  {k:'tree',    size:15,      gap:95,      c:'#22492a'},
+  {k:'house',   size:9,       gap:170,     c:'#3a3f52'},
+  {k:'tower',   size:290,     gap:3200,    c:'#39405a'},
+  {k:'mount',   size:2700,    gap:26000,   c:'#3c4257'},
+  {k:'city',    size:12000,   gap:3.2e5,   c:'#2a3048'}
+];
+
+/* celestial bodies, positioned around Earth's centre at (0,-R_EARTH) */
+const BODIES = [
+  {n:'Moon',        d:3.844e8,  ang:0.55, r:1.737e6, c:'#cfd2d8', kind:'rock'},
+  {n:'Venus',       d:5.46e10,  ang:1.9,  r:6.05e6,  c:'#e6d3a0', kind:'rock'},
+  {n:'Mars',        d:7.83e10,  ang:-0.7, r:3.39e6,  c:'#c1633c', kind:'rock'},
+  {n:'Sun',         d:1.496e11, ang:0.28, r:6.96e8,  c:'#fff2b0', kind:'star'},
+  {n:'Jupiter',     d:7.78e11,  ang:-1.3, r:6.99e7,  c:'#d8b48c', kind:'gas'},
+  {n:'Saturn',      d:1.43e12,  ang:1.15, r:5.82e7,  c:'#e0cfa0', kind:'ring'},
+  {n:'Neptune',     d:4.50e12,  ang:-2.2, r:2.46e7,  c:'#5f8fd8', kind:'gas'},
+  {n:'Heliopause',  d:1.80e13,  ang:0,    r:1.80e13, c:'#4a6fa0', kind:'shell'},
+  {n:'Proxima Centauri', d:4.01e16, ang:0.9, r:1.0e8, c:'#ff8a5f', kind:'star'},
+  {n:'Sirius',      d:8.14e16,  ang:-1.1, r:1.19e9, c:'#dff0ff', kind:'star'},
+  {n:'Betelgeuse',  d:6.1e18,   ang:2.4,  r:6.2e11, c:'#ff6b4a', kind:'star'},
+  {n:'Orion Nebula',d:1.27e19,  ang:-0.5, r:1.1e17, c:'#ff9fd0', kind:'neb'},
+  {n:'Galactic Core',d:2.46e20, ang:1.55, r:1.0e19, c:'#ffd79f', kind:'core'},
+  {n:'Milky Way',   d:1.0e20,   ang:1.55, r:5.0e20, c:'#b9c8ff', kind:'galaxy'},
+  {n:'Large Magellanic Cloud', d:1.6e21, ang:-1.9, r:8.0e19, c:'#c8d8ff', kind:'galaxy'},
+  {n:'Andromeda',   d:2.4e22,   ang:0.4,  r:1.0e21, c:'#cfd8ff', kind:'galaxy'},
+  {n:'Virgo Cluster',d:1.0e24,  ang:-0.9, r:1.5e23, c:'#a8b8ff', kind:'cluster'},
+  {n:'Laniakea',    d:1.2e25,   ang:1.2,  r:2.4e24, c:'#8fa0e8', kind:'cluster'},
+  {n:'CMB Horizon', d:4.4e26,   ang:0,    r:4.4e26, c:'#ff9a6b', kind:'shell'}
+];
+function bodyPos(b){
+  return [b.d*Math.sin(b.ang), -R_EARTH + b.d*Math.cos(b.ang)];
+}
+
+/* --------------------------------- stars -------------------------------- */
+const STARS = [];
+for(let i=0;i<340;i++) STARS.push({x:hash(i*3.1), y:hash(i*7.7+1.3), s:hash(i*2.3+9)*1.4+0.25, t:hash(i*5.5)*6.28});
+const FARGAL = [];
+for(let i=0;i<70;i++) FARGAL.push({x:hash(i*11.3+3), y:hash(i*13.7+5), s:hash(i*4.1+2)*10+3, a:hash(i*8.9)*3.14, h:hash(i*6.6)*60+190});
+
+/* ------------------------------- particles ------------------------------ */
+const parts = [];
+function spawnParts(wx, wy, n, spread, life, color, sizeM){
+  for(let i=0;i<n;i++){
+    const a = Math.random()*Math.PI*2, sp = Math.random()*spread;
+    parts.push({x:wx, y:wy, vx:Math.cos(a)*sp, vy:Math.abs(Math.sin(a))*sp, t:0, life:life, c:color, r:sizeM});
+  }
+  while(parts.length>420) parts.shift();
+}
+const rings = [];   // shockwaves: world pos + growing radius
+
+/* ================================= GAME ================================= */
+let flight = null;         // active playback
+let charging = false, chargeT = 0, chargePower = 0;
+let idleMpp = 1.5e-11;
+let lastLandInfo = null;
+
+/* how many metres the screen should span while standing at the launch point */
+function launchSpan(){
+  const a = AMMO[S.ammo];
+  return Math.max(a.r*420, 3e-10);
+}
+function launchMpp(){ return launchSpan()/Math.max(W, 600); }
+
+function beginThrow(power, isAuto){
+  const p = throwParams(power, isAuto);
+  let crit = false;
+  if(Math.random() < critChance()){ crit = true; p.v0 *= 1.65; }
+  const perfect = !isAuto && power >= 1-perfWindow();
+  if(perfect) p.v0 *= 1.16;
+
+  const res = isAuto ? simCached(p) : simulate(p);
+  const info = {res, crit, perfect, power, v0:p.v0};
+  if(flight) resolveThrow(info, true, 1);   // busy: the sim already gave us the answer
+  else startPlayback(info);
+  return info;
+}
+
+function startPlayback(info){
+  const r = info.res;
+  const spaceShot = r.maxAlt > 8e4 || r.dist > 5e5;
+  const dyn = Math.max(2, r.dist/Math.max(r.h0, 1e-9));
+  const mode = (spaceShot || dyn > 4000) ? 'log' : 'time';
+  // long-range shots earn a longer zoom-out; short lobs stay snappy
+  const decades = Math.log10(Math.max(r.dist,1e-12)/Math.max(r.h0,1e-9));
+  let dur, tscale=1;
+  if(mode==='time'){
+    dur = clamp(r.time, 0.7, 2.6);
+    tscale = r.time/dur;
+  } else {
+    dur = clamp(0.9 + 0.19*decades, 1.0, 3.4);
+  }
+  flight = {
+    info, s:0, i:0, p:0, dur, mode, tscale,
+    s0: Math.max(r.h0, r.dist*1e-12),
+    K: Math.log(Math.max(r.dist,1e-9)/Math.max(r.h0,1e-9)),
+    px:0, py:r.h0, pv:info.v0, pt:0, done:false, bounceSeen:0, trail:[]
+  };
+  SFX.release(info.power, info.v0);
+  if(info.crit) SFX.crit();
+  if(info.perfect) SFX.perfect();
+  const a = AMMO[S.ammo];
+  spawnParts(0, r.h0, 14, info.v0*0.02, 0.6, a.c, a.r*2);
+  if(info.v0 > 343) rings.push({x:0, y:r.h0, r:0, max:Math.max(a.r*300, r.dist*0.08), t:0});
+  telemOn(true);
+}
+
+function resolveThrow(info, silent, count){
+  count = count||1;
+  const d = info.res.dist;
+  let xp = xpFor(d);
+  if(info.perfect) xp = Math.ceil(xp*1.3);
+  if(info.crit) xp = Math.ceil(xp*1.15);
+  xp *= count;
+  S.xp += xp; S.xpTotal += xp; S.throws += count;
+  S.lastXp = xp; S.last = d;
+  if(info.perfect) S.perfects++;
+  if(info.crit) S.crits++;
+  if(d > S.best) S.best = d;
+  if(info.res.maxV > S.bestSpeed) S.bestSpeed = info.res.maxV;
+  if(info.res.maxAlt > S.bestAlt) S.bestAlt = info.res.maxAlt;
+
+  // level ups
+  let leveled = 0;
+  while(S.xpTotal >= levelReq(S.level)){ S.level++; leveled++; }
+  if(leveled){
+    SFX.level();
+    toast('LEVEL '+S.level, 'grn');
+    const unlocked = AMMO.filter(a=>a.lv===S.level);
+    if(unlocked.length) toast('NEW AMMO: '+unlocked[0].n, 'vio');
+    buildAmmo(); buildUpgrades();
+  }
+
+  // milestones — a single throw can clear several, so only the furthest gets a banner
+  let topMile = null;
+  while(S.mile < MILE.length && d >= MILE[S.mile][0]){
+    const m = MILE[S.mile];
+    S.mile++;
+    const bonus = Math.ceil(xpFor(m[0])*4);
+    S.xp += bonus; S.xpTotal += bonus;
+    toast('★ '+m[1]+'  +'+fmt(bonus)+' XP', 'gold');
+    topMile = m;
+  }
+  if(topMile){
+    buildMap();
+    bigMsg(topMile[1].toUpperCase(), topMile[0] >= 3.844e8 ? '#ffc75f' : '#5fe7ff');
+    if(topMile[0] >= 1e9) SFX.cosmic(); else SFX.milestone();
+  }
+
+  if(!S.won && d >= UNIVERSE){
+    S.won = true;
+    bigMsg('YOU THREW ACROSS THE UNIVERSE', '#b78bff');
+    SFX.cosmic();
+    toast('There is nothing further. Big Bang to go again.', 'vio');
+  }
+
+  Music.setScale(S.best);
+  if(!silent){
+    SFX.land(d);
+    lastLandInfo = {d, xp, crit:info.crit, perfect:info.perfect, esc:info.res.escaped,
+                    b:info.res.bounces, t:info.res.time, v:info.res.maxV};
+  } else {
+    SFX.xp();
+    lastLandInfo = {d, xp, crit:info.crit, perfect:info.perfect, esc:info.res.escaped,
+                    b:info.res.bounces, t:info.res.time, v:info.res.maxV, auto:true};
+  }
+  dirty = true;
+}
+
+/* ------------------------------ auto thrower ---------------------------- */
+let autoAcc = 0;
+function updateAuto(dt){
+  const rate = autoRate(S);
+  if(rate<=0 || !S.autoOn) return;
+  autoAcc += rate*dt;
+  let n = Math.floor(autoAcc);
+  if(n<=0) return;
+  autoAcc -= n;
+  if(!flight && !charging){ beginThrow(autoPower(S), true); n--; }   // one of them gets shown
+  if(n<=0) return;
+  // the rest are identical shots, so resolve them in one batch
+  const p = throwParams(autoPower(S), true);
+  const res = simCached(p);
+  resolveThrow({res, crit:false, perfect:false, power:autoPower(S), v0:p.v0}, true, n);
+}
+
+/* -------------------------------- camera -------------------------------- */
+function updateCamera(dt){
+  let tx, ty, tm;
+  if(flight){
+    const px = flight.px, py = flight.py;
+    const spanX = Math.max(Math.abs(px), 1e-11)*2.1;
+    const spanY = Math.max(Math.abs(py), 1e-11)*2.4;
+    tm = Math.max(spanX/(W*0.86), spanY/(H*0.78), launchMpp());
+    tx = px*0.44; ty = py*0.42;
+  } else {
+    tm = idleMpp;
+    tx = 0; ty = Math.max(idleMpp*H*0.18, 0.4*idleMpp*H);
+  }
+  // interpolate zoom in log space so multi-decade transitions feel constant-speed
+  const k = 1-Math.pow(0.0025, dt);
+  const kz = 1-Math.pow(flight?0.004:0.06, dt);
+  cam.mpp = Math.exp(lerp(Math.log(cam.mpp), Math.log(tm), kz));
+  cam.x = lerp(cam.x, tx, k);
+  cam.y = lerp(cam.y, ty, k);
+  if(!isFinite(cam.mpp) || cam.mpp <= 0) cam.mpp = tm;
+  if(!isFinite(cam.x)) cam.x = tx;
+  if(!isFinite(cam.y)) cam.y = ty;
+}
+
+/* ------------------------------- playback ------------------------------- */
+function updateFlight(dt){
+  if(!flight) return;
+  const f = flight, r = f.info.res, sm = r.samples;
+  f.p += dt/f.dur;
+  let key;
+  if(f.mode==='time'){
+    key = clamp(f.p,0,1)*r.time;
+    while(f.i < sm.length-2 && sm[f.i+1].t < key) f.i++;
+  } else {
+    const s = f.s0*Math.exp(f.K*clamp(f.p,0,1));
+    key = s;
+    while(f.i < sm.length-2 && sm[f.i+1].s < key) f.i++;
+  }
+  const a = sm[f.i], b = sm[Math.min(f.i+1, sm.length-1)];
+  const span = (f.mode==='time' ? (b.t-a.t) : (b.s-a.s)) || 1e-30;
+  const u = clamp(((f.mode==='time'? key-a.t : key-a.s))/span, 0, 1);
+  const nx = lerp(a.x,b.x,u), ny = lerp(a.y,b.y,u);
+  // bounce detection for sfx / dust
+  const gy = groundY(nx);
+  if(ny <= gy + Math.max(1e-12, Math.abs(gy)*1e-12) + AMMO[S.ammo].r && f.py > gy + AMMO[S.ammo].r*1.2){
+    if(f.bounceSeen < 12){
+      SFX.bounce(lerp(a.v,b.v,u), f.bounceSeen);
+      spawnParts(nx, gy, 8, Math.max(lerp(a.v,b.v,u)*0.05, 1e-9), 0.5, '#c8b89a', AMMO[S.ammo].r);
+      f.bounceSeen++;
+    }
+  }
+  f.px = nx; f.py = ny; f.pv = lerp(a.v,b.v,u); f.pt = lerp(a.t,b.t,u);
+  f.trail.push({x:nx, y:ny});
+  if(f.trail.length>600) f.trail.shift();
+
+  if(f.p >= 1){
+    flight = null;
+    resolveThrow(f.info, false);
+    idleMpp = launchMpp();
+    telemOn(false);
+  }
+}
+
+/* ================================ RENDER ================================ */
+function skyColor(alt){
+  if(alt < 0) return [12,14,20];
+  if(alt < 12000){ const t=alt/12000; return [lerp(122,42,t), lerp(178,96,t), lerp(238,190,t)]; }
+  if(alt < 5e4){  const t=(alt-12000)/38000; return [lerp(42,16,t), lerp(96,44,t), lerp(190,120,t)]; }
+  if(alt < 1.4e5){const t=(alt-5e4)/9e4;  return [lerp(16,3,t), lerp(44,6,t), lerp(120,18,t)]; }
+  return [2,3,8];
+}
+function altAtScreenY(sy){
+  const wy = cam.y + (H*0.58 - sy)*cam.mpp;
+  const r = Math.hypot(cam.x, wy+R_EARTH);
+  return r - R_EARTH;
+}
+
+let tGlobal = 0;
+function render(){
+  cx.clearRect(0,0,W,H);
+
+  /* ---- sky gradient sampled at several screen rows ---- */
+  const g = cx.createLinearGradient(0,0,0,H);
+  let skyAlphaTop = 0;
+  for(let i=0;i<=6;i++){
+    const sy = H*i/6;
+    const alt = altAtScreenY(sy);
+    const c = skyColor(alt);
+    g.addColorStop(i/6, `rgb(${c[0]|0},${c[1]|0},${c[2]|0})`);
+    if(i===0) skyAlphaTop = clamp(1-alt/1.1e5, 0, 1);
+  }
+  cx.fillStyle = g; cx.fillRect(0,0,W,H);
+
+  /* ---- stars ---- */
+  const starA = 1-skyAlphaTop;
+  if(starA > 0.01){
+    cx.save();
+    for(const s of STARS){
+      const tw = 0.62+0.38*Math.sin(tGlobal*1.7+s.t);
+      cx.globalAlpha = starA*tw*0.9;
+      cx.fillStyle = '#fff';
+      cx.fillRect(s.x*W, s.y*H, s.s, s.s);
+    }
+    // far galaxy smudges only once we are truly deep
+    if(cam.mpp > 1e19){
+      const ga = clamp(Math.log10(cam.mpp/1e19)/3, 0, 1)*starA;
+      for(const f of FARGAL){
+        cx.globalAlpha = ga*0.5;
+        cx.save();
+        cx.translate(f.x*W, f.y*H); cx.rotate(f.a);
+        const grd = cx.createRadialGradient(0,0,0,0,0,f.s);
+        grd.addColorStop(0, `hsla(${f.h},70%,80%,.9)`);
+        grd.addColorStop(1, 'hsla(220,70%,50%,0)');
+        cx.fillStyle = grd;
+        cx.beginPath(); cx.ellipse(0,0,f.s,f.s*0.4,0,0,6.2832); cx.fill();
+        cx.restore();
+      }
+    }
+    cx.restore();
+    cx.globalAlpha = 1;
+  }
+
+  drawBodies();
+  drawEarth();
+  drawScenery();
+  drawThrower();
+  drawClouds();
+  drawAir();
+  drawRings();
+  drawParts();
+  drawTrailAndBall();
+  drawRuler();
+  tGlobal += 0.016;
+}
+
+/* -------- distant bodies -------- */
+function drawBodies(){
+  for(const b of BODIES){
+    const [bx,by] = bodyPos(b);
+    const sr = b.r/cam.mpp;
+    const sx = w2sx(bx), sy = w2sy(by);
+    if(b.kind==='shell'){
+      if(sr < H*0.3 || sr > 1e7) continue;
+      cx.save();
+      cx.globalAlpha = 0.30;
+      cx.strokeStyle = b.c; cx.lineWidth = Math.max(1, Math.min(60, sr*0.012));
+      cx.beginPath(); cx.arc(w2sx(0), w2sy(-R_EARTH), sr, 0, 6.2832); cx.stroke();
+      cx.restore();
+      continue;
+    }
+    const px = sr;
+    const solid = (b.kind==='rock'||b.kind==='gas'||b.kind==='ring');
+    const shown = Math.max(px, b.kind==='star' ? 1.1 : 1.6);
+    if(sx < -shown*3-W || sx > W+shown*3+W || sy < -shown*3-H || sy > H+shown*3+H) continue;
+    if(px > Math.max(W,H)*9) continue;      // we are inside it; skip
+    const offset = b.d/cam.mpp;             // how far from Earth it sits on screen
+    if(offset < 34) continue;               // too close to the launch point to be readable
+    if(px < 0.4 && solid){                  // a real world, too small to draw honestly
+      cx.save();
+      cx.globalAlpha = 0.75;
+      cx.fillStyle = b.c;
+      cx.beginPath(); cx.arc(sx,sy,1.7,0,6.2832); cx.fill();
+      cx.globalAlpha = 0.28; cx.strokeStyle = b.c; cx.lineWidth = 1;
+      cx.beginPath(); cx.arc(sx,sy,5.5,0,6.2832); cx.stroke();
+      cx.restore();
+      if(cam.mpp > 1e4){
+        cx.fillStyle='rgba(216,230,255,.45)'; cx.font='10px ui-monospace,monospace'; cx.textAlign='center';
+        cx.fillText(b.n, sx, sy+18);
+      }
+      continue;
+    }
+
+    cx.save();
+    if(b.kind==='star'){
+      const gr = cx.createRadialGradient(sx,sy,0,sx,sy,Math.max(shown*9,13));
+      gr.addColorStop(0, b.c); gr.addColorStop(0.14, b.c);
+      gr.addColorStop(0.4, 'rgba(255,200,120,.28)');
+      gr.addColorStop(1, 'rgba(255,180,90,0)');
+      cx.fillStyle = gr;
+      cx.beginPath(); cx.arc(sx,sy,Math.max(shown*9,13),0,6.2832); cx.fill();
+      cx.fillStyle = '#fff';
+      cx.beginPath(); cx.arc(sx,sy,Math.max(shown,1.1),0,6.2832); cx.fill();
+    } else if(b.kind==='galaxy' || b.kind==='core'){
+      cx.translate(sx,sy); cx.rotate(b.ang*1.7);
+      const gr = cx.createRadialGradient(0,0,0,0,0,shown);
+      gr.addColorStop(0,'rgba(255,246,220,.95)');
+      gr.addColorStop(0.18, b.c);
+      gr.addColorStop(0.55,'rgba(120,150,255,.28)');
+      gr.addColorStop(1,'rgba(60,80,200,0)');
+      cx.fillStyle = gr;
+      cx.beginPath(); cx.ellipse(0,0,shown,shown*0.34,0,0,6.2832); cx.fill();
+      // spiral hint
+      cx.globalAlpha=.35; cx.strokeStyle=b.c; cx.lineWidth=Math.max(0.6,shown*0.02);
+      for(let a=0;a<2;a++){
+        cx.beginPath();
+        for(let th=0; th<4.4; th+=0.18){
+          const rr = shown*0.12*Math.exp(0.30*th);
+          if(rr>shown) break;
+          const X = Math.cos(th+a*Math.PI)*rr, Y = Math.sin(th+a*Math.PI)*rr*0.34;
+          th===0?cx.moveTo(X,Y):cx.lineTo(X,Y);
+        }
+        cx.stroke();
+      }
+    } else if(b.kind==='cluster'){
+      cx.globalAlpha=.5;
+      for(let i=0;i<26;i++){
+        const a=hash(i*3.7+b.d)*6.2832, rr=Math.sqrt(hash(i*9.1+b.d))*shown;
+        cx.fillStyle=b.c;
+        cx.beginPath(); cx.ellipse(sx+Math.cos(a)*rr, sy+Math.sin(a)*rr*0.7, Math.max(shown*0.03,0.8), Math.max(shown*0.012,0.5), a, 0, 6.2832); cx.fill();
+      }
+    } else if(b.kind==='neb'){
+      const gr = cx.createRadialGradient(sx,sy,0,sx,sy,shown);
+      gr.addColorStop(0,'rgba(255,190,230,.5)');
+      gr.addColorStop(0.5,'rgba(180,120,255,.22)');
+      gr.addColorStop(1,'rgba(80,60,180,0)');
+      cx.fillStyle=gr; cx.beginPath(); cx.arc(sx,sy,shown,0,6.2832); cx.fill();
+    } else {
+      // solid worlds
+      const gr = cx.createRadialGradient(sx-shown*0.35, sy-shown*0.35, shown*0.05, sx, sy, shown);
+      gr.addColorStop(0, '#fff'); gr.addColorStop(0.25, b.c); gr.addColorStop(1, '#0b1020');
+      cx.fillStyle = shown>2.4 ? gr : b.c;
+      cx.beginPath(); cx.arc(sx,sy,shown,0,6.2832); cx.fill();
+      if(b.kind==='ring' && shown>4){
+        cx.strokeStyle='rgba(230,215,170,.6)'; cx.lineWidth=Math.max(1,shown*0.1);
+        cx.beginPath(); cx.ellipse(sx,sy,shown*2.1,shown*0.5,0.4,0,6.2832); cx.stroke();
+      }
+    }
+    cx.restore();
+
+    if(shown > 2.5 && shown < Math.min(W,H)*0.75 && cam.mpp>1e4){
+      cx.fillStyle='rgba(216,230,255,.5)';
+      cx.font='10px ui-monospace,monospace';
+      cx.textAlign='center';
+      cx.fillText(b.n, sx, sy+shown+13);
+    }
+  }
+}
+
+/* -------- Earth + atmosphere -------- */
+function drawEarth(){
+  const sr = R_EARTH/cam.mpp;
+  const ccx = w2sx(0), ccy = w2sy(-R_EARTH);
+  const atmo = 1.2e5/cam.mpp;
+
+  if(sr < Math.max(W,H)*1.25){
+    // the whole globe is roughly on screen — draw it as a disc
+    cx.save();
+    if(atmo > 0.6){
+      const gr = cx.createRadialGradient(ccx,ccy,sr,ccx,ccy,sr+Math.max(atmo,2.5));
+      gr.addColorStop(0,'rgba(120,180,255,.55)');
+      gr.addColorStop(1,'rgba(80,140,255,0)');
+      cx.fillStyle=gr;
+      cx.beginPath(); cx.arc(ccx,ccy,sr+Math.max(atmo,2.5),0,6.2832); cx.fill();
+    }
+    const gr2 = cx.createRadialGradient(ccx-sr*0.35, ccy-sr*0.4, sr*0.05, ccx, ccy, sr);
+    gr2.addColorStop(0,'#7fd0ff'); gr2.addColorStop(0.35,'#2f7fd0');
+    gr2.addColorStop(0.72,'#1d4f8c'); gr2.addColorStop(1,'#08182e');
+    cx.fillStyle = sr>3?gr2:'#2f7fd0';
+    cx.beginPath(); cx.arc(ccx,ccy,sr,0,6.2832); cx.fill();
+    if(sr > 14){
+      // continents
+      cx.globalAlpha=.55; cx.fillStyle='#2e6b3c';
+      for(let i=0;i<9;i++){
+        const a = hash(i*5.3)*6.2832, rr = (0.15+hash(i*2.9)*0.6)*sr;
+        cx.beginPath();
+        cx.ellipse(ccx+Math.cos(a)*rr*0.8, ccy+Math.sin(a)*rr*0.8,
+                   sr*(0.10+hash(i*7.7)*0.16), sr*(0.06+hash(i*11.1)*0.12), a, 0, 6.2832);
+        cx.fill();
+      }
+      cx.globalAlpha=1;
+    }
+    cx.restore();
+  } else {
+    // close in — draw the horizon as a curve, with ground fill below
+    cx.save();
+    cx.beginPath();
+    const N = 90;
+    for(let i=0;i<=N;i++){
+      const sx = i/N*W;
+      const wx = cam.x + (sx-W/2)*cam.mpp;
+      const gy = groundY(wx);
+      const sy = w2sy(gy);
+      i===0?cx.moveTo(sx,sy):cx.lineTo(sx,sy);
+    }
+    cx.lineTo(W,H+10); cx.lineTo(0,H+10); cx.closePath();
+    const gg = cx.createLinearGradient(0,w2sy(0),0,H);
+    gg.addColorStop(0,'#3f5a3a'); gg.addColorStop(0.03,'#33452c'); gg.addColorStop(1,'#141c18');
+    cx.fillStyle = gg; cx.fill();
+    cx.strokeStyle='rgba(180,220,180,.45)'; cx.lineWidth=1;
+    cx.beginPath();
+    for(let i=0;i<=N;i++){
+      const sx = i/N*W;
+      const wx = cam.x + (sx-W/2)*cam.mpp;
+      const sy = w2sy(groundY(wx));
+      i===0?cx.moveTo(sx,sy):cx.lineTo(sx,sy);
+    }
+    cx.stroke();
+    cx.restore();
+  }
+}
+
+/* -------- scale-aware scenery -------- */
+function drawScenery(){
+  if(R_EARTH/cam.mpp < Math.max(W,H)*1.25) return;   // globe view: no ground clutter
+  const halfW = W/2*cam.mpp;
+  // biggest things first so distant mountains sit behind the grass
+  for(let li=SCEN.length-1; li>=0; li--){
+    const L = SCEN[li];
+    const px = L.size/cam.mpp;
+    if(px < 1.6 || px > 1500) continue;
+    const x0 = cam.x-halfW-L.gap, x1 = cam.x+halfW+L.gap;
+    const i0 = Math.floor(x0/L.gap);
+    const n  = Math.round((x1-x0)/L.gap)+1;
+    // past this the tile index exceeds integer precision (i+1===i) — and there is
+    // nothing recognisable to draw out there anyway
+    if(!isFinite(i0) || Math.abs(i0) > 1e12 || !(n>0) || n > 520) continue;
+    // atmospheric perspective: anything big is far away, so wash it toward the sky
+    const haze = clamp(Math.log10(Math.max(L.size,1)/40)/2.2, 0, 0.72);
+    const alpha = clamp((px-1.6)/6, 0, 1) * clamp((1500-px)/500, 0, 1) * (1-haze*0.5);
+    cx.save();
+    cx.globalAlpha = alpha;
+    for(let k=0;k<n;k++){
+      const i = i0+k;
+      const jitter = (hash(i*1.7+L.size)-0.5)*L.gap*0.7;
+      const wx = i*L.gap + jitter;
+      const wy = groundY(wx);
+      const sx = w2sx(wx), sy = w2sy(wy);
+      if(sx < -px*3 || sx > W+px*3 || sy < -px*3 || sy > H+px*3) continue;
+      const sc = 0.7+hash(i*3.3+L.size)*0.65;
+      cx.save();
+      cx.translate(sx, sy);
+      cx.rotate(Math.atan2(wx, wy+R_EARTH));
+      drawProp(L.k, px*sc, haze>0.02?mixHaze(L.c,haze):L.c, i);
+      cx.restore();
+    }
+    cx.restore();
+  }
+}
+function mixHaze(hex, t){
+  const n = parseInt(hex.slice(1),16);
+  const r = (n>>16)&255, g = (n>>8)&255, b = n&255;
+  return 'rgb('+Math.round(lerp(r,150,t))+','+Math.round(lerp(g,184,t))+','+Math.round(lerp(b,226,t))+')';
+}
+function drawProp(k, p, c, seed){
+  cx.fillStyle = c; cx.strokeStyle = c;
+  switch(k){
+    case 'lattice':
+      cx.globalAlpha *= 0.85;
+      for(let r=0;r<3;r++) for(let q=-1;q<=1;q++){
+        cx.beginPath(); cx.arc(q*p*2.2, r*p*2.2, p*0.5, 0, 6.2832); cx.fill();
+      }
+      cx.strokeStyle='rgba(90,150,220,.45)'; cx.lineWidth=Math.max(.4,p*0.08);
+      cx.beginPath(); cx.moveTo(-p*2.2,0); cx.lineTo(p*2.2,0); cx.stroke();
+      break;
+    case 'mol':
+      cx.beginPath(); cx.arc(0,-p*0.4,p*0.42,0,6.2832); cx.fill();
+      cx.fillStyle='#d8e8ff';
+      cx.beginPath(); cx.arc(-p*0.45,0,p*0.24,0,6.2832); cx.fill();
+      cx.beginPath(); cx.arc(p*0.45,0,p*0.24,0,6.2832); cx.fill();
+      break;
+    case 'protein':
+      cx.lineWidth=Math.max(.6,p*0.16); cx.beginPath();
+      for(let a=0;a<7;a++){
+        const t=a/6*6.2832;
+        const X=Math.cos(t*1.7+seed)*p*0.5, Y=-Math.abs(Math.sin(t))*p*0.9;
+        a===0?cx.moveTo(X,Y):cx.lineTo(X,Y);
+      }
+      cx.stroke(); break;
+    case 'virus':
+      cx.beginPath(); cx.arc(0,-p*0.5,p*0.42,0,6.2832); cx.fill();
+      cx.lineWidth=Math.max(.4,p*0.07);
+      for(let a=0;a<10;a++){
+        const t=a/10*6.2832;
+        cx.beginPath();
+        cx.moveTo(Math.cos(t)*p*0.42, -p*0.5+Math.sin(t)*p*0.42);
+        cx.lineTo(Math.cos(t)*p*0.62, -p*0.5+Math.sin(t)*p*0.62);
+        cx.stroke();
+      }
+      break;
+    case 'cell':
+      cx.globalAlpha*=0.8;
+      cx.beginPath(); cx.ellipse(0,-p*0.4,p*0.55,p*0.4,0,0,6.2832); cx.fill();
+      cx.fillStyle='#7a3f55';
+      cx.beginPath(); cx.arc(p*0.1,-p*0.42,p*0.16,0,6.2832); cx.fill();
+      break;
+    case 'dust':
+      cx.beginPath();
+      for(let a=0;a<6;a++){
+        const t=a/6*6.2832, rr=p*(0.3+hash(seed+a)*0.25);
+        const X=Math.cos(t)*rr, Y=-p*0.35+Math.sin(t)*rr;
+        a===0?cx.moveTo(X,Y):cx.lineTo(X,Y);
+      }
+      cx.closePath(); cx.fill(); break;
+    case 'sand':
+      cx.beginPath(); cx.ellipse(0,-p*0.35,p*0.4,p*0.32,hash(seed)*3,0,6.2832); cx.fill(); break;
+    case 'ant':
+      cx.beginPath(); cx.ellipse(-p*0.3,-p*0.3,p*0.2,p*0.16,0,0,6.2832); cx.fill();
+      cx.beginPath(); cx.ellipse(0,-p*0.32,p*0.16,p*0.14,0,0,6.2832); cx.fill();
+      cx.beginPath(); cx.ellipse(p*0.34,-p*0.3,p*0.26,p*0.2,0,0,6.2832); cx.fill();
+      cx.lineWidth=Math.max(.4,p*0.05);
+      for(let a=-1;a<=1;a++){
+        cx.beginPath(); cx.moveTo(a*p*0.15,-p*0.2); cx.lineTo(a*p*0.3,0); cx.stroke();
+      }
+      break;
+    case 'grass':
+      cx.lineWidth=Math.max(.5,p*0.1);
+      for(let a=-2;a<=2;a++){
+        cx.beginPath(); cx.moveTo(a*p*0.16,0);
+        cx.quadraticCurveTo(a*p*0.3, -p*0.55, a*p*0.42+p*0.1, -p*(0.7+hash(seed+a)*0.35));
+        cx.stroke();
+      }
+      break;
+    case 'flower':
+      cx.strokeStyle='#4f8a3a'; cx.lineWidth=Math.max(.6,p*0.07);
+      cx.beginPath(); cx.moveTo(0,0); cx.lineTo(0,-p*0.8); cx.stroke();
+      cx.fillStyle= hash(seed)>0.5?'#ffd75f':'#ff8fb8';
+      for(let a=0;a<5;a++){
+        const t=a/5*6.2832;
+        cx.beginPath(); cx.arc(Math.cos(t)*p*0.14, -p*0.85+Math.sin(t)*p*0.14, p*0.12,0,6.2832); cx.fill();
+      }
+      break;
+    case 'human':
+      cx.fillStyle=c;
+      cx.beginPath(); cx.arc(0,-p*0.88,p*0.11,0,6.2832); cx.fill();
+      cx.fillRect(-p*0.09,-p*0.77,p*0.18,p*0.42);
+      cx.fillRect(-p*0.085,-p*0.36,p*0.07,p*0.36);
+      cx.fillRect(p*0.02,-p*0.36,p*0.07,p*0.36);
+      cx.fillRect(-p*0.2,-p*0.74,p*0.11,p*0.07);
+      break;
+    case 'tree':
+      cx.fillStyle='#4a3320'; cx.fillRect(-p*0.05,-p*0.42,p*0.1,p*0.42);
+      cx.fillStyle=c;
+      cx.beginPath(); cx.arc(0,-p*0.66,p*0.3,0,6.2832); cx.fill();
+      cx.beginPath(); cx.arc(-p*0.2,-p*0.52,p*0.2,0,6.2832); cx.fill();
+      cx.beginPath(); cx.arc(p*0.2,-p*0.54,p*0.22,0,6.2832); cx.fill();
+      break;
+    case 'house':
+      cx.fillStyle=c; cx.fillRect(-p*0.42,-p*0.6,p*0.84,p*0.6);
+      cx.fillStyle='#5a3730';
+      cx.beginPath(); cx.moveTo(-p*0.5,-p*0.6); cx.lineTo(0,-p*0.98); cx.lineTo(p*0.5,-p*0.6); cx.closePath(); cx.fill();
+      cx.fillStyle='rgba(255,220,140,.85)';
+      cx.fillRect(-p*0.24,-p*0.44,p*0.16,p*0.16);
+      cx.fillRect(p*0.08,-p*0.44,p*0.16,p*0.16);
+      break;
+    case 'tower':
+      cx.fillStyle=c;
+      cx.beginPath(); cx.moveTo(-p*0.16,0); cx.lineTo(-p*0.1,-p); cx.lineTo(p*0.1,-p); cx.lineTo(p*0.16,0); cx.closePath(); cx.fill();
+      cx.fillStyle='rgba(140,200,255,.35)';
+      for(let r=1;r<10;r++) cx.fillRect(-p*0.1, -p*r/10, p*0.2, p*0.03);
+      break;
+    case 'mount':
+      cx.fillStyle=c;
+      cx.beginPath(); cx.moveTo(-p*0.9,0); cx.lineTo(-p*0.2,-p*0.9); cx.lineTo(p*0.05,-p*0.62);
+      cx.lineTo(p*0.35,-p); cx.lineTo(p*1.0,0); cx.closePath(); cx.fill();
+      cx.fillStyle='rgba(255,255,255,.75)';
+      cx.beginPath(); cx.moveTo(p*0.35,-p); cx.lineTo(p*0.19,-p*0.78); cx.lineTo(p*0.5,-p*0.78); cx.closePath(); cx.fill();
+      break;
+    case 'city':
+      cx.fillStyle=c;
+      for(let b=-4;b<=4;b++){
+        const h = p*(0.2+hash(seed*3+b)*0.55);
+        cx.fillRect(b*p*0.13-p*0.05, -h, p*0.1, h);
+      }
+      cx.globalAlpha*=0.16; cx.fillStyle='#ffd88a';
+      cx.beginPath(); cx.ellipse(0,-p*0.14,p*0.42,p*0.1,0,0,6.2832); cx.fill();
+      break;
+  }
+}
+
+/* -------- weather -------- */
+function drawClouds(){
+  const gap = 9000, base = 1500;
+  const px = 900/cam.mpp;                       // typical cloud width on screen
+  if(px < 2.5 || px > 1400) return;
+  const halfW = W/2*cam.mpp;
+  const i0 = Math.floor((cam.x-halfW-gap)/gap);
+  const n  = Math.round((2*halfW+2*gap)/gap)+1;
+  if(!isFinite(i0) || Math.abs(i0) > 1e12 || !(n>0) || n > 260) return;
+  cx.save();
+  cx.globalAlpha = clamp((px-2.5)/6,0,1)*clamp((1400-px)/500,0,1)*0.75;
+  for(let k=0;k<n;k++){
+    const i = i0+k;
+    const h1=hash(i*2.7+5), h2=hash(i*8.1+11), h3=hash(i*4.4+3);
+    const wx = (i+h1)*gap, wy = base + h2*7000;
+    const sx = w2sx(wx), sy = w2sy(wy), r = px*(0.5+h3*0.9);
+    if(sx<-r*3||sx>W+r*3||sy<-r*3||sy>H+r*3) continue;
+    const gr = cx.createRadialGradient(sx,sy,0,sx,sy,r*1.6);
+    gr.addColorStop(0,'rgba(255,255,255,.85)');
+    gr.addColorStop(0.55,'rgba(233,241,255,.45)');
+    gr.addColorStop(1,'rgba(210,225,255,0)');
+    cx.fillStyle = gr;
+    cx.beginPath(); cx.ellipse(sx,sy,r*1.6,r*0.55,0,0,6.2832); cx.fill();
+  }
+  cx.restore();
+}
+
+/* the person doing the throwing, always at the origin */
+function drawThrower(){
+  const px = 1.75/cam.mpp;
+  if(px < 5 || px > 1600) return;
+  cx.save();
+  cx.globalAlpha = clamp((px-5)/8,0,1)*clamp((1600-px)/500,0,1);
+  cx.translate(w2sx(0), w2sy(groundY(0)));
+  drawProp('human', px, '#1e2740', 0);
+  cx.restore();
+}
+
+/* -------- the air itself, once you are small enough to see it -------- */
+function drawAir(){
+  const gap = 3.4e-9;                      // mean spacing of air molecules at STP
+  const px = gap/cam.mpp;
+  if(px < 9 || px > 420) return;
+  const x0 = cam.x - W/2*cam.mpp, y0 = cam.y - H*0.58*cam.mpp;
+  const i0 = Math.floor(x0/gap), ni = Math.round(W*cam.mpp/gap)+2;
+  const j0 = Math.floor(y0/gap), nj = Math.round(H*cam.mpp/gap)+2;
+  if(!isFinite(i0) || !isFinite(j0) || Math.abs(i0) > 1e12 || Math.abs(j0) > 1e12) return;
+  if(!(ni>0) || !(nj>0) || ni*nj > 2600) return;
+  const fade = clamp((px-9)/12, 0, 1) * clamp((420-px)/160, 0, 1);
+  const r = clamp(px*0.055, 1, 3);
+  cx.save(); cx.fillStyle = '#ffffff';
+  for(let a=0;a<ni;a++) for(let b=0;b<nj;b++){
+    const i = i0+a, j = j0+b;
+    const h1 = hash(i*13.1+j*7.7), h2 = hash(i*3.3+j*19.7), h3 = hash(i*5.5+j*2.1);
+    const wx = (i+h1+0.13*Math.sin(tGlobal*0.7+h3*6.28))*gap;
+    const wy = (j+h2+0.13*Math.cos(tGlobal*0.6+h1*6.28))*gap;
+    if(wy < groundY(wx)) continue;
+    cx.globalAlpha = (0.14+0.26*h3)*fade;
+    cx.beginPath(); cx.arc(w2sx(wx), w2sy(wy), r, 0, 6.2832); cx.fill();
+  }
+  cx.restore();
+}
+
+/* -------- shockwaves & particles -------- */
+function drawRings(){
+  for(let i=rings.length-1;i>=0;i--){
+    const r = rings[i];
+    r.t += 0.016; r.r += r.max*0.03;
+    if(r.r > r.max){ rings.splice(i,1); continue; }
+    const sr = r.r/cam.mpp;
+    if(sr > 4 && sr < Math.max(W,H)*2){
+      cx.save();
+      cx.globalAlpha = 0.5*(1-r.r/r.max);
+      cx.strokeStyle = '#ffffff'; cx.lineWidth = Math.max(1, 3*(1-r.r/r.max));
+      cx.beginPath(); cx.arc(w2sx(r.x), w2sy(r.y), sr, 0, 6.2832); cx.stroke();
+      cx.restore();
+    }
+  }
+}
+function drawParts(){
+  for(let i=parts.length-1;i>=0;i--){
+    const p = parts[i];
+    p.t += 0.016;
+    if(p.t > p.life){ parts.splice(i,1); continue; }
+    p.x += p.vx*0.016; p.y += p.vy*0.016;
+    p.vy -= 9.81*0.016*Math.min(1, p.r*1e6+0.02);
+    const sx = w2sx(p.x), sy = w2sy(p.y);
+    const sr = Math.max(1, p.r/cam.mpp);
+    if(sx<-20||sx>W+20||sy<-20||sy>H+20) continue;
+    cx.globalAlpha = (1-p.t/p.life)*0.8;
+    cx.fillStyle = p.c;
+    cx.beginPath(); cx.arc(sx,sy,sr,0,6.2832); cx.fill();
+  }
+  cx.globalAlpha = 1;
+}
+
+/* -------- the projectile -------- */
+function drawTrailAndBall(){
+  const a = AMMO[S.ammo];
+  let px, py, moving = false;
+  if(flight){ px = flight.px; py = flight.py; moving = true; }
+  else { px = 0; py = clamp(20*a.r, 1e-9, 2); }
+
+  if(flight && flight.trail.length>1){
+    cx.save();
+    cx.strokeStyle = a.c; cx.lineWidth = 2; cx.globalAlpha=.7;
+    cx.shadowColor = a.c; cx.shadowBlur = 6;
+    cx.lineJoin='round'; cx.lineCap='round';
+    cx.beginPath();
+    let lastX=1e9, lastY=1e9, drawn=0;
+    for(let i=flight.trail.length-1;i>=0 && drawn<420;i--){
+      const t = flight.trail[i];
+      const sx = w2sx(t.x), sy = w2sy(t.y);
+      if(Math.abs(sx-lastX)+Math.abs(sy-lastY) < 2.2) continue;
+      if(sx<-W||sx>W*2||sy<-H||sy>H*2){ if(drawn>0) break; else continue; }
+      drawn===0?cx.moveTo(sx,sy):cx.lineTo(sx,sy);
+      lastX=sx; lastY=sy; drawn++;
+    }
+    cx.stroke();
+    cx.restore();
+  }
+
+  const sx = w2sx(px), sy = w2sy(py);
+  const sr = Math.max(a.r/cam.mpp, moving?2.6:3.2);
+  cx.save();
+  const gl = cx.createRadialGradient(sx,sy,0,sx,sy,sr*5);
+  gl.addColorStop(0, a.c); gl.addColorStop(0.2, a.c);
+  gl.addColorStop(1, 'rgba(120,200,255,0)');
+  cx.globalAlpha = moving?0.85:0.5;
+  cx.fillStyle = gl;
+  cx.beginPath(); cx.arc(sx,sy,sr*5,0,6.2832); cx.fill();
+  cx.globalAlpha = 1;
+  cx.fillStyle = a.c;
+  cx.beginPath(); cx.arc(sx,sy,sr,0,6.2832); cx.fill();
+  cx.fillStyle='rgba(255,255,255,.85)';
+  cx.beginPath(); cx.arc(sx-sr*0.3,sy-sr*0.3,sr*0.35,0,6.2832); cx.fill();
+
+  // re-entry / hypersonic heating glow
+  if(flight){
+    const alt = Math.hypot(flight.px, flight.py+R_EARTH)-R_EARTH;
+    if(alt < ATM_TOP && flight.pv > 900){
+      const heat = clamp((flight.pv-900)/6000, 0, 1)*clamp(1-alt/ATM_TOP,0,1);
+      cx.globalAlpha = heat;
+      const hg = cx.createRadialGradient(sx,sy,0,sx,sy,sr*9);
+      hg.addColorStop(0,'rgba(255,255,220,.9)');
+      hg.addColorStop(0.35,'rgba(255,150,60,.6)');
+      hg.addColorStop(1,'rgba(255,60,0,0)');
+      cx.fillStyle=hg;
+      cx.beginPath(); cx.arc(sx,sy,sr*9,0,6.2832); cx.fill();
+      cx.globalAlpha=1;
+    }
+  }
+  cx.restore();
+
+  // launch marker so you can see where it came from
+  if(cam.mpp > launchMpp()*3){
+    const lx = w2sx(0), ly = w2sy(0);
+    if(lx>-30 && lx<W+30 && ly>-30 && ly<H+30){
+      cx.strokeStyle='rgba(95,231,255,.45)'; cx.lineWidth=1;
+      cx.beginPath(); cx.moveTo(lx,ly-9); cx.lineTo(lx,ly+9); cx.moveTo(lx-9,ly); cx.lineTo(lx+9,ly); cx.stroke();
+    }
+  }
+}
+
+/* -------- scale bar -------- */
+function drawRuler(){
+  const target = W*0.19*cam.mpp;
+  const mag = Math.pow(10, Math.floor(Math.log10(target)));
+  let unit = mag;
+  if(target/mag > 5) unit = mag*5; else if(target/mag > 2) unit = mag*2;
+  const px = unit/cam.mpp;
+  if(px < 12 || px > W) return;
+  const x0 = W-24-px, y0 = H-26;
+  cx.save();
+  cx.strokeStyle='rgba(216,230,255,.55)'; cx.lineWidth=1;
+  cx.beginPath();
+  cx.moveTo(x0,y0-5); cx.lineTo(x0,y0); cx.lineTo(x0+px,y0); cx.lineTo(x0+px,y0-5);
+  cx.stroke();
+  cx.fillStyle='rgba(216,230,255,.75)';
+  cx.font='10px ui-monospace,monospace'; cx.textAlign='center';
+  cx.fillText(fmtDist(unit), x0+px/2, y0-8);
+  cx.restore();
+}
+
+/* ================================== UI ================================== */
+const $ = id=>document.getElementById(id);
+let dirty = true, buyMode = 1, curTab='up';
+
+function toast(txt, cls){
+  const el = document.createElement('div');
+  el.className = 'toast '+(cls||'');
+  el.textContent = txt;
+  $('toasts').appendChild(el);
+  setTimeout(()=>{ el.classList.add('out'); setTimeout(()=>el.remove(), 420); }, 2300);
+  const box = $('toasts');
+  while(box.children.length > 5) box.firstChild.remove();
+}
+function bigMsg(txt, color){
+  const el = $('bigmsg');
+  el.textContent = txt;
+  el.style.color = color||'#ffc75f';
+  el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+}
+function telemOn(on){ $('telem').classList.toggle('on', on); }
+
+/* ---- upgrades ---- */
+function buildUpgrades(){
+  const box = $('uplist');
+  box.innerHTML = '';
+  for(const u of UPGRADES){
+    const d = document.createElement('div');
+    d.className = 'up'; d.dataset.id = u.id;
+    d.innerHTML = `<div class="n"><span>${u.n}</span><em class="lv"></em></div>
+                   <div class="d">${u.d}</div>
+                   <div class="e"></div>
+                   <div class="c"></div>`;
+    d.addEventListener('click', ()=>buyUpgrade(u));
+    box.appendChild(d);
+  }
+  refreshUpgrades();
+}
+function refreshUpgrades(){
+  for(const u of UPGRADES){
+    const el = $('uplist').querySelector(`[data-id="${u.id}"]`);
+    if(!el) continue;
+    const lvl = S.up[u.id];
+    const locked = u.lock && !u.lock(S);
+    el.classList.toggle('locked', !!locked);
+    el.querySelector('.lv').textContent = locked ? '🔒 '+(u.lockTxt||'') : 'LV '+lvl+(u.max?(' / '+u.max):'');
+    el.querySelector('.e').textContent = locked ? '' : u.e(S);
+    if(locked){ el.querySelector('.c').textContent=''; el.classList.remove('no'); continue; }
+    if(lvl >= u.max){
+      el.querySelector('.c').textContent = 'MAXED';
+      el.classList.remove('no');
+      continue;
+    }
+    let n = buyMode==='max' ? maxAfford(u, lvl, S.xp).n : Math.min(buyMode, u.max-lvl);
+    if(buyMode==='max' && n===0) n = 1;
+    const cost = bulkCost(u, lvl, Math.max(n,1));
+    el.querySelector('.c').textContent = (n>1?('×'+n+'  '):'')+fmt(cost)+' XP';
+    el.classList.toggle('no', cost > S.xp);
+  }
+}
+function buyUpgrade(u){
+  if(u.lock && !u.lock(S)) return SFX.deny();
+  const lvl = S.up[u.id];
+  if(lvl >= u.max) return SFX.deny();
+  let n = buyMode==='max' ? maxAfford(u, lvl, S.xp).n : Math.min(buyMode, u.max-lvl);
+  if(n<=0) return SFX.deny();
+  const cost = bulkCost(u, lvl, n);
+  if(cost > S.xp) return SFX.deny();
+  S.xp -= cost; S.up[u.id] += n;
+  SFX.buy();
+  if(u.id==='auto' && S.up.auto===n) toast('AUTO-THROWER ONLINE', 'grn');
+  dirty = true; refreshUpgrades();
+}
+
+/* ---- ammo ---- */
+function buildAmmo(){
+  const box = $('ammolist');
+  box.innerHTML = '';
+  AMMO.forEach((a,i)=>{
+    const owned = S.owned.includes(i);
+    const locked = S.level < a.lv;
+    const d = document.createElement('div');
+    d.className = 'ammo'+(S.ammo===i?' on':'')+(locked?' locked':'');
+    d.innerHTML = `<div class="dot" style="background:${a.c};color:${a.c}"></div>
+      <div class="info">
+        <b>${a.n}</b>
+        <span>${a.d}</span>
+        <span class="mono" style="color:#5fe7ff">m ${a.m.toExponential(1)} kg · r ${fmtDist(a.r)} · BC ${fmt(bcOf(a))} kg/m²</span>
+      </div>
+      <div class="buy">${locked?('LV '+a.lv):owned?(S.ammo===i?'EQUIPPED':'EQUIP'):fmt(a.cost)+' XP'}</div>`;
+    d.addEventListener('click', ()=>{
+      if(S.level < a.lv) return SFX.deny();
+      if(!S.owned.includes(i)){
+        if(S.xp < a.cost) return SFX.deny();
+        S.xp -= a.cost; S.owned.push(i);
+        toast('ACQUIRED: '+a.n, 'vio');
+      }
+      S.ammo = i; SFX.buy(); idleMpp = launchMpp();
+      buildAmmo(); dirty = true;
+    });
+    box.appendChild(d);
+  });
+}
+
+/* ---- map ---- */
+function buildMap(){
+  const box = $('mslist');
+  box.innerHTML = '';
+  MILE.forEach((m,i)=>{
+    const done = S.best >= m[0];
+    const now = !done && i===S.mile;
+    const d = document.createElement('div');
+    d.className = 'ms '+(done?'done':now?'now':'todo');
+    d.style.color = done?'':now?'#ffc75f':'#5b6d8f';
+    d.innerHTML = `<span class="k">${done?'✔':now?'▶':'·'}</span>
+                   <span class="nm">${m[1]}</span>
+                   <span class="dv mono">${fmtDist(m[0])}</span>`;
+    box.appendChild(d);
+  });
+}
+
+/* ---- stats ---- */
+function refreshStats(){
+  const rows = [
+    ['Best throw', fmtDist(S.best)],
+    ['Last throw', fmtDist(S.last)],
+    ['Total throws', fmt(S.throws)],
+    ['Lifetime XP', fmt(S.xpTotal)+' XP'],
+    ['Perfect releases', fmt(S.perfects)],
+    ['Critical launches', fmt(S.crits)],
+    ['Top speed', fmtSpeed(S.bestSpeed)],
+    ['Max altitude', fmtDist(S.bestAlt)],
+    ['Current scale', tierOf(S.best)],
+    ['Big Bangs', fmt(S.bangs)],
+    ['Stardust', fmt(S.stardust)+' ✦'],
+    ['Play time', fmtTime(S.playTime)]
+  ];
+  $('statlist').innerHTML = rows.map(r=>`<div class="stat"><span>${r[0]}</span><span class="mono">${r[1]}</span></div>`).join('');
+  const gain = stardustFor(S.best) - S.stardust;
+  const can = S.best >= 1e6 && gain > 0;
+  $('pretext').innerHTML = S.best < 1e6
+    ? `Collapse everything and restart with permanent <b>Stardust</b>. Unlocks once your best throw reaches <b>1000 km</b> (currently ${fmtDist(S.best)}).`
+    : `Reset XP, upgrades and ammo. Keep <b>Stardust</b>: +2% launch power and +5% XP each.<br>
+       Collapsing now yields <b>+${fmt(Math.max(gain,0))} ✦</b> (total ${fmt(Math.max(stardustFor(S.best),S.stardust))}).`;
+  $('prebtn').classList.toggle('off', !can);
+}
+
+/* ---- HUD ---- */
+function refreshHUD(){
+  $('xpval').innerHTML = fmt(S.xp)+' <small>XP</small>';
+  const prev = S.level>1?levelReq(S.level-1):0;
+  const need = levelReq(S.level);
+  $('lvlchip').textContent = 'LV '+S.level;
+  $('lvlbar').style.width = clamp((S.xpTotal-prev)/(need-prev)*100,0,100)+'%';
+  if(S.stardust>0){ $('sdrow').style.display='flex'; $('sdchip').textContent='✦ '+fmt(S.stardust)+' STARDUST'; }
+
+  $('tiername').textContent = tierOf(S.best);
+  if(S.mile < MILE.length){
+    const m = MILE[S.mile];
+    const prevD = S.mile>0?MILE[S.mile-1][0]:1e-11;
+    $('nextms').innerHTML = 'next: <b>'+m[1]+'</b> · '+fmtDist(m[0]);
+    const lp = clamp((Math.log10(Math.max(S.best,1e-11))-Math.log10(prevD))/(Math.log10(m[0])-Math.log10(prevD)),0,1);
+    $('msbar').style.width = (lp*100)+'%';
+  } else {
+    $('nextms').innerHTML = '<b>the universe has been crossed</b>';
+    $('msbar').style.width = '100%';
+  }
+
+  if(lastLandInfo){
+    const L = lastLandInfo;
+    let s = `<b>${fmtDist(L.d)}</b> · +${fmt(L.xp)} XP`;
+    if(L.perfect) s += ' · <span style="color:#6bff9e">PERFECT</span>';
+    if(L.crit) s += ' · <span style="color:#ffc75f">CRIT</span>';
+    if(L.esc) s += ' · <span style="color:#b78bff">ESCAPED EARTH</span>';
+    else if(L.b>0) s += ` · ${L.b} bounce${L.b>1?'s':''}`;
+    $('lastline').innerHTML = s;
+  }
+  refreshUpgrades();
+  if(curTab==='sys') refreshStats();
+  if(curTab==='ammo') buildAmmo();
+}
+
+function refreshTelem(){
+  if(!flight) return;
+  const alt = Math.hypot(flight.px, flight.py+R_EARTH)-R_EARTH;
+  $('t-spd').textContent = fmtSpeed(flight.pv);
+  $('t-alt').textContent = fmtDist(Math.max(alt,0));
+  $('t-dst').textContent = fmtDist(Math.hypot(flight.px, flight.py));
+  $('t-tim').textContent = fmtTime(flight.pt);
+}
+
+/* ------------------------------ interaction ----------------------------- */
+function startCharge(){
+  if(charging) return;
+  AU.init(); AU.resume();
+  charging = true; chargeT = 0; chargePower = 0;
+  $('throwbtn').classList.add('charging');
+  $('throwbtn').textContent = 'RELEASE!';
+  SFX.chargeStart();
+}
+function endCharge(){
+  if(!charging) return;
+  charging = false;
+  $('throwbtn').classList.remove('charging');
+  $('throwbtn').textContent = 'HOLD TO CHARGE';
+  SFX.chargeStop();
+  const p = chargePower;
+  chargePower = 0;
+  $('powerfill').style.width='0%';
+  beginThrow(p, false);
+}
+const btn = $('throwbtn');
+btn.addEventListener('pointerdown', e=>{ e.preventDefault(); startCharge(); });
+window.addEventListener('pointerup', ()=>endCharge());
+window.addEventListener('pointercancel', ()=>endCharge());
+cv.addEventListener('pointerdown', e=>{
+  e.preventDefault();
+  if(flight){ flight.p = 1; return; }      // tap once to skip the flight
+  startCharge();
+});
+
+window.addEventListener('keydown', e=>{
+  if(e.repeat) return;
+  if(e.code==='Space'){ e.preventDefault(); startCharge(); }
+  else if(e.key==='a'||e.key==='A'){
+    S.autoOn = !S.autoOn;
+    toast('AUTO-THROW '+(S.autoOn?'ON':'OFF'), S.autoOn?'grn':'');
+  }
+  else if(e.key==='m'||e.key==='M'){ toggleMusic(); }
+  else if(e.key==='Tab'){ e.preventDefault(); $('panel').classList.toggle('open'); }
+});
+window.addEventListener('keyup', e=>{ if(e.code==='Space'){ e.preventDefault(); endCharge(); } });
+
+document.querySelectorAll('.tab').forEach(t=>{
+  t.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+    document.querySelectorAll('.page').forEach(x=>x.classList.remove('on'));
+    t.classList.add('on');
+    curTab = t.dataset.p;
+    $('page-'+curTab).classList.add('on');
+    if(curTab==='map') buildMap();
+    if(curTab==='ammo') buildAmmo();
+    if(curTab==='sys') refreshStats();
+    SFX.ui();
+  });
+});
+document.querySelectorAll('.bm').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    document.querySelectorAll('.bm').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    buyMode = b.dataset.b==='max' ? 'max' : parseInt(b.dataset.b,10);
+    SFX.ui(); refreshUpgrades();
+  });
+});
+$('mobtoggle').addEventListener('click', ()=>{
+  const p = $('panel'); p.classList.toggle('open');
+  SFX.ui();
+});
+
+function toggleMusic(){
+  S.music = !S.music;
+  if(AU.ready) AU.music.gain.setTargetAtTime(S.music?0.32:0, AU.now(), 0.15);
+  $('mbtn').textContent = 'MUSIC: '+(S.music?'ON':'OFF');
+}
+$('mbtn').addEventListener('click', toggleMusic);
+$('sbtn').addEventListener('click', ()=>{
+  S.sfx = !S.sfx;
+  if(AU.ready) AU.sfx.gain.setTargetAtTime(S.sfx?0.9:0, AU.now(), 0.1);
+  $('sbtn').textContent = 'SFX: '+(S.sfx?'ON':'OFF');
+});
+$('vol').addEventListener('input', e=>{
+  S.vol = e.target.value/100;
+  if(AU.ready) AU.master.gain.setTargetAtTime(S.vol, AU.now(), 0.05);
+});
+$('savebtn').addEventListener('click', ()=>{ save(true); });
+$('resetbtn').addEventListener('click', ()=>{
+  if(!confirm('Erase everything — XP, upgrades, ammo, stardust — and start from a hydrogen atom?')) return;
+  localStorage.removeItem(SAVE_KEY);
+  S = freshState();
+  autoAcc = 0; lastLandInfo = null; flight = null;
+  idleMpp = launchMpp();
+  buildUpgrades(); buildAmmo(); buildMap(); refreshHUD(); refreshStats();
+  toast('UNIVERSE ERASED','');
+});
+$('prebtn').addEventListener('click', ()=>{
+  const gain = stardustFor(S.best) - S.stardust;
+  if(S.best < 1e6 || gain <= 0) return SFX.deny();
+  if(!confirm(`Collapse the universe?\n\nYou lose XP, upgrades and ammo.\nYou gain ${fmt(gain)} Stardust (+2% power, +5% XP each, forever).`)) return;
+  const keep = {stardust:S.stardust+gain, bangs:S.bangs+1, sdBest:Math.max(S.sdBest,S.best),
+                music:S.music, sfx:S.sfx, vol:S.vol, playTime:S.playTime, autoOn:S.autoOn, won:S.won};
+  S = Object.assign(freshState(), keep);
+  autoAcc = 0; lastLandInfo = null; flight = null;
+  idleMpp = launchMpp();
+  SFX.cosmic();
+  bigMsg('BIG BANG', '#b78bff');
+  toast('+'+fmt(gain)+' STARDUST', 'vio');
+  buildUpgrades(); buildAmmo(); buildMap(); refreshHUD(); refreshStats(); save(false);
+});
+
+/* -------------------------------- saving -------------------------------- */
+let saveTimer = 0;
+function save(flash){
+  S.lastSeen = Date.now();
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){}
+  if(flash!==false){
+    const f = $('savedFlash');
+    f.classList.add('show');
+    setTimeout(()=>f.classList.remove('show'), 900);
+  }
+}
+function load(){
+  try{
+    const raw = localStorage.getItem(SAVE_KEY);
+    if(!raw) return false;
+    const d = JSON.parse(raw);
+    S = Object.assign(freshState(), d);
+    S.up = Object.assign(freshState().up, d.up||{});
+    if(!Array.isArray(S.owned) || !S.owned.length) S.owned=[0];
+    S.ammo = clamp(S.ammo|0, 0, AMMO.length-1);
+    if(!S.owned.includes(S.ammo)) S.ammo = S.owned[S.owned.length-1];
+    return true;
+  }catch(e){ return false; }
+}
+function offlineCatchUp(){
+  const dt = (Date.now() - (S.lastSeen||Date.now()))/1000;
+  if(dt < 60) return;
+  const rate = autoRate(S);
+  if(rate <= 0 || !S.autoOn) return;
+  const capped = Math.min(dt, 8*3600);
+  const n = Math.floor(capped*rate*0.5);
+  if(n <= 0) return;
+  // one representative simulation, multiplied out
+  const p = throwParams(autoPower(S), true);
+  const res = simulate(p);
+  const per = xpFor(res.dist);
+  const total = per*n;
+  S.xp += total; S.xpTotal += total; S.throws += n;
+  while(S.xpTotal >= levelReq(S.level)) S.level++;
+  if(res.dist > S.best) S.best = res.dist;
+  $('offtext').innerHTML = `The auto-thrower kept working for <b>${fmtTime(capped)}</b>.<br><br>
+    <b>${fmt(n)}</b> throws at <b>${fmtDist(res.dist)}</b> each<br>
+    <span style="color:#5fe7ff;font-size:20px">+${fmt(total)} XP</span><br>
+    <span style="font-size:11px">(offline throws count at 50% rate)</span>`;
+  $('offovl').classList.remove('hide');
+}
+$('offbtn').addEventListener('click', ()=>{ $('offovl').classList.add('hide'); SFX.buy(); });
+
+window.addEventListener('beforeunload', ()=>save(false));
+document.addEventListener('visibilitychange', ()=>{ if(document.hidden) save(false); });
+
+/* -------------------------------- boot ---------------------------------- */
+resize();
+load();
+idleMpp = launchMpp();
+cam.mpp = idleMpp;
+buildUpgrades(); buildAmmo(); buildMap(); refreshHUD(); refreshStats();
+$('mbtn').textContent = 'MUSIC: '+(S.music?'ON':'OFF');
+$('sbtn').textContent = 'SFX: '+(S.sfx?'ON':'OFF');
+$('vol').value = Math.round(S.vol*100);
+$('perfzone').style.width = (perfWindow()*100)+'%';
+Music.setScale(S.best);
+Music.intensity = clamp(tierIdx(S.best)/(TIERS.length-1),0,1);
+
+$('startbtn').addEventListener('click', ()=>{
+  $('startovl').classList.add('hide');
+  AU.init(); AU.resume();
+  offlineCatchUp();
+  if(window.innerWidth > 860) $('panel').classList.add('open');
+});
+
+let prev = performance.now(), hudAcc = 0;
+function loop(now){
+  requestAnimationFrame(loop);
+  let dt = (now-prev)/1000; prev = now;
+  if(!(dt > 0)) dt = 0;          // a clock that jumps backwards must not blow up the camera
+  if(dt > 0.25) dt = 0.25;
+  S.playTime += dt;
+
+  if(charging){
+    chargeT += dt;
+    // sweeps 0 → 1 → 0 with a 1.15 s period; release near the top
+    chargePower = 0.5-0.5*Math.cos(chargeT*Math.PI*2/1.15);
+    $('powerfill').style.width = (chargePower*100)+'%';
+    $('powertext').textContent = Math.round(chargePower*100)+'%';
+    $('perfzone').style.width = (perfWindow()*100)+'%';
+    SFX.chargeSet(chargePower);
+  }
+
+  updateAuto(dt);
+  updateFlight(dt);
+  updateCamera(dt);
+  render();
+
+  hudAcc += dt;
+  if(hudAcc > 0.1){
+    hudAcc = 0;
+    if(flight) refreshTelem();
+    if(dirty || flight){ refreshHUD(); dirty = false; }
+  }
+
+  saveTimer += dt;
+  if(saveTimer >= 30){ saveTimer = 0; save(true); }
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

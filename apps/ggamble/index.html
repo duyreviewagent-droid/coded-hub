@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "ggamble", "home": "/coded-hub/", "apps": [{"id": "ggamble", "pad": {"left": "wasd", "buttons": [["KeyE", "USE"], ["ShiftLeft", "RUN", "hold"], ["Escape", "BACK"], ["KeyM", "MUTE"]]}}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1a0610">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Googly Gamble</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js" } }</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<!-- name + colour -->
+<section id="scr-name" class="screen">
+  <div class="card">
+    <h1><span class="b">GOOGLY</span> <span class="y">GAMBLE</span></h1>
+    <p class="sub">Play solo or with up to 8 googly friends · play money only</p>
+    <input id="nm" maxlength="14" placeholder="Your name" autocomplete="off">
+    <div id="swatches"></div>
+    <button id="go" class="big green">PLAY</button>
+    <div class="row"><button id="fsbtn2" class="grey">⛶ FULL SCREEN</button><button id="shopbtn1" class="gold">🛍 SHOP · 🪙<span class="coinv">0</span></button></div>
+    <p class="tiny">No real money. Nothing can be bought or cashed out. Real casino odds: the house has an edge.</p>
+  </div>
+</section>
+
+<!-- lobby browser -->
+<section id="scr-browse" class="screen hidden">
+  <div class="card wide">
+    <h2>GOOGLY GAMBLE</h2>
+    <div class="row"><select id="solodiff"><option value="0">Easy</option><option value="1" selected>Normal</option><option value="2">Hard</option></select><select id="solonights"><option value="3">3 nights</option><option value="7" selected>7 nights</option><option value="30">30 nights (a month)</option></select><button id="solo" class="big purple">PLAY SOLO</button></div>
+    <p class="tiny" style="margin-top:4px">Solo = you vs. your 4 googly friends Rick, Gus, Sunny &amp; Violet</p>
+    <p class="sub">…or jump into another player's open lobby:</p>
+    <div id="rooms"></div>
+    <div class="row">
+      <input id="lobbyname" maxlength="24" placeholder="Lobby name (optional)">
+      <select id="maxp"><option value="2">2 players</option><option value="3">3 players</option><option value="4" selected>4 players</option><option value="5">5 players</option><option value="6">6 players</option><option value="7">7 players</option><option value="8">8 players</option></select>
+      <label class="chk"><input type="checkbox" id="pub" checked> public</label>
+      <button id="create" class="green">CREATE LOBBY</button>
+    </div>
+    <div class="row">
+      <input id="code" maxlength="4" placeholder="CODE" class="codebox">
+      <button id="joincode">JOIN BY CODE</button>
+      <button id="shopbtn2" class="gold">🛍 SHOP · 🪙<span class="coinv">0</span></button>
+      <button id="back" class="grey">BACK</button>
+    </div>
+  </div>
+</section>
+
+<!-- in-world HUD -->
+<section id="hud" class="hidden">
+  <div id="topleft" class="pill"></div>
+  <div id="cashbox" class="pill"><small>BANKROLL</small><b id="cash">$1,000</b><i id="boosts"></i></div>
+  <div id="board" class="pill"></div>
+  <div id="lobbybar" class="pill hidden">
+    <div id="lobbyinfo"></div>
+    <div id="lobbyplayers"></div>
+    <div class="row">
+      <button id="invite">📨 INVITE</button>
+      <button id="shopbtn3" class="gold">🛍 SHOP</button>
+      <select id="lobbymax"></select>
+      <select id="nights"><option value="3">3 nights</option><option value="7" selected>7 nights</option><option value="30">30 nights (a month)</option></select>
+      <button id="start" class="green">START ▶</button>
+      <button id="leave" class="grey">LEAVE</button>
+    </div>
+    <div id="waiting" class="tiny"></div>
+  </div>
+  <div id="prompt" class="hidden"></div>
+  <button id="donebtn" class="purple hidden">🛌 DONE FOR TONIGHT</button>
+  <div id="chat">
+    <div id="log"></div>
+    <form id="chatform"><input id="say" maxlength="120" placeholder="Chat… (Enter)" autocomplete="off"><button>SEND</button></form>
+  </div>
+  <div id="toast"></div>
+  <div id="pops"></div>
+  <div id="stick" class="touch"><div id="knob"></div></div>
+  <button id="act" class="touch">PLAY</button>
+  <button id="chatbtn" class="grey touch" aria-label="Chat">💬</button>
+  <button id="menubtn" class="grey">☰</button>
+  <button id="fsbtn" class="grey" title="Full screen (F)">⛶</button>
+</section>
+
+<section id="panel" class="hidden"></section>
+<section id="overlay" class="hidden"></section>
+<section id="shopov" class="hidden"></section>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

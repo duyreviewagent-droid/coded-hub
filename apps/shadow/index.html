@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "shadow", "home": "/coded-hub/", "apps": [{"id": "shadow", "pad": null}]};</script><script src="/coded-hub/kit.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Shadow Walk</title>
+<style>
+html,body{margin:0;height:100%;background:#fff;overflow:hidden;touch-action:none;font-family:system-ui,sans-serif}
+canvas{display:block}
+#jumpBtn{position:fixed;right:22px;bottom:60px;width:78px;height:78px;border-radius:50%;border:2px solid #111;background:rgba(255,255,255,.85);color:#111;font:600 14px system-ui;letter-spacing:.08em;touch-action:none}
+#labLink{position:fixed;top:14px;right:16px;z-index:5;font:600 11px system-ui;letter-spacing:.16em;color:#111;text-decoration:none;border:1.5px solid #111;padding:6px 10px;border-radius:5px;background:rgba(255,255,255,.8)}
+#labLink:hover{background:#111;color:#fff}
+#hint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);color:#999;font-size:14px;letter-spacing:.04em;pointer-events:none;transition:opacity 1s;text-align:center}
+#load{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#fff;color:#111;z-index:10;transition:opacity .5s}
+#load .t{font:600 15px system-ui;letter-spacing:.2em}
+#load .bar{width:min(260px,70vw);height:3px;background:#eee;overflow:hidden}
+#load .bar i{display:block;height:100%;width:0;background:#111;transition:width .2s}
+#load .err{max-width:min(420px,86vw);font:13px/1.5 system-ui;color:#b00;text-align:center;display:none}
+#load button{display:none;font:600 13px system-ui;padding:8px 18px;border:1.5px solid #111;background:#fff;border-radius:6px;cursor:pointer}
+</style>
+<script type="importmap">{"imports":{"three":"./_vendor/three@0.160.0/build/three.module.js","three/addons/":"./_vendor/three@0.160.0/examples/jsm/"}}</script>
+</head><body>
+<div id="load"><div class="t">SHADOW WALK</div><div class="bar"><i id="loadBar"></i></div><div class="err" id="loadErr"></div><button id="loadRetry" onclick="location.reload()">Reload</button></div>
+<script>
+  // if anything fails while starting up, say so instead of leaving a blank page
+  function showLoadError(msg){
+    var e = document.getElementById('loadErr'), b = document.getElementById('loadRetry'), l = document.getElementById('load');
+    if (!e || !l || l.dataset.done) return;
+    e.textContent = 'Couldn\u2019t start: ' + msg; e.style.display = 'block'; b.style.display = 'inline-block';
+  }
+  addEventListener('error', function(ev){ showLoadError(ev.message || (ev.target && ev.target.src) || 'a file failed to load'); }, true);
+  addEventListener('unhandledrejection', function(ev){ showLoadError((ev.reason && ev.reason.message) || String(ev.reason)); });
+  setTimeout(function(){ var l = document.getElementById('load'); if (l && !l.dataset.done) showLoadError('it is taking very long \u2014 check your connection, then reload.'); }, 45000);
+</script>
+<a id="labLink" href="beat.html" target="_blank" rel="noopener">BEAT LAB ↗</a>
+<div id="hint">Walk any direction: WASD / arrows, hold the mouse (or a finger) to steer, or a controller stick · Shift to run · Space to jump · M to mute · scroll to zoom</div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { retarget, analyse, boneMap } from './rig.js?v=20261202f';
+// the beat is made in the Beat Lab (beat.html); the game plays the same engine, locked to the bass
+import { LOOP, BAR_STARTS, FIRST_DOWNBEAT, renderBeat, loadGameBeat, STORE_KEY } from './beatengine.js?v=20261202f';
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xffffff);
+const camera = new THREE.PerspectiveCamera(40, innerWidth/innerHeight, 0.1, 200);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0xdddddd, 1.4));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+sun.position.set(4,10,3); sun.castShadow = true;
+sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:1,far:30});
+sun.shadow.radius = 4;
+scene.add(sun, sun.target);
+
+// pure white floor that only shows shadows
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(400,400), new THREE.ShadowMaterial({opacity:0.12}));
+ground.rotation.x = -Math.PI/2; ground.receiveShadow = true; scene.add(ground);
+
+// ---- the man: one smooth skinned body in a suit, everything in black ----
+const loader = new GLTFLoader();
+const VER = '20261202f';
+const prog = {};
+const showProg = () => { let a = 0, t = 0; for (const k in prog){ a += prog[k][0]; t += prog[k][1] || 3e6; } document.getElementById('loadBar').style.width = (t ? Math.min(100, a/t*100) : 5) + '%'; };
+const loadGLB = f => loader.loadAsync(f + '?v=' + VER, e => { prog[f] = [e.loaded, e.total || 0]; showProg(); });
+const [gltf, motion] = await Promise.all(['butler.glb', 'motion.glb'].map(loadGLB));
+const QS = new URLSearchParams(location.search);
+const man = new THREE.Group(); scene.add(man);
+const body = gltf.scene; man.add(body);
+const blacks = {
+  skin:   new THREE.MeshStandardMaterial({color:0x0a0a0a, roughness:0.5}),
+  suit:   new THREE.MeshPhysicalMaterial({color:0x101013, roughness:0.6, sheen:0.7, sheenColor:new THREE.Color(0x44444c), sheenRoughness:0.45}),
+  shoe:   new THREE.MeshPhysicalMaterial({color:0x040404, roughness:0.2, clearcoat:1, clearcoatRoughness:0.08}),
+  eye:    new THREE.MeshPhysicalMaterial({color:0x050505, roughness:0.1, clearcoat:1}),
+};
+body.traverse(o => {
+  if (!o.isMesh) return;
+  o.castShadow = true; o.frustumCulled = false;
+  if (QS.has('orig')) return;
+  const n = o.material.name, old = o.material;
+  let m = /Footwear/.test(n) ? blacks.shoe : /Outfit/.test(n) ? blacks.suit : /Eye|Teeth/.test(n) ? blacks.eye : blacks.skin;
+  m = m.clone();
+  // keep the cloth's own detail (folds, seams, lapels) as light and shade on the black
+  if (old.normalMap){ m.normalMap = old.normalMap; m.normalScale = new THREE.Vector2(1.3,1.3); }
+  if (/Outfit_Top/.test(n) && old.map){ m.map = old.map; m.color.set(0x2a2a2e); }   // lets the shirt + tie read through, darkened
+  o.material = m;
+  if (/Hair/.test(n)) o.visible = false;      // the hat covers it
+});
+const B = boneMap(body);
+// the jacket's lower half follows a little spring: it trails when he walks, swings on turns, flares on jumps
+const coat = { u: { uSwing:{value:new THREE.Vector3()}, uHip:{value:new THREE.Vector3()}, uUp:{value:new THREE.Vector3(0,1,0)}, uS:{value:1}, uFlare:{value:0} }, mesh:null };
+body.traverse(o => { if (o.isSkinnedMesh && /Outfit_Top/.test(o.material.name || o.name)) coat.mesh = o; });
+if (coat.mesh) coat.mesh.material.onBeforeCompile = sh => {
+  Object.assign(sh.uniforms, coat.u);
+  sh.vertexShader = 'uniform vec3 uSwing, uHip, uUp; uniform float uS, uFlare;\n' + sh.vertexShader.replace('#include <skinning_vertex>', `#include <skinning_vertex>
+    { float h = dot(transformed - uHip, uUp) / uS;               // metres above (+) / below (-) the hips
+      float cw = smoothstep(0.02, -0.34, h); cw *= cw;
+      vec3 rad = (transformed - uHip) - uUp * dot(transformed - uHip, uUp);
+      float rl = max(length(rad), 1e-4);
+      transformed += (uSwing + rad / rl * uFlare) * cw * uS; }`);
+};
+body.updateMatrixWorld(true);
+const restFootY = B.LeftFoot.getWorldPosition(new THREE.Vector3()).y;
+
+// real motion capture, fitted onto this body
+const clips = retarget(motion.scene, motion.animations.filter(a => ['idle','walk','run'].includes(a.name)), body);
+const FIDGETS = ['agree','headShake','Idle_FoldArms','Idle_ShakeOff','Yes','Idle_Talking'];
+const fc = {};
+const info = {};
+const posTrack = c => c.tracks.find(t => t.name.endsWith('.position')).values;
+const inPlace = (c, floorErr) => { const v = posTrack(c), x0 = v[0], z0 = v[2]; for (let i=0;i<v.length;i+=3){ v[i]=x0; v[i+1]-=floorErr; v[i+2]=z0; } };
+for (const n of ['idle','walk','run']){ info[n] = analyse(body, clips[n], restFootY); inPlace(clips[n], info[n].floorErr); }
+function alignFidgets(set){ // line every fidget's hips up with the idle (same height, same spot, same heading) so nothing pops or twists
+  const hipsName = B.Hips.name + '.quaternion';
+  const ref = posTrack(clips.idle);
+  const refE = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().fromArray(clips.idle.tracks.find(t => t.name === hipsName).values, 0), 'YXZ');
+  const q = new THREE.Quaternion(), e = new THREE.Euler();
+  for (const c of Object.values(set)){
+    const ja = analyse(body, c, restFootY), v = posTrack(c), dx = ref[0]-v[0], dz = ref[2]-v[2];
+    for (let i=0;i<v.length;i+=3){ v[i]+=dx; v[i+1]-=ja.floorErr; v[i+2]+=dz; }
+    const t = c.tracks.find(t => t.name === hipsName);
+    const e0 = new THREE.Euler().setFromQuaternion(q.fromArray(t.values, 0), 'YXZ'), dy = refE.y - e0.y;
+    for (let i=0;i<t.values.length;i+=4){ q.fromArray(t.values, i); e.setFromQuaternion(q, 'YXZ'); e.y += dy; q.setFromEuler(e); q.toArray(t.values, i); }
+  }
+}
+const mixer = new THREE.AnimationMixer(body);
+const A = {};
+for (const n of ['idle','walk','run']){ A[n] = mixer.clipAction(clips[n]); A[n].play(); A[n].setEffectiveWeight(0); }
+function addFidgets(set){
+  alignFidgets(set); Object.assign(fc, set);
+  for (const n of Object.keys(set)){ A[n] = mixer.clipAction(set[n]); A[n].setLoop(n === 'Idle_FoldArms' || n === 'Idle_Talking' ? THREE.LoopRepeat : THREE.LoopOnce); A[n].clampWhenFinished = true; A[n].setEffectiveWeight(0); }
+}
+addFidgets(retarget(motion.scene, motion.animations.filter(a => ['agree','headShake'].includes(a.name)), body));
+// the bigger idle-move library comes in the background once he's already walking around
+loader.loadAsync('moves.glb?v=' + VER).then(mv => addFidgets(retarget(mv.scene, mv.animations.filter(a => FIDGETS.includes(a.name)), body))).catch(e => console.warn('idle moves', e));
+const WALK = info.walk.speed || 1.4, RUN = info.run.speed || 3.6;
+
+// ---- fedora ----
+function fedora(){
+  const g = new THREE.Group();
+  const felt = new THREE.MeshPhysicalMaterial({color:0x080808, roughness:0.75, sheen:1, sheenColor:new THREE.Color(0x444444), sheenRoughness:0.6});
+  const satin = new THREE.MeshPhysicalMaterial({color:0x020202, roughness:0.22, clearcoat:0.8});
+  // brim: lathe profile, curled up at the sides
+  const brimPts = [[0.095,0],[0.13,0.002],[0.165,0.01],[0.172,0.016],[0.17,0.02],[0.16,0.014],[0.13,0.007],[0.095,0.006]].map(([x,y])=>new THREE.Vector2(x,y));
+  const brimGeo = new THREE.LatheGeometry(brimPts, 64);
+  const pos = brimGeo.attributes.position;
+  for (let i=0;i<pos.count;i++){ const x=pos.getX(i), z=pos.getZ(i), r=Math.hypot(x,z), a=Math.atan2(z,x);
+    const side = Math.pow(Math.abs(Math.cos(a)),2);                 // sides curl up, front dips
+    const front = Math.max(0, Math.sin(a));
+    pos.setY(i, pos.getY(i) + Math.max(0,r-0.1)*(side*0.55 - front*0.25)); pos.setZ(i, z*1.12); }
+  brimGeo.computeVertexNormals();
+  const brim = new THREE.Mesh(brimGeo, felt); g.add(brim);
+  // crown: tapered, with a centre crease and front pinches
+  const crownPts = [[0.0,0.135],[0.03,0.132],[0.07,0.128],[0.088,0.115],[0.094,0.08],[0.098,0.03],[0.1,0.0]].map(([x,y])=>new THREE.Vector2(x,y)).reverse();
+  const crownGeo = new THREE.LatheGeometry(crownPts, 64);
+  const cp = crownGeo.attributes.position;
+  for (let i=0;i<cp.count;i++){ let x=cp.getX(i), y=cp.getY(i), z=cp.getZ(i);
+    const top = Math.max(0,(y-0.09)/0.045);
+    y -= 0.03*top*Math.exp(-(x*x)/0.0012);                                  // teardrop crease along the top
+    if (z>0 && y>0.06){ const pinch = Math.exp(-Math.pow((z-0.07)/0.03,2))*(y-0.06)/0.07; x *= 1-0.22*pinch; } // front pinch
+    cp.setXYZ(i, x, y, z*1.12); }
+  crownGeo.computeVertexNormals();
+  const crown = new THREE.Mesh(crownGeo, felt); crown.position.y = 0.004; g.add(crown);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.1005,0.1015,0.026,64,1,true), satin);
+  band.scale.z = 1.12; band.position.y = 0.02; g.add(band);
+  const bow = new THREE.Mesh(new THREE.BoxGeometry(0.012,0.03,0.035), satin); bow.position.set(-0.1,0.02,-0.02); g.add(bow);
+  g.traverse(o=>{ if(o.isMesh){ o.castShadow = true; o.material.side = THREE.DoubleSide; } });
+  return g;
+}
+const hs = new THREE.Vector3(); B.Head.getWorldScale(hs);
+const hat = fedora(); hat.scale.setScalar(0.96/hs.x);
+hat.position.set(0, 0.125/hs.x, 0.012/hs.x); hat.rotation.x = -0.08;
+B.Head.add(hat);
+
+// ---- footprints: a dress-shoe print (left foot; the right one is mirrored) ----
+function printTexture(){
+  const W=256, H=704, c=document.createElement('canvas'); c.width=W; c.height=H; const g=c.getContext('2d');
+  // sole outline: toe at the top, arch cut in on the inside (x small = inner side), separate heel block
+  const sole = new Path2D();
+  sole.moveTo(128,18);
+  sole.bezierCurveTo(196,18, 232,88, 230,170);   // toe round to outer edge
+  sole.bezierCurveTo(228,250, 214,300, 200,360); // outer side of the ball
+  sole.bezierCurveTo(190,410, 178,440, 170,462); // outer waist
+  sole.lineTo(112,470);
+  sole.bezierCurveTo(98,430, 74,380, 52,330);    // inner arch
+  sole.bezierCurveTo(30,280, 26,200, 34,140);
+  sole.bezierCurveTo(44,64, 78,18, 128,18);
+  const heel = new Path2D();
+  heel.moveTo(70,512); heel.lineTo(188,508);
+  heel.bezierCurveTo(196,580, 186,672, 128,684);
+  heel.bezierCurveTo(70,676, 60,590, 70,512);
+  // pressure: ball of the foot and the back of the heel press hardest
+  const press = (cx,cy,rx,ry,a) => { const gr=g.createRadialGradient(cx,cy,0,cx,cy,Math.max(rx,ry)); gr.addColorStop(0,`rgba(0,0,0,${a})`); gr.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=gr; g.fillRect(cx-rx,cy-ry,rx*2,ry*2); };
+  g.save(); g.clip(sole);
+  g.fillStyle='rgba(0,0,0,0.72)'; g.fillRect(0,0,W,H);
+  press(140,190,120,150,0.35); press(150,60,80,60,0.2);
+  g.restore();
+  g.save(); g.clip(heel);
+  g.fillStyle='rgba(0,0,0,0.75)'; g.fillRect(0,0,W,H);
+  press(128,630,90,70,0.35);
+  g.restore();
+  // edges of the sole stamp a little harder, like the welt of a real shoe
+  g.lineWidth=7; g.strokeStyle='rgba(0,0,0,0.25)'; g.stroke(sole); g.stroke(heel);
+  // grain: dust doesn't transfer evenly — knock random specks out and add a few darker ones
+  const img=g.getImageData(0,0,W,H), d=img.data;
+  let seed=7; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  for (let i=0;i<d.length;i+=4){
+    if (!d[i+3]) continue;
+    const n=rnd();
+    d[i+3] = n<0.18 ? d[i+3]*0.25 : n>0.96 ? Math.min(255,d[i+3]*1.5) : d[i+3]*(0.8+0.3*rnd());
+  }
+  g.putImageData(img,0,0);
+  // worn scuffs across the ball and a few heel lines
+  g.globalCompositeOperation='destination-out'; g.strokeStyle='rgba(0,0,0,0.5)'; g.lineWidth=2;
+  for (let i=0;i<14;i++){ const y=120+rnd()*260, x=40+rnd()*170; g.beginPath(); g.moveTo(x,y); g.lineTo(x+20+rnd()*40,y+(rnd()-0.5)*10); g.stroke(); }
+  for (let y=540;y<670;y+=22){ g.beginPath(); g.moveTo(78,y); g.lineTo(180,y-2); g.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+const printTex = printTexture();
+const SHOE_L = 0.285, SHOE_W = 0.105;
+const printGeo = new THREE.PlaneGeometry(SHOE_W, SHOE_L); printGeo.rotateX(-Math.PI/2); printGeo.rotateY(Math.PI); // toe points forward
+const prints = [];
+const lastPrint = {};
+const HOLD = 3, FADE = 1.4;
+const _a = new THREE.Vector3(), _t = new THREE.Vector3();
+function stamp(side, standing, quiet){
+  const foot = side<0 ? B.LeftFoot : B.RightFoot, toe = side<0 ? B.LeftToeBase : B.RightToeBase;
+  foot.getWorldPosition(_a); (toe || foot).getWorldPosition(_t);
+  // point the print exactly where this shoe points, and put it under the whole shoe
+  let dx = _t.x-_a.x, dz = _t.z-_a.z, l = Math.hypot(dx,dz);
+  if (l < 0.02){ dx = Math.sin(man.rotation.y); dz = Math.cos(man.rotation.y); l = 1; }
+  dx/=l; dz/=l;
+  const back = 0.055;                                   // heel sits a little behind the ankle
+  let cx = _a.x - dx*back + dx*SHOE_L/2, cz = _a.z - dz*back + dz*SHOE_L/2;
+  // keep left prints left of his path and right prints right of it (the captured walk crosses the feet
+  // onto one line, which makes a single file of prints)
+  const rx = -Math.cos(man.rotation.y), rz = Math.sin(man.rotation.y);        // his right-hand side
+  const lat = (cx-man.position.x)*rx + (cz-man.position.z)*rz, wantLat = side*0.085;
+  const fix = standing ? 0 : side > 0 ? Math.max(0, wantLat-lat) : Math.min(0, wantLat-lat);
+  cx += rx*fix; cz += rz*fix;
+  const mat = new THREE.MeshBasicMaterial({map:printTex, transparent:true, opacity:0, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2});
+  const m = new THREE.Mesh(printGeo, mat);
+  m.position.set(cx, 0.002, cz);
+  m.rotation.y = Math.atan2(dx,dz) + (Math.random()-0.5)*0.05;
+  if (side>0) m.scale.x = -1;
+  m.renderOrder = 1;
+  lastPrint[side] = new THREE.Vector2(cx, cz);
+  const strength = 0.75 + Math.random()*0.2 + Math.min(0.1, speed*0.03);   // harder steps when running
+  scene.add(m); prints.push({m, t:0, a:strength});
+  if (!quiet) sfxStep(standing ? 0.45 : 0.75 + Math.min(0.6, speed*0.15));
+}
+
+// ---- input ----
+const keys = {};
+addEventListener('keydown', e => { keys[e.code]=true; if (e.code==='Space'){ e.preventDefault(); jump(); } else target=null; hideHint(); });
+addEventListener('keyup', e => keys[e.code]=false);
+let lastTap = 0, target = null;
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0,1,0),0);
+const steer = { on:false, id:null, x:0, y:0, t0:0 };
+function groundAt(x, y){ ndc.set(x/innerWidth*2-1, -(y/innerHeight)*2+1); ray.setFromCamera(ndc,camera); const h = new THREE.Vector3(); return ray.ray.intersectPlane(plane,h) ? h : null; }
+renderer.domElement.addEventListener('pointerdown', e => {
+  const t = performance.now(); if (t-lastTap < 300) jump(); lastTap = t;
+  steer.on = true; steer.id = e.pointerId; steer.x = e.clientX; steer.y = e.clientY; steer.t0 = t; target = null;
+  renderer.domElement.setPointerCapture?.(e.pointerId); hideHint();
+});
+renderer.domElement.addEventListener('pointermove', e => { if (steer.on && e.pointerId === steer.id){ steer.x = e.clientX; steer.y = e.clientY; } });
+const endSteer = e => {
+  if (!steer.on || e.pointerId !== steer.id) return;
+  steer.on = false;
+  if (performance.now() - steer.t0 < 220) target = groundAt(e.clientX, e.clientY);   // a quick tap: walk to that spot
+};
+renderer.domElement.addEventListener('pointerup', endSteer);
+renderer.domElement.addEventListener('pointercancel', endSteer);
+// a jump button for touch screens
+if (matchMedia('(pointer: coarse)').matches){
+  const jb = document.createElement('button'); jb.id = 'jumpBtn'; jb.textContent = 'JUMP';
+  jb.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); jump(); });
+  document.body.appendChild(jb);
+}
+let hinted=false; function hideHint(){ if(!hinted){hinted=true; setTimeout(()=>hint.style.opacity=0,2500);} }
+
+// ---- sound: real shoe recordings + a few synthesised bits ----
+let ac = null, stepBufs = [], muted = false;
+function audio(){
+  if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+  try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
+  startMusic();
+  for (let i=0;i<5;i++) fetch(`sounds/step${i}.wav`).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(bf => stepBufs.push(bf)).catch(()=>{});
+}
+// background music: "Bass Loop", repeating forever. Each new pass starts as the last one's tail is ringing out
+// and the two are crossfaded, so the music never cuts off or drops to silence between loops.
+let musicGain = null, bassGain = null, beatGain = null;
+const music = { beats: [] };   // absolute times (AudioContext clock) of every beat scheduled so far
+function startMusic(){
+  // music bus: bass + beat -> gentle limiter -> out
+  const lim = ac.createDynamicsCompressor(); lim.threshold.value = -6; lim.ratio.value = 10; lim.attack.value = 0.003; lim.release.value = 0.2;
+  musicGain = ac.createGain(); musicGain.gain.value = 0; musicGain.connect(lim).connect(ac.destination);
+  bassGain = ac.createGain(); bassGain.gain.value = 0.85; bassGain.connect(musicGain);
+  beatGain = ac.createGain(); beatGain.gain.value = 0.65; beatGain.connect(musicGain);
+  musicGain.gain.setTargetAtTime(muted ? 0 : 0.6, ac.currentTime, 0.6);           // gentle fade in at the start
+  fetch('sounds/bass-loop.m4a?v=' + VER).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(buf => {
+    const d = buf.getChannelData(0), sr = buf.sampleRate, win = Math.round(sr*0.02);
+    const rms = i => { let t = 0; for (let k = i; k < i + win && k < d.length; k++) t += d[k]*d[k]; return Math.sqrt(t/win); };
+    // find the recording's first loud moment; bar 1's downbeat is a fixed distance after it
+    let onset = 0; while (onset < d.length*0.3 && rms(onset) < 0.08) onset += win/2;
+    const downOff = onset/sr + FIRST_DOWNBEAT;     // seconds into the file where bar 1 lands
+    const period = LOOP;                           // 6 bars of 4: the bass's own loop length
+    // every beat of one pass (seconds after bar 1's downbeat): 4 per bar, inside the real (hand-played) bars
+    const passBeats = [];
+    for (let i = 0; i < 6; i++){ const b0 = BAR_STARTS[i], b1 = i < 5 ? BAR_STARTS[i+1] : LOOP; for (let k = 0; k < 4; k++) passBeats.push(b0 + k*(b1-b0)/4); }
+    let next = ac.currentTime + 0.05;
+    // the beat (your latest one from the Beat Lab, or the hyper tekk × funk default) is rendered once to exactly
+    // one loop, then started on the bass's bar-1 downbeat every pass
+    let beat = null;
+    const makeBeat = () => { loadGameBeat(); renderBeat().then(b => { beat = b; window.__beat = { kicks: b.kicks.length, secs: b.buffer.duration }; }).catch(e => console.warn('beat', e)); };
+    makeBeat();
+    addEventListener('storage', e => { if (e.key === STORE_KEY) makeBeat(); });   // changed in the Beat Lab: use it from the next loop
+    const play = at => {
+      const src = ac.createBufferSource(), g = ac.createGain(), duck = ac.createGain(); src.buffer = buf;
+      const F = 0.04;
+      g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(1, at + F);
+      g.gain.setValueAtTime(1, at + buf.duration - F); g.gain.linearRampToValueAtTime(0.0001, at + buf.duration);
+      src.connect(g).connect(duck).connect(bassGain); src.start(at); src.stop(at + buf.duration + 0.05);
+      const down = at + downOff;                   // this pass's bar-1 downbeat
+      for (const b of passBeats) music.beats.push(down + b);
+      if (beat){
+        const bs = ac.createBufferSource(); bs.buffer = beat.buffer; bs.connect(beatGain);
+        bs.start(down); bs.stop(down + period + 0.01);
+        // the bass dips under every kick so the two pump together
+        for (const k of beat.kicks){ const t = down + k; duck.gain.setValueAtTime(1, t); duck.gain.linearRampToValueAtTime(0.72, t + 0.008); duck.gain.setTargetAtTime(1, t + 0.02, 0.06); }
+      }
+    };
+    const schedule = () => { while (next < ac.currentTime + 3){ play(next); next += period; } };
+    schedule(); setInterval(schedule, 1000);
+  }).catch(() => {});
+}
+addEventListener('keydown', e => {
+  if (e.code === 'KeyM'){ muted = !muted; if (musicGain) musicGain.gain.setTargetAtTime(muted ? 0 : 0.6, ac.currentTime, 0.05); }
+  audio();
+});
+addEventListener('pointerdown', audio);
+function noise(dur){ const b = ac.createBuffer(1, Math.ceil(ac.sampleRate*dur), ac.sampleRate), d = b.getChannelData(0); for (let i=0;i<d.length;i++) d[i] = Math.random()*2-1; return b; }
+function burst(t, f, q, dur, g, f2){
+  const src = ac.createBufferSource(); src.buffer = noise(dur);
+  const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(f, t); bp.Q.value = q;
+  if (f2) bp.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  const gn = ac.createGain(); gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(g, t + Math.min(0.01, dur/4)); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(bp).connect(gn).connect(ac.destination); src.start(t); src.stop(t + dur + 0.02);
+}
+function thump(t, f, g){
+  const o = ac.createOscillator(), gn = ac.createGain(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f*0.45, t+0.12);
+  gn.gain.setValueAtTime(g, t); gn.gain.exponentialRampToValueAtTime(0.0001, t+0.16); o.connect(gn).connect(ac.destination); o.start(t); o.stop(t+0.2);
+}
+function sfxStep(loud = 1){
+  if (!ac || muted) return;
+  const t = ac.currentTime + 0.002;
+  if (stepBufs.length){
+    const src = ac.createBufferSource(); src.buffer = stepBufs[Math.floor(Math.random()*stepBufs.length)];
+    src.playbackRate.value = 1.05 + Math.random()*0.18;             // hard leather soles: a touch brighter
+    const gn = ac.createGain(); gn.gain.value = (0.35 + Math.random()*0.15) * loud;
+    src.connect(gn).connect(ac.destination); src.start(t);
+  }
+  burst(t, 3600 + Math.random()*900, 3, 0.03, 0.05*loud);           // heel click
+}
+function sfxJump(big){ if (!ac || muted) return; const t = ac.currentTime; sfxStep(0.7); burst(t+0.03, 500, 0.8, 0.28 + big*0.1, 0.09, 1600); }  // push off + coat whoosh
+function sfxLand(hard){ if (!ac || muted) return; const t = ac.currentTime; sfxStep(1.1 + hard); setTimeout(() => sfxStep(0.9 + hard*0.5), 25); thump(t, 85, 0.25 + hard*0.2); burst(t+0.02, 900, 0.7, 0.18, 0.05); }
+function sfxCloth(){ if (!ac || muted) return; burst(ac.currentTime, 1200 + Math.random()*800, 0.6, 0.35, 0.025, 700); }
+
+// ---- loop ----
+let padJump = false, moveDir = 0, airBlend = 0, bounceAmt = 0, beatCount = 0, lastPh = 0;
+let speed = 0, idle = 0, heading = 0, wasMoving = false, movingFor = 0, commit = 0;
+let lastMove = 0, stride = 0, settle = 0, walking = 0;
+// jump: 0 on the floor, 1 crouching to push off, 2 in the air, 3 landing
+let jstate = 0, jt = 0, jumpY = 0, jumpV = 0, jv = null, crouchK = 0, airK = 0, landK = 0;
+const JUMPS = [
+  // a few kinds of jump, picked at random, all upright
+  {name:'tuck',   v:3.5, th:[0.95,0.95], kn:[1.45,1.45], arm:[-1.35,-1.35], out:0.25, lean:0.12},
+  {name:'stride', v:3.2, th:[1.05,-0.45], kn:[0.55,1.0], arm:[0.55,-0.95], out:0.15, lean:0.1},
+  {name:'big',    v:4.1, th:[1.3,1.3],   kn:[1.85,1.85], arm:[-2.4,-2.4],  out:0.35, lean:0.22},
+  {name:'hop',    v:2.4, th:[0.35,0.3],  kn:[0.65,0.6],  arm:[-0.45,-0.5], out:0.12, lean:0.05},
+];
+function jump(){
+  if (jstate !== 0) return;
+  jv = { ...JUMPS[Math.floor(Math.random()*JUMPS.length)] };
+  jv.v *= 0.93 + Math.random()*0.14;                                   // never quite the same height twice
+  jstate = 1; jt = 0; stopFidget();
+}
+// random idle moves while he stands still (just for show: he doesn't go anywhere)
+let fidget = null, fw = 0, nextFidget = 3 + Math.random()*3, lastFidget = '';
+function startFidget(){
+  const pool = FIDGETS.filter(n => A[n] && n !== lastFidget), n = pool[Math.floor(Math.random()*pool.length)];
+  lastFidget = n; fidget = { n, t:0, len: /FoldArms|Talking/.test(n) ? 3 + Math.random()*2 : fc[n].duration };
+  A[n].reset().play(); A[n].setEffectiveWeight(0); sfxCloth();
+}
+function stopFidget(){ if (fidget) fidget.len = Math.min(fidget.len, fidget.t + 0.25); }
+
+const clock = new THREE.Clock();
+const camOff = new THREE.Vector3(0,5.5,5);
+let zoom = 0.75;
+addEventListener('wheel', e => { zoom = Math.min(1.8, Math.max(0.3, zoom*Math.exp(e.deltaY*0.001))); }, {passive:true});
+const tmp = new THREE.Vector3(), feet = [[B.LeftFoot,-1,{down:true}],[B.RightFoot,1,{down:true}]];
+const _pq = new THREE.Quaternion(), _q = new THREE.Quaternion(), _inv = new THREE.Quaternion();
+const LEFT = new THREE.Vector3(), FWD = new THREE.Vector3();
+// rotate a bone about an axis given in world space (on top of whatever the animation did)
+function turn(bone, axis, ang){
+  if (!bone || Math.abs(ang) < 1e-4) return;
+  bone.parent.getWorldQuaternion(_pq); _inv.copy(_pq).invert();
+  _q.setFromAxisAngle(axis, ang);
+  bone.quaternion.premultiply(_inv.multiply(_q).multiply(_pq));
+  bone.updateMatrixWorld(true);
+}
+const swing = new THREE.Vector3(), swingV = new THREE.Vector3(), lastPos = new THREE.Vector3(), vel = new THREE.Vector3();
+let lastRot = 0, flare = 0;
+
+function tick(){
+  const dt = Math.min(clock.getDelta(), 0.05);
+  // keyboard: he goes exactly the way you press, straight away
+  let kx = (keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
+  let kz = (keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);
+  let run = keys.ShiftLeft||keys.ShiftRight, mag = 1, dx = 0, dz = 0;
+  if (kx || kz){ const l = Math.hypot(kx, kz); dx = kx/l; dz = kz/l; target = null; }
+  // controller: left stick at any angle; how far you push it sets how fast he goes
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  for (const gp of pads){ if (!gp) continue;
+    const ax = gp.axes[0]||0, ay = gp.axes[1]||0, m = Math.hypot(ax, ay);
+    if (m > 0.18 && !dx && !dz){ dx = ax/m; dz = ay/m; mag = Math.min(1, (m-0.18)/0.7); target = null; }
+    if (gp.buttons[0]?.pressed && !padJump){ jump(); } padJump = !!gp.buttons[0]?.pressed;
+    if (gp.buttons[7]?.pressed || gp.buttons[10]?.pressed || gp.buttons[5]?.pressed) run = true;
+    if (m > 0.97 && gp.buttons[10]?.pressed) run = true;
+  }
+  // mouse / finger held down: walk toward it, whatever the angle
+  if (steer.on && !dx && !dz && performance.now() - steer.t0 > 120){
+    const g = groundAt(steer.x, steer.y);
+    if (g){ const tx = g.x-man.position.x, tz = g.z-man.position.z, d = Math.hypot(tx,tz);
+      if (d > 0.35){ dx = tx/d; dz = tz/d; if (d > 7) run = true; } }
+  }
+  if (!dx && !dz && target){
+    const tx = target.x-man.position.x, tz = target.z-man.position.z, d = Math.hypot(tx,tz);
+    if (d < 0.15) target = null; else { dx = tx/d; dz = tz/d; }
+  }
+  let moving = !!(dx||dz);
+  if (moving){ const l=Math.hypot(dx,dz); dx/=l; dz/=l; heading = Math.atan2(dx,dz); if (movingFor === 0 && speed < 0.2) commit = 0.5; }
+  // a quick tap still takes one whole, proper step instead of a twitch
+  if (!moving && commit > 0) moving = true;
+  commit = Math.max(0, commit - dt);
+  movingFor = moving ? movingFor + dt : 0;
+  if (moving || jstate) { idle = 0; stopFidget(); } else idle += dt;
+
+  const want = moving ? (run ? RUN : WALK*(0.45 + 0.55*mag)) : 0;
+  if (jstate !== 2){                                   // no pushing yourself around in mid-air
+    if (want > speed) speed = Math.min(want, speed + 4.2*dt); else speed = Math.max(want, speed - 5.5*dt);
+  }
+  let diff = heading-man.rotation.y; diff = Math.atan2(Math.sin(diff),Math.cos(diff));
+  const maxTurn = (jstate===2 ? 3 : 14)*dt;
+  man.rotation.y += Math.max(-maxTurn, Math.min(maxTurn, diff*Math.min(1,dt*16)));
+  // travel direction swings to the new heading quickly (a few hundredths of a second), so he goes where you
+  // point instead of arcing round; in the air it barely changes
+  let md = heading - moveDir; md = Math.atan2(Math.sin(md), Math.cos(md));
+  if (moving && jstate !== 2) moveDir += md*Math.min(1, dt*18);
+  else if (moving) moveDir += md*Math.min(1, dt*2);
+  man.position.x += Math.sin(moveDir)*speed*dt;
+  man.position.z += Math.cos(moveDir)*speed*dt;
+
+  // ---- jump timeline ----
+  if (jstate === 1){ jt += dt; crouchK = Math.min(1, jt/0.14);
+    if (jt > 0.14){ jstate = 2; jt = 0; jumpV = jv.v; sfxJump(jv.name === 'big' ? 1 : 0); } }
+  else if (jstate === 2){ jt += dt; jumpV -= 9.8*dt; jumpY += jumpV*dt;
+    crouchK = Math.max(0, crouchK - dt*9);
+    const tAir = 2*jv.v/9.8; airK = Math.sin(Math.min(1, jt/tAir)*Math.PI)**0.7;   // tuck up, then reach for the floor
+    if (jumpY <= 0){ jumpY = 0; jstate = 3; jt = 0; airK = 0; landK = Math.min(0.7, 0.25 + jv.v*0.08);
+      stamp(-1, false, true); stamp(1, false, true); sfxLand(jv.name === 'big' ? 0.5 : jv.name === 'hop' ? -0.3 : 0); } }
+  else if (jstate === 3){ jt += dt; if (jt > 0.4){ jstate = 0; landK = 0; } }
+  const landNow = jstate === 3 ? landK*Math.sin(Math.min(1, jt/0.4)*Math.PI)**0.6 : 0;
+  const bend = Math.max(jstate === 1 ? crouchK : jstate === 2 ? crouchK : 0, landNow);   // knees bent (0..1)
+  const jw = jstate ? 1 : 0;
+
+  // ---- gait: weights come straight from the speed, so legs and body always agree ----
+  const w = Math.min(1, speed/WALK), r = Math.max(0, Math.min(1, (speed-WALK)/(RUN-WALK)));
+  if (walking < 0.02 && w > 0) stride = 0;              // every walk starts on the same foot, from standing
+  walking = w;
+  const air = jstate === 2 ? 1 : 0;
+  airBlend += (air - airBlend)*Math.min(1, dt*(air ? 14 : 6));
+  const wl = w*(1-airBlend);                                   // in the air the legs come off the walk cycle
+  // fidgets
+  if (!fidget && idle > nextFidget && jstate === 0){ startFidget(); }
+  if (fidget){ fidget.t += dt; const fin = Math.min(1, fidget.t/0.35), fout = Math.min(1, Math.max(0, (fidget.len - fidget.t)/0.4));
+    fw = Math.min(fin, fout); A[fidget.n].setEffectiveWeight(fw);
+    if (fidget.t >= fidget.len){ A[fidget.n].stop(); fidget = null; fw = 0; nextFidget = idle + 4 + Math.random()*5; } }
+  const loco = 1 - fw;
+  A.idle.setEffectiveWeight((1-wl)*loco); A.walk.setEffectiveWeight(wl*(1-r)*loco); A.run.setEffectiveWeight(wl*r*loco);
+  const wd = clips.walk.duration, rd = clips.run.duration;
+  if (!air) stride = (stride + dt*((1-r)*Math.max(0.6, speed/WALK)/wd + r*Math.max(0.7, speed/RUN)/rd)) % 1;
+  A.walk.timeScale = A.run.timeScale = 0;
+  A.walk.time = (info.walk.strike + stride*wd) % wd;
+  A.run.time  = (info.run.strike  + stride*rd) % rd;
+  mixer.update(dt);
+  man.position.y = jumpY;
+  man.updateMatrixWorld(true);
+
+  // ---- jump pose on top of the animation: crouch, tuck, land; always upright ----
+  LEFT.set(Math.cos(man.rotation.y), 0, -Math.sin(man.rotation.y));
+  FWD.set(Math.sin(man.rotation.y), 0, Math.cos(man.rotation.y));
+  if (jw && jv){
+    const thigh = 0.62*bend, knee = 1.25*bend;
+    // crouch: knees forward, hips back, feet flat; arms swing back to load the jump
+    const tk = airK;
+    turn(B.Spine, LEFT, 0.32*bend + jv.lean*tk);
+    turn(B.Head, LEFT, -0.2*bend);
+    for (const [s, up, lo, ft, arm] of [[0, B.LeftUpLeg, B.LeftLeg, B.LeftFoot, B.LeftArm], [1, B.RightUpLeg, B.RightLeg, B.RightFoot, B.RightArm]]){
+      const th = -(thigh + jv.th[s]*tk), kn = knee + jv.kn[s]*tk;
+      turn(up, LEFT, th); turn(lo, LEFT, kn);
+      turn(ft, LEFT, -(th + kn)*(1-tk) + 0.35*tk);             // flat on the floor, toes pointed in the air
+      turn(arm, LEFT, 0.55*bend*(jstate===1?1:0.4) + jv.arm[s]*tk);
+      turn(arm, FWD, (s ? -1 : 1)*jv.out*tk);
+    }
+  }
+  // ---- grooving: standing still with the music on, he bounces on the beat and nods along ----
+  let beatPh = 0, beatIdx = -1;
+  if (ac && music.beats.length){
+    const now = ac.currentTime;
+    while (music.beats.length > 2 && music.beats[1] <= now) music.beats.shift();
+    if (music.beats[0] <= now && music.beats[1] > now){ beatIdx = 1; beatPh = (now - music.beats[0])/(music.beats[1] - music.beats[0]); }
+  }
+  const grooveOn = beatIdx > 0 && !muted && jstate === 0 && !moving && speed < 0.1;
+  bounceAmt += ((grooveOn ? 1 : 0) - bounceAmt)*Math.min(1, dt*(grooveOn ? 1.2 : 6));
+  if (bounceAmt > 0.01){
+    const ph = beatPh;                                                   // 0 = on the beat
+    beatCount += (ph < lastPh) ? 1 : 0; lastPh = ph;
+    const dip = Math.pow(0.5 + 0.5*Math.cos(ph*Math.PI*2), 2.2);         // knees give on each beat, quick and springy
+    const b = bounceAmt*(1 - fw*0.6);
+    const sway = Math.sin((beatCount + ph) * Math.PI) * 0.05 * b;                             // side to side every 2 beats
+    for (const [up, lo, ft] of [[B.LeftUpLeg, B.LeftLeg, B.LeftFoot], [B.RightUpLeg, B.RightLeg, B.RightFoot]]){
+      const a = 0.16*dip*b; turn(up, LEFT, -a); turn(lo, LEFT, 2*a); turn(ft, LEFT, -a);
+    }
+    turn(B.Hips, FWD, sway);
+    turn(B.Spine, FWD, -sway*1.4);
+    turn(B.Head, LEFT, 0.16*dip*b);                                     // nod down on the beat
+    turn(B.LeftShoulder, LEFT, -0.05*dip*b); turn(B.RightShoulder, LEFT, -0.05*dip*b);
+  }
+  body.position.y = 0;
+  if (jstate === 1 || jstate === 3 || bounceAmt > 0.01){
+    man.updateMatrixWorld(true);
+    const low = Math.min(B.LeftFoot.getWorldPosition(tmp).y, B.RightFoot.getWorldPosition(new THREE.Vector3()).y) - restFootY;
+    body.position.y = -low;                     // the bent legs reach exactly down to the floor
+    man.updateMatrixWorld(true);
+  }
+
+  // ---- coat swing ----
+  vel.subVectors(man.position, lastPos).divideScalar(Math.max(dt, 1e-3)); lastPos.copy(man.position);
+  const turnRate = Math.atan2(Math.sin(man.rotation.y - lastRot), Math.cos(man.rotation.y - lastRot))/Math.max(dt,1e-3); lastRot = man.rotation.y;
+  if (coat.mesh){
+    const target = tmp.set(-vel.x*0.035, -vel.y*0.025, -vel.z*0.035);
+    target.addScaledVector(LEFT, turnRate*0.03 + Math.sin(stride*Math.PI*2)*0.012*w);   // swings out on turns, flaps with the stride
+    swingV.addScaledVector(swing.clone().sub(target), -110*dt).multiplyScalar(Math.exp(-7*dt));
+    swing.addScaledVector(swingV, dt).clampLength(0, 0.14);
+    flare += ((jstate === 2 ? Math.min(0.05, Math.max(0, -jumpV)*0.015 + 0.012) : 0) + Math.abs(turnRate)*0.006 + speed*0.004 - flare)*Math.min(1, dt*8);
+    const mw = coat.mesh.matrixWorld, inv = new THREE.Matrix4().copy(mw).invert();
+    B.Hips.getWorldPosition(tmp);
+    const hipL = tmp.clone().applyMatrix4(inv);
+    const upL = tmp.clone().add(new THREE.Vector3(0,1,0)).applyMatrix4(inv).sub(hipL);
+    const s = upL.length();
+    coat.u.uHip.value.copy(hipL); coat.u.uUp.value.copy(upL).normalize(); coat.u.uS.value = s; coat.u.uFlare.value = flare;
+    coat.u.uSwing.value.copy(tmp.add(swing).applyMatrix4(inv).sub(hipL)).divideScalar(s);
+  }
+
+  // ---- footprints + footstep sounds ----
+  if (jstate === 0) for (const [f, side, st] of feet){
+    f.getWorldPosition(tmp);
+    const h = tmp.y - restFootY;
+    if (!st.down && h < 0.03 && w > 0.1){ st.down = true; stamp(side); }
+    if (h > 0.06) st.down = false;
+  }
+  if (wasMoving && !moving && speed < 0.3 && jstate === 0){ wasMoving = false; if (lastMove >= 0.35) settle = 0.55; }
+  if (settle > 0 && (settle -= dt) <= 0 && !moving && jstate === 0){
+    for (const [f, side, st] of feet){
+      f.getWorldPosition(tmp);
+      const toe = side<0 ? B.LeftToeBase : B.RightToeBase, tv = toe.getWorldPosition(new THREE.Vector3());
+      tmp.set((tmp.x+tv.x)/2, 0, (tmp.z+tv.z)/2);
+      const lp = lastPrint[side];
+      if (!lp || Math.hypot(lp.x - tmp.x, lp.y - tmp.z) > 0.07) stamp(side, true);
+      st.down = true;
+    }
+  }
+  if (moving){ wasMoving = true; lastMove = movingFor; }
+  window.__land = () => `${jstate}:${(man.position.y+body.position.y).toFixed(3)}/${(B.LeftFoot.getWorldPosition(new THREE.Vector3()).y-restFootY).toFixed(3)}`;
+  window.__music = () => [ac && ac.state, ac && +ac.currentTime.toFixed(2), music.beats.length, +bounceAmt.toFixed(2), muted];
+  window.__man = () => [man.position.x, man.position.z]; window.__head = () => heading;
+  window.__dbg = {jstate, jump: jv && jv.name, fidget: fidget && fidget.n, speed: +speed.toFixed(2), w: +w.toFixed(2), swing: swing.toArray().map(v=>+v.toFixed(3)), flare:+flare.toFixed(3), prints: prints.length,
+    tilt: +new THREE.Euler().setFromQuaternion(B.Hips.getWorldQuaternion(new THREE.Quaternion()).premultiply(man.quaternion.clone().invert()),'YXZ').z.toFixed(3)};
+
+  for (let i=prints.length-1;i>=0;i--){
+    const p = prints[i]; p.t += dt;
+    // press in over a split second, hold 3 s, then fade out as if the dust settles
+    p.m.material.opacity = p.a*Math.min(1, p.t/0.08)*(p.t > HOLD ? Math.pow(Math.max(0, 1-(p.t-HOLD)/FADE), 1.6) : 1);
+    if (p.t > HOLD+FADE){ scene.remove(p.m); p.m.material.dispose(); prints.splice(i,1); }
+  }
+
+  const camGoal = man.position.clone().setY(0).addScaledVector(camOff, zoom);
+  camera.position.lerp(camGoal, Math.min(1,dt*3));
+  camera.lookAt(man.position.x, 0.8 + (1-zoom)*0.6, man.position.z);
+  sun.position.set(man.position.x+4,10,man.position.z+3); sun.target.position.set(man.position.x,0,man.position.z);
+  renderer.render(scene,camera);
+  requestAnimationFrame(tick);
+}
+camera.position.copy(camOff);
+tick();
+{ const l = document.getElementById('load'); l.dataset.done = 1; l.style.opacity = 0; setTimeout(() => l.remove(), 600); }
+addEventListener('resize',()=>{ camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight); });
+</script>
+</body></html>

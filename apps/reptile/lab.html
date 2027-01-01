@@ -1,0 +1,27 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "reptile", "home": "/coded-hub/", "apps": [{"id": "reptile", "pad": {"left": "wasd", "right": "arrows", "buttons": [["Space", "JUMP"], ["ShiftLeft", "RUN", "hold"], ["Enter", "OK"], ["Escape", "MENU"]]}}]};</script><script src="/coded-hub/kit.js"></script><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}</style>
+<script type="importmap">{ "imports": { "three": "./three/three.module.js", "three/addons/": "./three/addons/" } }</script></head><body>
+<script type="module">
+import * as THREE from 'three';
+import { Creature, SPECIES_LIST } from './js/creatures.js';
+const q = new URLSearchParams(location.search);
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.setSize(innerWidth, innerHeight); document.body.appendChild(R.domElement);
+R.shadowMap.enabled = true; R.toneMapping = THREE.ACESFilmicToneMapping; R.shadowMap.type = THREE.PCFSoftShadowMap;
+const sc = new THREE.Scene(); sc.background = new THREE.Color(q.get('bg') ? '#' + q.get('bg') : 0x8aa0a8);
+sc.add(new THREE.HemisphereLight(0xcfe6ff, 0x4a3a28, 1.2));
+const sun = new THREE.DirectionalLight(0xfff0d8, 3); sun.position.set(2, 4, 3); sun.castShadow = true; sc.add(sun);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(50, 50), new THREE.MeshStandardMaterial({ color: q.get('gc') ? '#' + q.get('gc') : 0x5a4a35, roughness: .9 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; sc.add(ground);
+const id = q.get('sp') || 'lizard';
+const c = new Creature(id); sc.add(c.root);
+const S = c.S; sun.shadow.camera.left = sun.shadow.camera.bottom = -S; sun.shadow.camera.right = sun.shadow.camera.top = S; sun.shadow.camera.far=20; sun.position.set(S*2, S*4, S*3);sun.shadow.bias=-0.0002;
+const cam = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, S * .01, 100);
+const view = q.get('view') || 'side';
+const t = +(q.get('t') || 1), mv = +(q.get('mv') || 0);
+let time = 0; const dt = 1 / 60;
+const act = q.get('act');
+for (let i = 0; i < t * 60; i++) { time += dt; if (act && i === 30) { if (act==='attack') c.attack(null); else if (act==='jump') c.startJump(1,false); else c.special(); } c.update(dt, { mx: 0, mz: mv, sprint: q.get('run') === '1' }); }
+const p = c.root.position;
+const vd = { side: [1, .35, 0.15], front: [.3, .3, 1], top: [0.01, 1, .01], back: [-.4,.4,-1], close: [.6,.25,.9] }[view];
+const dist = +(q.get('d') || 1.1) * S;
+cam.position.set(p.x + vd[0] * dist, p.y + vd[1] * dist, p.z + vd[2] * dist); cam.lookAt(p.x + +(q.get('lx')||0)*S, p.y + +(q.get('ly')||0)*S, p.z + (view==='close'? S*.25:0) + +(q.get('lz')||0)*S);
+R.render(sc, cam); window.done = true;
+</script></body></html>

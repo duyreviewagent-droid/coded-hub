@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-minigames", "home": "/coded-hub/", "apps": [{"id": "cp-minigames", "pad": {"left": "arrows", "buttons": [["Space", "SPACE"], ["ShiftLeft", "SHIFT", "hold"], ["Enter", "OK"]]}}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Insects: True or False</title>
+<style>
+:root{
+  --bg-1:#070912; --bg-2:#0d1224;
+  --panel:rgba(255,255,255,0.05); --panel-border:rgba(255,255,255,0.09);
+  --text:#eef1ff; --sub:#8b93b8;
+  --accent:#5ee7ff; --accent2:#c084fc;
+  --good:#4ade80; --bad:#f87171; --gold:#fbbf24;
+  --shadow:0 10px 30px rgba(0,0,0,0.45);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  margin:0; font-family:'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  background:
+    radial-gradient(circle at 15% 0%, #1a2350 0%, transparent 45%),
+    radial-gradient(circle at 85% 100%, #2a1548 0%, transparent 45%),
+    linear-gradient(180deg, var(--bg-1), var(--bg-2));
+  color:var(--text); overflow:hidden; height:100vh; display:flex; flex-direction:column; user-select:none;
+}
+#app{ display:flex; flex-direction:column; height:100%; max-width:900px; margin:0 auto; width:100%; position:relative; }
+#topbar{ display:flex; align-items:center; gap:10px; padding:12px 14px; background:linear-gradient(180deg, rgba(255,255,255,0.04), transparent); border-bottom:1px solid var(--panel-border); flex-shrink:0; position:relative; z-index:20; }
+#titleText{ font-size:15px; font-weight:800; letter-spacing:3px; margin:0; flex:1; text-align:center; background:linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.iconBtn{ background:var(--panel); border:1px solid var(--panel-border); color:var(--text); width:36px;height:36px; border-radius:10px; font-size:16px; display:flex;align-items:center;justify-content:center; cursor:pointer; text-decoration:none; flex-shrink:0; transition:transform .12s ease; }
+.iconBtn:active{ transform:scale(0.9); }
+.iconBtn.muted{ opacity:0.4; }
+#saveFlash{ position:absolute; top:52px; right:14px; background:rgba(74,222,128,0.15); border:1px solid rgba(74,222,128,0.4); color:var(--good); font-size:11px; font-weight:700; letter-spacing:1px; padding:4px 10px; border-radius:20px; opacity:0; pointer-events:none; transform:translateY(-6px); transition:opacity .3s ease, transform .3s ease; z-index:30; }
+#saveFlash.show{ opacity:1; transform:translateY(0); }
+main{ flex:1; position:relative; padding:16px; overflow-y:auto; display:flex; flex-direction:column; min-height:0; }
+.hud{ display:flex; justify-content:space-between; align-items:center; padding:4px 4px 14px; font-size:13px; color:var(--sub); flex-wrap:wrap; gap:8px; }
+.hud .stat{ background:var(--panel); border:1px solid var(--panel-border); padding:6px 12px; border-radius:10px; }
+.hud .stat b{ color:var(--text); font-size:15px; }
+.stage{ flex:1; position:relative; border-radius:20px; border:1px solid var(--panel-border); background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.15)); overflow:hidden; box-shadow:inset 0 0 40px rgba(0,0,0,0.3); min-height:280px; }
+.overlay{ position:absolute; inset:0; background:rgba(6,8,18,0.72); backdrop-filter:blur(4px); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; padding:20px; z-index:15; }
+.overlay.hidden{ display:none; }
+.overlay h2{ margin:0; font-size:22px; }
+.overlay p{ margin:0; color:var(--sub); font-size:13px; max-width:340px; }
+.overlay .bigScore{ font-size:40px; font-weight:800; color:var(--gold); margin:4px 0; text-shadow:0 0 20px rgba(251,191,36,0.4); }
+.btn{ background:linear-gradient(135deg, var(--accent), var(--accent2)); color:#0a0e1c; border:none; font-weight:800; font-size:14px; padding:12px 26px; border-radius:14px; cursor:pointer; box-shadow:0 6px 18px rgba(94,231,255,0.25); transition:transform .12s ease; letter-spacing:.4px; }
+.btn:active{ transform:scale(0.95); }
+.btn.secondary{ background:var(--panel); color:var(--text); border:1px solid var(--panel-border); box-shadow:none; }
+.particle{ position:absolute; width:6px; height:6px; border-radius:50%; pointer-events:none; }
+::-webkit-scrollbar{ width:0; height:0; }
+/* MOBILE-HARDENING */
+input, textarea, select { font-size:16px; }
+button, a, .btn, .iconBtn { touch-action: manipulation; }
+#topbar { padding-top: calc(12px + env(safe-area-inset-top)); }
+#app { padding-bottom: env(safe-area-inset-bottom); }
+@media (max-width:480px){
+  .overlay h2{ font-size:19px; }
+  .overlay .bigScore{ font-size:32px; }
+  .btn{ padding:13px 22px; font-size:14px; }
+}
+
+/* ---- Insects game-specific ---- */
+#tfWrap{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:26px; padding:20px; position:relative; z-index:2; }
+#bugCrawler{ position:absolute; top:10px; left:10px; font-size:20px; opacity:0.45; z-index:1; animation:crawlPath 9s linear infinite; }
+@keyframes crawlPath{
+  0%{ transform:translate(0,0) rotate(0deg); }
+  25%{ transform:translate(calc(70vw), 10px) rotate(10deg); }
+  50%{ transform:translate(calc(70vw), 40px) rotate(-10deg); }
+  75%{ transform:translate(10px, 40px) rotate(0deg); }
+  100%{ transform:translate(0,0) rotate(0deg); }
+}
+#statementCard{
+  background:var(--panel); border:1px solid var(--panel-border); border-radius:20px;
+  padding:26px 22px; font-size:19px; font-weight:600; line-height:1.5; text-align:center;
+  max-width:520px; width:100%; transition:background .2s ease, border-color .2s ease;
+}
+#statementCard.flashGood{ background:rgba(74,222,128,0.18); border-color:var(--good); }
+#statementCard.flashBad{ background:rgba(248,113,113,0.18); border-color:var(--bad); }
+#topicTag{ font-size:11px; letter-spacing:2px; text-transform:uppercase; color:var(--accent); margin-bottom:10px; display:block; }
+#tfButtons{ display:flex; gap:16px; width:100%; max-width:440px; }
+.tfBtn{
+  flex:1; font-size:20px; font-weight:800; padding:20px 10px; border-radius:18px; cursor:pointer;
+  touch-action:manipulation; min-height:56px; border:2px solid; transition:transform .1s ease, filter .15s ease;
+}
+.tfBtn:active{ transform:scale(0.94); }
+#trueBtn{ background:rgba(74,222,128,0.14); border-color:var(--good); color:var(--good); }
+#falseBtn{ background:rgba(248,113,113,0.14); border-color:var(--bad); color:var(--bad); }
+.stage.shake{ animation:shakeIt .3s ease; }
+@keyframes shakeIt{
+  10%,90%{ transform:translateX(-3px); }
+  20%,80%{ transform:translateX(6px); }
+  30%,50%,70%{ transform:translateX(-9px); }
+  40%,60%{ transform:translateX(9px); }
+}
+#streakBadge{ font-size:12px; color:var(--gold); font-weight:700; min-height:16px; }
+#explainBox{ background:var(--panel); border:1px solid var(--panel-border); border-radius:12px; padding:10px 14px; font-size:12px; color:var(--sub); max-width:340px; }
+#explainBox b{ color:var(--text); }
+@media (max-width:480px){
+  #statementCard{ font-size:16px; padding:20px 16px; }
+  .tfBtn{ font-size:17px; padding:18px 8px; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <a class="iconBtn" href="../index.html" aria-label="Back to Minigames">←</a>
+    <h1 id="titleText">INSECTS: TRUE OR FALSE</h1>
+    <button id="musicBtn" class="iconBtn" aria-label="Toggle music">🎵</button>
+    <button id="sfxBtn" class="iconBtn" aria-label="Toggle sound effects">🔊</button>
+    <div id="saveFlash">SAVED</div>
+  </header>
+  <main>
+    <div class="hud">
+      <div class="stat">Streak: <b id="streakVal">0</b></div>
+      <div class="stat">Score: <b id="scoreVal">0</b></div>
+      <div class="stat">Best Streak: <b id="bestVal">0</b></div>
+    </div>
+    <div class="stage" id="stage">
+      <div id="bugCrawler">🐛</div>
+      <div id="tfWrap">
+        <div id="statementCard">
+          <span id="topicTag">Beetles</span>
+          <span id="statementText">Loading…</span>
+        </div>
+        <div id="tfButtons">
+          <button class="tfBtn" id="trueBtn">TRUE</button>
+          <button class="tfBtn" id="falseBtn">FALSE</button>
+        </div>
+        <div id="streakBadge"></div>
+      </div>
+      <div class="overlay" id="startOverlay">
+        <h2>🐛 Insects: True or False</h2>
+        <p>Read the bug fact and tap TRUE or FALSE. Keep a correct streak going for bonus points — one wrong answer ends the swarm and reveals the real answer.</p>
+        <button class="btn" id="startBtn">Start</button>
+      </div>
+      <div class="overlay hidden" id="overOverlay">
+        <h2 id="overTitle">Swarm Over</h2>
+        <div class="bigScore" id="finalScore">0</div>
+        <p id="bestText">Best Streak: 0</p>
+        <div id="explainBox"></div>
+        <button class="btn" id="retryBtn">Play Again</button>
+        <a class="btn secondary" href="../index.html">Home</a>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+const Audio1 = (function(){
+  let ctx = null, master, musicGain, sfxGain;
+  let musicMuted = false, sfxMuted = false;
+  let musicVol = 0.3, sfxVol = 0.6;
+  let musicPlaying = false;
+  let schedulerTimer = null;
+  let nextStepTime = 0, stepCounter = 0;
+  const stepDur = 60 / 100 / 4;
+
+  const chords = [
+    { root: 220.00, notes: [220.00, 261.63, 329.63] },
+    { root: 174.61, notes: [174.61, 220.00, 261.63] },
+    { root: 261.63, notes: [261.63, 329.63, 392.00] },
+    { root: 196.00, notes: [196.00, 246.94, 293.66] },
+  ];
+
+  function ensure(){
+    if(ctx) return;
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain(); master.gain.value = 1; master.connect(ctx.destination);
+    musicGain = ctx.createGain(); musicGain.gain.value = musicMuted ? 0 : musicVol; musicGain.connect(master);
+    sfxGain = ctx.createGain(); sfxGain.gain.value = sfxMuted ? 0 : sfxVol; sfxGain.connect(master);
+  }
+  function resume(){ ensure(); if(ctx.state === 'suspended') ctx.resume(); }
+
+  function playTone(when, freq, dur, type, vol, gainNode, slideTo){
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, when);
+    if(slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), when + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0005, vol), when + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    osc.connect(g); g.connect(gainNode);
+    osc.start(when); osc.stop(when + dur + 0.03);
+  }
+  function playNoise(when, dur, vol, gainNode){
+    const bufferSize = Math.floor(ctx.sampleRate * dur);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for(let i=0;i<bufferSize;i++){ data[i] = (Math.random()*2-1) * (1 - i/bufferSize); }
+    const src = ctx.createBufferSource(); src.buffer = buffer;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, when);
+    g.gain.exponentialRampToValueAtTime(0.0005, when + dur);
+    src.connect(g); g.connect(gainNode);
+    src.start(when);
+  }
+  function tone(opts){
+    ensure();
+    const when = ctx.currentTime + (opts.start || 0);
+    playTone(when, opts.freq, opts.dur !== undefined ? opts.dur : 0.15, opts.type || 'sine', opts.vol !== undefined ? opts.vol : 0.4, sfxGain, opts.slideTo);
+  }
+  function noise(opts){
+    ensure();
+    const when = ctx.currentTime + (opts.start || 0);
+    playNoise(when, opts.dur !== undefined ? opts.dur : 0.2, opts.vol !== undefined ? opts.vol : 0.4, sfxGain);
+  }
+
+  const sfx = {
+    click(){ tone({freq:700, dur:0.05, type:'square', vol:0.22}); },
+    select(){ tone({freq:340, dur:0.06, type:'sine', vol:0.22}); },
+    success(){ [523.25,659.25,783.99].forEach((f,i)=>tone({freq:f, start:i*0.08, dur:0.15, type:'triangle', vol:0.28})); },
+    fail(){ tone({freq:220, slideTo:80, dur:0.25, type:'sawtooth', vol:0.28}); },
+    win(){ [523.25,659.25,783.99,1046.5].forEach((f,i)=>tone({freq:f, start:i*0.1, dur:0.2, type:'triangle', vol:0.32})); },
+    gameOver(){ [392,329.63,261.63,196].forEach((f,i)=>tone({freq:f, start:i*0.12, dur:0.18, type:'sawtooth', vol:0.28})); },
+    countdownGo(){ tone({freq:880, dur:0.2, type:'square', vol:0.32}); },
+    streak(){ tone({freq:988, dur:0.09, type:'triangle', vol:0.3}); },
+    buzz(){ for(let i=0;i<6;i++){ tone({freq:180+ (i%2)*40, start:i*0.03, dur:0.04, type:'sawtooth', vol:0.14}); } },
+  };
+
+  function scheduleStep(idx, when){
+    const barIndex = Math.floor(idx/16) % chords.length;
+    const chord = chords[barIndex];
+    const pos = idx % 16;
+    if(pos === 0) chord.notes.forEach(f => playTone(when, f, stepDur*15.2, 'sine', 0.05, musicGain));
+    if(pos === 0 || pos === 8) playTone(when, chord.root/2, stepDur*3.4, 'triangle', 0.11, musicGain);
+    if(pos % 2 === 0){
+      const arpIdx = (pos/2) % chord.notes.length;
+      playTone(when, chord.notes[arpIdx]*2, stepDur*0.85, 'triangle', 0.07, musicGain);
+    }
+  }
+  function schedulerTick(){
+    while(nextStepTime < ctx.currentTime + 0.2){
+      scheduleStep(stepCounter, nextStepTime);
+      nextStepTime += stepDur;
+      stepCounter++;
+    }
+  }
+  function startMusic(){
+    ensure(); resume();
+    if(musicPlaying) return;
+    musicPlaying = true;
+    stepCounter = 0;
+    nextStepTime = ctx.currentTime + 0.1;
+    schedulerTick();
+    schedulerTimer = setInterval(schedulerTick, 50);
+  }
+  function stopMusic(){ musicPlaying = false; if(schedulerTimer){ clearInterval(schedulerTimer); schedulerTimer = null; } }
+  function setMusicMuted(m){ musicMuted = m; if(musicGain) musicGain.gain.value = m ? 0 : musicVol; }
+  function setSfxMuted(m){ sfxMuted = m; if(sfxGain) sfxGain.gain.value = m ? 0 : sfxVol; }
+
+  return { ensure, resume, sfx, startMusic, stopMusic, setMusicMuted, setSfxMuted };
+})();
+
+let musicOn = true, sfxOn = true;
+document.getElementById('musicBtn').addEventListener('click', ()=>{
+  Audio1.resume();
+  musicOn = !musicOn;
+  Audio1.setMusicMuted(!musicOn);
+  document.getElementById('musicBtn').classList.toggle('muted', !musicOn);
+  document.getElementById('musicBtn').textContent = musicOn ? '🎵' : '🔇';
+});
+document.getElementById('sfxBtn').addEventListener('click', ()=>{
+  Audio1.resume();
+  sfxOn = !sfxOn;
+  Audio1.setSfxMuted(!sfxOn);
+  document.getElementById('sfxBtn').classList.toggle('muted', !sfxOn);
+  if(sfxOn) Audio1.sfx.click();
+});
+let musicStarted = false;
+function kickstartAudio(){
+  if(musicStarted) return;
+  musicStarted = true;
+  Audio1.resume();
+  Audio1.startMusic();
+  window.removeEventListener('pointerdown', kickstartAudio);
+  window.removeEventListener('keydown', kickstartAudio);
+}
+window.addEventListener('pointerdown', kickstartAudio, {once:true});
+window.addEventListener('keydown', kickstartAudio, {once:true});
+
+const SAVE_KEY = 'minigames-save-v1';
+function loadAll(){ try{ return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; }catch(e){ return {}; } }
+function saveField(field, value){
+  const all = loadAll();
+  all[field] = value;
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(all)); }catch(e){}
+}
+let dirty = false;
+function markDirty(){ dirty = true; }
+function flashSaved(){
+  const el = document.getElementById('saveFlash');
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), 1400);
+}
+setInterval(()=>{ if(dirty){ dirty = false; flashSaved(); } }, 30000);
+
+function burstParticles(container, x, y, color, count){
+  count = count || 10;
+  for(let i=0;i<count;i++){
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = x+'px'; p.style.top = y+'px';
+    p.style.background = color; p.style.boxShadow = '0 0 6px '+color;
+    container.appendChild(p);
+    const angle = Math.random()*Math.PI*2;
+    const dist = 30 + Math.random()*50;
+    const dx = Math.cos(angle)*dist, dy = Math.sin(angle)*dist;
+    const dur = 400 + Math.random()*300;
+    p.animate([
+      { transform:'translate(0,0) scale(1)', opacity:1 },
+      { transform:`translate(${dx}px, ${dy}px) scale(0)`, opacity:0 }
+    ], { duration:dur, easing:'cubic-bezier(.2,.7,.3,1)' });
+    setTimeout(()=>p.remove(), dur+50);
+  }
+}
+
+/* ---------------- Insects: True or False game logic ---------------- */
+
+const STATEMENTS = [
+  { topic:'Beetles', text:"Beetles make up the largest group of insects by number of known species.", answer:true, explain:"There are more known beetle species than any other group of insects, making up roughly 40% of insects." },
+  { topic:'Ants', text:"Ants can lift many times their own body weight.", answer:true, explain:"Some ants can carry loads several times heavier than their own body weight." },
+  { topic:'Bees', text:"A honeybee dies after stinging a person or animal.", answer:true, explain:"A honeybee's barbed stinger gets stuck, tearing away part of its abdomen, which kills it." },
+  { topic:'Butterflies', text:"Butterflies taste food using organs located on their wings.", answer:false, explain:"Butterflies taste primarily through receptors on their feet and mouthparts, not their wings." },
+  { topic:'Anatomy', text:"All insects have exactly six legs.", answer:true, explain:"Having six legs is one of the defining features that separates insects from other arthropods like spiders." },
+  { topic:'Ants', text:"Some ant colonies can contain millions of individual ants.", answer:true, explain:"Large ant supercolonies can span vast areas and include millions of ants." },
+  { topic:'Bees', text:"Bees communicate the location of food to each other using a specific dance pattern.", answer:true, explain:"This is known as the 'waggle dance,' used by honeybees to share direction and distance to food sources." },
+  { topic:'Beetles', text:"The dung beetle is known for rolling balls of dung to bury and feed on.", answer:true, explain:"Dung beetles roll and bury dung both to eat and to lay eggs in, helping recycle nutrients in ecosystems." },
+  { topic:'Butterflies', text:"A caterpillar and the butterfly it becomes share the exact same set of legs and body structures.", answer:false, explain:"During metamorphosis in the pupal stage, the body is largely restructured, changing its form dramatically." },
+  { topic:'Anatomy', text:"Insects breathe through their mouths, just like most mammals.", answer:false, explain:"Most insects breathe through small openings called spiracles connected to an internal tracheal system, not their mouths." },
+  { topic:'Ants', text:"Fire ants are named for the sensation of their sting, which resembles a burn.", answer:true, explain:"Fire ant venom causes a painful, burning sensation, giving them their common name." },
+  { topic:'Bees', text:"All bee species live in large hive colonies with a queen.", answer:false, explain:"Many bee species, like most solitary bees, live and nest alone without forming hives or having a queen." },
+  { topic:'Beetles', text:"Fireflies, which glow, are classified as a type of beetle.", answer:true, explain:"Fireflies belong to the beetle family Lampyridae, despite their fly-like name." },
+  { topic:'Butterflies', text:"Monarch butterflies are known for migrating thousands of miles across North America.", answer:true, explain:"Monarchs undertake one of the longest known insect migrations, traveling between North America and Mexico." },
+  { topic:'Anatomy', text:"Insects have blood that is always red, just like humans.", answer:false, explain:"Most insects have a fluid called hemolymph, which is typically clear, yellowish, or greenish rather than red." },
+  { topic:'Ants', text:"Some species of ants can 'farm' aphids for a sugary substance they produce.", answer:true, explain:"Certain ants protect and 'milk' aphids for honeydew, a sugary secretion they feed on." },
+  { topic:'Bees', text:"Bumblebees are technically too heavy to fly according to outdated physics assumptions, yet obviously do fly.", answer:true, explain:"An old myth claimed simplified aerodynamic math suggested bumblebees couldn't fly — but more advanced analysis explains how they actually do." },
+  { topic:'Beetles', text:"The rhinoceros beetle is known for being one of the strongest animals relative to its size.", answer:true, explain:"It can carry loads many times its own body weight, among the strongest proportional lifters in the animal kingdom." },
+  { topic:'Butterflies', text:"A moth and a butterfly belong to completely unrelated insect orders.", answer:false, explain:"Both moths and butterflies belong to the same order, Lepidoptera." },
+  { topic:'Anatomy', text:"Insects have compound eyes made up of many individual visual units.", answer:true, explain:"Compound eyes consist of thousands of tiny lenses called ommatidia, common in insects." },
+  { topic:'Ants', text:"Ants communicate primarily through vocal sounds, similar to birds.", answer:false, explain:"Ants primarily communicate using chemical signals called pheromones, not vocal sounds." },
+  { topic:'Bees', text:"Worker bees are exclusively male.", answer:false, explain:"Worker bees are female; male bees, called drones, exist mainly to mate with the queen." },
+  { topic:'Beetles', text:"Ladybugs are considered beneficial to gardens because they eat pests like aphids.", answer:true, explain:"Ladybugs are natural predators of aphids and other small pest insects, helping protect plants." },
+  { topic:'Butterflies', text:"Butterfly wings are naturally brightly colored due to pigment alone, never structural effects.", answer:false, explain:"Many butterfly colors, especially iridescent blues, come from microscopic structures reflecting light, not just pigment." },
+  { topic:'Anatomy', text:"An insect's exoskeleton is shed and regrown as the insect grows, a process called molting.", answer:true, explain:"Because the exoskeleton doesn't stretch, insects must periodically molt to grow larger." },
+  { topic:'Ants', text:"Some ant species can survive being submerged in water for extended periods by forming floating rafts.", answer:true, explain:"Fire ants, for example, can link together to form a floating raft during floods." },
+  { topic:'Bees', text:"Honey is made directly from flower nectar with no further processing by bees.", answer:false, explain:"Bees process nectar with enzymes and reduce its water content through evaporation to make honey." },
+  { topic:'Beetles', text:"The click beetle gets its name from a snapping mechanism it uses to flip itself upright.", answer:true, explain:"Click beetles can snap a spine-like structure to flip over with an audible click if they land on their backs." },
+  { topic:'Butterflies', text:"Butterflies undergo four main life stages: egg, larva, pupa, and adult.", answer:true, explain:"This is the classic metamorphosis cycle for butterflies and many other insects." },
+  { topic:'Anatomy', text:"Insects are cold-blooded, relying on their environment to regulate body temperature.", answer:true, explain:"Insects are ectothermic and generally depend on external conditions to control their body heat." },
+  { topic:'Ants', text:"Queen ants are typically the only ants in a colony capable of laying eggs.", answer:true, explain:"In most ant colonies, the queen is the primary or only egg-laying member." },
+  { topic:'Bees', text:"Bees can only see the colors that humans see.", answer:false, explain:"Bees can perceive ultraviolet light, which is invisible to humans, helping them find flower patterns." },
+  { topic:'Beetles', text:"Stag beetles are named for their oversized mandibles, which resemble antlers.", answer:true, explain:"Male stag beetles have large, antler-like jaws used in fights over mates." },
+  { topic:'Butterflies', text:"Some butterfly species can taste with their antennae in addition to other body parts.", answer:true, explain:"Antennae in some Lepidoptera carry sensory receptors that assist with detecting chemical cues." },
+  { topic:'Anatomy', text:"Insects make up more than half of all known animal species on Earth.", answer:true, explain:"Insects are the most diverse group of animals, representing the majority of described animal species." },
+  { topic:'Ants', text:"All ants are capable of flying at some point in their lives.", answer:false, explain:"Only reproductive ants (queens and males) typically develop wings and fly; most worker ants never fly." },
+  { topic:'Bees', text:"Killer bees (Africanized honeybees) are a completely different species from regular honeybees.", answer:false, explain:"Africanized honeybees are a hybrid subspecies of the same honeybee species, just more defensive in behavior." },
+  { topic:'Beetles', text:"Some weevils are considered agricultural pests because they damage crops like cotton and grain.", answer:true, explain:"Weevils, a type of beetle, are notorious pests in crops such as cotton, rice, and grain." },
+  { topic:'Butterflies', text:"A butterfly's proboscis is used to chew solid food.", answer:false, explain:"A butterfly's proboscis is a straw-like tube used for sipping liquids like nectar, not for chewing." },
+  { topic:'Anatomy', text:"Insects have an internal skeleton similar to vertebrates.", answer:false, explain:"Insects have an external skeleton called an exoskeleton, not an internal bony skeleton." },
+];
+
+const statementText = document.getElementById('statementText');
+const topicTag = document.getElementById('topicTag');
+const statementCard = document.getElementById('statementCard');
+const streakVal = document.getElementById('streakVal');
+const scoreVal = document.getElementById('scoreVal');
+const bestVal = document.getElementById('bestVal');
+const streakBadge = document.getElementById('streakBadge');
+const stage = document.getElementById('stage');
+const startOverlay = document.getElementById('startOverlay');
+const overOverlay = document.getElementById('overOverlay');
+const overTitle = document.getElementById('overTitle');
+const finalScore = document.getElementById('finalScore');
+const bestText = document.getElementById('bestText');
+const explainBox = document.getElementById('explainBox');
+const startBtn = document.getElementById('startBtn');
+const retryBtn = document.getElementById('retryBtn');
+const trueBtn = document.getElementById('trueBtn');
+const falseBtn = document.getElementById('falseBtn');
+
+let best = loadAll()['truefalse_insects'] || 0;
+bestVal.textContent = best;
+
+let streak = 0, score = 0, playing = false, roundLocked = false, currentStatement = null;
+let deck = [], deckPos = 0;
+let roundTimeouts = [];
+function clearRoundTimeouts(){ roundTimeouts.forEach(id=>clearTimeout(id)); roundTimeouts = []; }
+function after(ms, fn){ const id = setTimeout(fn, ms); roundTimeouts.push(id); return id; }
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function refillDeck(){
+  deck = shuffle(STATEMENTS);
+  deckPos = 0;
+}
+
+function updateHud(){
+  streakVal.textContent = streak;
+  scoreVal.textContent = score;
+  streakBadge.textContent = streak >= 3 ? ('🐝 ' + streak + ' in a row!') : '';
+}
+
+function nextStatement(){
+  if(deckPos >= deck.length) refillDeck();
+  currentStatement = deck[deckPos++];
+  topicTag.textContent = currentStatement.topic;
+  statementText.textContent = currentStatement.text;
+  statementCard.classList.remove('flashGood','flashBad');
+  roundLocked = false;
+}
+
+function answer(choice){
+  if(!playing || roundLocked) return;
+  roundLocked = true;
+  const correct = choice === currentStatement.answer;
+  const rect = statementCard.getBoundingClientRect();
+  const stageRect = stage.getBoundingClientRect();
+  const cx = rect.left + rect.width/2 - stageRect.left;
+  const cy = rect.top + rect.height/2 - stageRect.top;
+
+  if(correct){
+    streak += 1;
+    score += 10 + Math.min(streak,15)*3;
+    statementCard.classList.add('flashGood');
+    burstParticles(stage, cx, cy, 'var(--good)', 14);
+    if(sfxOn){ Audio1.sfx.success(); Audio1.sfx.buzz(); if(streak>=3 && streak%3===0) Audio1.sfx.streak(); }
+    updateHud();
+    after(420, ()=>{ if(playing) nextStatement(); });
+  } else {
+    statementCard.classList.add('flashBad');
+    stage.classList.add('shake');
+    burstParticles(stage, cx, cy, 'var(--bad)', 12);
+    if(sfxOn) Audio1.sfx.fail();
+    after(400, ()=>stage.classList.remove('shake'));
+    after(650, endGame);
+  }
+}
+
+trueBtn.addEventListener('pointerdown', ()=>answer(true));
+falseBtn.addEventListener('pointerdown', ()=>answer(false));
+
+function startGame(){
+  clearRoundTimeouts();
+  streak = 0; score = 0; playing = true;
+  refillDeck();
+  updateHud();
+  startOverlay.classList.add('hidden');
+  overOverlay.classList.add('hidden');
+  nextStatement();
+  if(sfxOn) Audio1.sfx.countdownGo();
+}
+
+function endGame(){
+  playing = false;
+  clearRoundTimeouts();
+  const wasStatement = currentStatement;
+  if(streak > best){
+    best = streak;
+    saveField('truefalse_insects', best);
+    markDirty();
+    bestVal.textContent = best;
+    overTitle.textContent = '🎉 New Best Streak!';
+  } else {
+    overTitle.textContent = 'Swarm Over';
+  }
+  finalScore.textContent = streak;
+  bestText.textContent = 'Best Streak: ' + best;
+  if(wasStatement){
+    explainBox.innerHTML = 'Correct answer: <b>' + (wasStatement.answer ? 'TRUE' : 'FALSE') + '</b><br>' + wasStatement.explain;
+  } else {
+    explainBox.innerHTML = '';
+  }
+  overOverlay.classList.remove('hidden');
+  if(sfxOn) Audio1.sfx.gameOver();
+}
+
+startBtn.addEventListener('click', ()=>{ Audio1.resume(); startGame(); });
+retryBtn.addEventListener('click', ()=>{ Audio1.resume(); startGame(); });
+</script>
+</body>
+</html>

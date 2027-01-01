@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-minigames", "home": "/coded-hub/", "apps": [{"id": "cp-minigames", "pad": {"left": "arrows", "buttons": [["Space", "SPACE"], ["ShiftLeft", "SHIFT", "hold"], ["Enter", "OK"]]}}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Mini Golf</title>
+<style>
+:root{
+  --bg-1:#070912; --bg-2:#0d1224;
+  --panel:rgba(255,255,255,0.05); --panel-border:rgba(255,255,255,0.09);
+  --text:#eef1ff; --sub:#8b93b8;
+  --accent:#5ee7ff; --accent2:#c084fc;
+  --good:#4ade80; --bad:#f87171; --gold:#fbbf24;
+  --shadow:0 10px 30px rgba(0,0,0,0.45);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  margin:0; font-family:'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  background:
+    radial-gradient(circle at 15% 0%, #1a2350 0%, transparent 45%),
+    radial-gradient(circle at 85% 100%, #2a1548 0%, transparent 45%),
+    linear-gradient(180deg, var(--bg-1), var(--bg-2));
+  color:var(--text); overflow:hidden; height:100vh; display:flex; flex-direction:column; user-select:none;
+}
+#app{ display:flex; flex-direction:column; height:100%; max-width:900px; margin:0 auto; width:100%; position:relative; }
+#topbar{ display:flex; align-items:center; gap:10px; padding:12px 14px; background:linear-gradient(180deg, rgba(255,255,255,0.04), transparent); border-bottom:1px solid var(--panel-border); flex-shrink:0; position:relative; z-index:20; }
+#titleText{ font-size:15px; font-weight:800; letter-spacing:3px; margin:0; flex:1; text-align:center; background:linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.iconBtn{ background:var(--panel); border:1px solid var(--panel-border); color:var(--text); width:36px;height:36px; border-radius:10px; font-size:16px; display:flex;align-items:center;justify-content:center; cursor:pointer; text-decoration:none; flex-shrink:0; transition:transform .12s ease; }
+.iconBtn:active{ transform:scale(0.9); }
+.iconBtn.muted{ opacity:0.4; }
+#saveFlash{ position:absolute; top:52px; right:14px; background:rgba(74,222,128,0.15); border:1px solid rgba(74,222,128,0.4); color:var(--good); font-size:11px; font-weight:700; letter-spacing:1px; padding:4px 10px; border-radius:20px; opacity:0; pointer-events:none; transform:translateY(-6px); transition:opacity .3s ease, transform .3s ease; z-index:30; }
+#saveFlash.show{ opacity:1; transform:translateY(0); }
+main{ flex:1; position:relative; padding:16px; overflow-y:auto; display:flex; flex-direction:column; min-height:0; }
+.hud{ display:flex; justify-content:space-between; align-items:center; padding:4px 4px 14px; font-size:13px; color:var(--sub); flex-wrap:wrap; gap:8px; }
+.hud .stat{ background:var(--panel); border:1px solid var(--panel-border); padding:6px 12px; border-radius:10px; }
+.hud .stat b{ color:var(--text); font-size:15px; }
+.stage{ flex:1; position:relative; border-radius:20px; border:1px solid var(--panel-border); background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.15)); overflow:hidden; box-shadow:inset 0 0 40px rgba(0,0,0,0.3); min-height:280px; }
+.overlay{ position:absolute; inset:0; background:rgba(6,8,18,0.72); backdrop-filter:blur(4px); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; padding:20px; z-index:15; }
+.overlay.hidden{ display:none; }
+.overlay h2{ margin:0; font-size:22px; }
+.overlay p{ margin:0; color:var(--sub); font-size:13px; max-width:340px; }
+.overlay .bigScore{ font-size:40px; font-weight:800; color:var(--gold); margin:4px 0; text-shadow:0 0 20px rgba(251,191,36,0.4); }
+.btn{ background:linear-gradient(135deg, var(--accent), var(--accent2)); color:#0a0e1c; border:none; font-weight:800; font-size:14px; padding:12px 26px; border-radius:14px; cursor:pointer; box-shadow:0 6px 18px rgba(94,231,255,0.25); transition:transform .12s ease; letter-spacing:.4px; }
+.btn:active{ transform:scale(0.95); }
+.btn.secondary{ background:var(--panel); color:var(--text); border:1px solid var(--panel-border); box-shadow:none; }
+.particle{ position:absolute; width:6px; height:6px; border-radius:50%; pointer-events:none; }
+::-webkit-scrollbar{ width:0; height:0; }
+  /* MOBILE-HARDENING */
+  input, textarea, select { font-size:16px; }
+  button, a, .btn, .iconBtn { touch-action: manipulation; }
+  #topbar { padding-top: calc(12px + env(safe-area-inset-top)); }
+  #app { padding-bottom: env(safe-area-inset-bottom); }
+  @media (max-width:480px){
+    .overlay h2{ font-size:19px; }
+    .overlay .bigScore{ font-size:32px; }
+    .btn{ padding:13px 22px; font-size:14px; }
+  }
+
+
+input, textarea, select { font-size:16px; }
+button, a, .btn, .iconBtn { touch-action: manipulation; }
+#topbar { padding-top: calc(12px + env(safe-area-inset-top)); }
+#app { padding-bottom: env(safe-area-inset-bottom); }
+@media (max-width:480px){
+  .overlay h2{ font-size:19px; }
+  .overlay .bigScore{ font-size:32px; }
+  .btn{ padding:13px 22px; font-size:14px; }
+}
+
+#green{ position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; }
+#puttFeed{ position:absolute; top:10px; left:50%; transform:translateX(-50%); font-size:14px; font-weight:800; letter-spacing:2px; padding:6px 14px; border-radius:20px; background:rgba(0,0,0,0.35); border:1px solid var(--panel-border); opacity:0; transition:opacity .2s ease; pointer-events:none; z-index:10; }
+#puttFeed.show{ opacity:1; }
+#puttFeed.big{ color:var(--gold); }
+#puttFeed.ok{ color:var(--good); }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <a class="iconBtn" href="../index.html" aria-label="Back to Minigames">←</a>
+    <h1 id="titleText">MINI GOLF</h1>
+    <button id="musicBtn" class="iconBtn" aria-label="Toggle music">🎵</button>
+    <button id="sfxBtn" class="iconBtn" aria-label="Toggle sound effects">🔊</button>
+    <div id="saveFlash">SAVED</div>
+  </header>
+  <main>
+    <div class="hud">
+      <div class="stat">Hole <b id="hudHole">1</b>/5</div>
+      <div class="stat">Par <b id="hudPar">2</b></div>
+      <div class="stat">Strokes <b id="hudStrokes">0</b></div>
+      <div class="stat">Total <b id="hudTotal">0</b></div>
+      <div class="stat">Best <b id="hudBest">–</b></div>
+    </div>
+    <div class="stage">
+      <canvas id="green"></canvas>
+      <div id="puttFeed"></div>
+      <div class="overlay" id="startOverlay">
+        <h2>⛳ Mini Golf</h2>
+        <p>Drag back from the ball to aim, then release to putt. Friction slows the ball, and it bounces off walls — sink it in as few strokes as you can across 5 holes!</p>
+        <button class="btn" id="startBtn">Start</button>
+      </div>
+      <div class="overlay hidden" id="overOverlay">
+        <h2 id="overTitle">Round Complete</h2>
+        <div class="bigScore" id="finalScore">0</div>
+        <p id="bestText">Best: –</p>
+        <button class="btn" id="retryBtn">Play Again</button>
+        <a class="btn secondary" href="../index.html">Home</a>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+const Audio1 = (function(){
+  let ctx = null, master, musicGain, sfxGain;
+  let musicMuted = false, sfxMuted = false;
+  let musicVol = 0.3, sfxVol = 0.6;
+  let musicPlaying = false;
+  let schedulerTimer = null;
+  let nextStepTime = 0, stepCounter = 0;
+  const stepDur = 60 / 100 / 4;
+
+  const chords = [
+    { root: 220.00, notes: [220.00, 261.63, 329.63] },
+    { root: 174.61, notes: [174.61, 220.00, 261.63] },
+    { root: 261.63, notes: [261.63, 329.63, 392.00] },
+    { root: 196.00, notes: [196.00, 246.94, 293.66] },
+  ];
+
+  function ensure(){
+    if(ctx) return;
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain(); master.gain.value = 1; master.connect(ctx.destination);
+    musicGain = ctx.createGain(); musicGain.gain.value = musicMuted ? 0 : musicVol; musicGain.connect(master);
+    sfxGain = ctx.createGain(); sfxGain.gain.value = sfxMuted ? 0 : sfxVol; sfxGain.connect(master);
+  }
+  function resume(){ ensure(); if(ctx.state === 'suspended') ctx.resume(); }
+
+  function playTone(when, freq, dur, type, vol, gainNode, slideTo){
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, when);
+    if(slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), when + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0005, vol), when + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    osc.connect(g); g.connect(gainNode);
+    osc.start(when); osc.stop(when + dur + 0.03);
+  }
+  function playNoise(when, dur, vol, gainNode){
+    const bufferSize = Math.floor(ctx.sampleRate * dur);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for(let i=0;i<bufferSize;i++){ data[i] = (Math.random()*2-1) * (1 - i/bufferSize); }
+    const src = ctx.createBufferSource(); src.buffer = buffer;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, when);
+    g.gain.exponentialRampToValueAtTime(0.0005, when + dur);
+    src.connect(g); g.connect(gainNode);
+    src.start(when);
+  }
+  function tone(opts){
+    ensure();
+    const when = ctx.currentTime + (opts.start || 0);
+    playTone(when, opts.freq, opts.dur !== undefined ? opts.dur : 0.15, opts.type || 'sine', opts.vol !== undefined ? opts.vol : 0.4, sfxGain, opts.slideTo);
+  }
+  function noise(opts){
+    ensure();
+    const when = ctx.currentTime + (opts.start || 0);
+    playNoise(when, opts.dur !== undefined ? opts.dur : 0.2, opts.vol !== undefined ? opts.vol : 0.4, sfxGain);
+  }
+
+  const sfx = {
+    click(){ tone({freq:700, dur:0.05, type:'square', vol:0.22}); },
+    select(){ tone({freq:340, dur:0.06, type:'sine', vol:0.22}); },
+    success(){ [523.25,659.25,783.99].forEach((f,i)=>tone({freq:f, start:i*0.08, dur:0.15, type:'triangle', vol:0.28})); },
+    fail(){ tone({freq:220, slideTo:80, dur:0.25, type:'sawtooth', vol:0.28}); },
+    win(){ [523.25,659.25,783.99,1046.5].forEach((f,i)=>tone({freq:f, start:i*0.1, dur:0.2, type:'triangle', vol:0.32})); },
+    gameOver(){ [392,329.63,261.63,196].forEach((f,i)=>tone({freq:f, start:i*0.12, dur:0.18, type:'sawtooth', vol:0.28})); },
+    countdownGo(){ tone({freq:880, dur:0.2, type:'square', vol:0.32}); },
+    putt(){ tone({freq:260, dur:0.05, type:'sine', vol:0.24}); },
+    wallBounce(){ tone({freq:220, dur:0.05, type:'square', vol:0.16}); },
+    sink(){ [880,1108.7,1318.5,1760].forEach((f,i)=>tone({freq:f, start:i*0.05, dur:0.14, type:'triangle', vol:0.3})); },
+    holeOut(){ tone({freq:660, dur:0.08, type:'sine', vol:0.2}); },
+  };
+
+  function scheduleStep(idx, when){
+    const barIndex = Math.floor(idx/16) % chords.length;
+    const chord = chords[barIndex];
+    const pos = idx % 16;
+    if(pos === 0) chord.notes.forEach(f => playTone(when, f, stepDur*15.2, 'sine', 0.05, musicGain));
+    if(pos === 0 || pos === 8) playTone(when, chord.root/2, stepDur*3.4, 'triangle', 0.11, musicGain);
+    if(pos % 2 === 0){
+      const arpIdx = (pos/2) % chord.notes.length;
+      playTone(when, chord.notes[arpIdx]*2, stepDur*0.85, 'triangle', 0.07, musicGain);
+    }
+  }
+  function schedulerTick(){
+    while(nextStepTime < ctx.currentTime + 0.2){
+      scheduleStep(stepCounter, nextStepTime);
+      nextStepTime += stepDur;
+      stepCounter++;
+    }
+  }
+  function startMusic(){
+    ensure(); resume();
+    if(musicPlaying) return;
+    musicPlaying = true;
+    stepCounter = 0;
+    nextStepTime = ctx.currentTime + 0.1;
+    schedulerTick();
+    schedulerTimer = setInterval(schedulerTick, 50);
+  }
+  function stopMusic(){ musicPlaying = false; if(schedulerTimer){ clearInterval(schedulerTimer); schedulerTimer = null; } }
+  function setMusicMuted(m){ musicMuted = m; if(musicGain) musicGain.gain.value = m ? 0 : musicVol; }
+  function setSfxMuted(m){ sfxMuted = m; if(sfxGain) sfxGain.gain.value = m ? 0 : sfxVol; }
+
+  return { ensure, resume, sfx, startMusic, stopMusic, setMusicMuted, setSfxMuted };
+})();
+
+let musicOn = true, sfxOn = true;
+document.getElementById('musicBtn').addEventListener('click', ()=>{
+  Audio1.resume();
+  musicOn = !musicOn;
+  Audio1.setMusicMuted(!musicOn);
+  document.getElementById('musicBtn').classList.toggle('muted', !musicOn);
+  document.getElementById('musicBtn').textContent = musicOn ? '🎵' : '🔇';
+});
+document.getElementById('sfxBtn').addEventListener('click', ()=>{
+  Audio1.resume();
+  sfxOn = !sfxOn;
+  Audio1.setSfxMuted(!sfxOn);
+  document.getElementById('sfxBtn').classList.toggle('muted', !sfxOn);
+  if(sfxOn) Audio1.sfx.click();
+});
+let musicStarted = false;
+function kickstartAudio(){
+  if(musicStarted) return;
+  musicStarted = true;
+  Audio1.resume();
+  Audio1.startMusic();
+  window.removeEventListener('pointerdown', kickstartAudio);
+  window.removeEventListener('keydown', kickstartAudio);
+}
+window.addEventListener('pointerdown', kickstartAudio, {once:true});
+window.addEventListener('keydown', kickstartAudio, {once:true});
+
+const SAVE_KEY = 'minigames-save-v1';
+function loadAll(){ try{ return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; }catch(e){ return {}; } }
+function saveField(field, value){
+  const all = loadAll();
+  all[field] = value;
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(all)); }catch(e){}
+}
+let dirty = false;
+function markDirty(){ dirty = true; }
+function flashSaved(){
+  const el = document.getElementById('saveFlash');
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), 1400);
+}
+setInterval(()=>{ if(dirty){ dirty = false; flashSaved(); } }, 30000);
+
+function burstParticles(container, x, y, color, count){
+  count = count || 10;
+  for(let i=0;i<count;i++){
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = x+'px'; p.style.top = y+'px';
+    p.style.background = color; p.style.boxShadow = '0 0 6px '+color;
+    container.appendChild(p);
+    const angle = Math.random()*Math.PI*2;
+    const dist = 30 + Math.random()*50;
+    const dx = Math.cos(angle)*dist, dy = Math.sin(angle)*dist;
+    const dur = 400 + Math.random()*300;
+    p.animate([
+      { transform:'translate(0,0) scale(1)', opacity:1 },
+      { transform:`translate(${dx}px, ${dy}px) scale(0)`, opacity:0 }
+    ], { duration:dur, easing:'cubic-bezier(.2,.7,.3,1)' });
+    setTimeout(()=>p.remove(), dur+50);
+  }
+}
+
+/* ===================== Mini Golf game logic ===================== */
+
+const stage = document.querySelector('.stage');
+const canvas = document.getElementById('green');
+const ctx2d = canvas.getContext('2d');
+const startOverlay = document.getElementById('startOverlay');
+const overOverlay = document.getElementById('overOverlay');
+const overTitle = document.getElementById('overTitle');
+const finalScoreEl = document.getElementById('finalScore');
+const bestTextEl = document.getElementById('bestText');
+const hudHole = document.getElementById('hudHole');
+const hudPar = document.getElementById('hudPar');
+const hudStrokes = document.getElementById('hudStrokes');
+const hudTotal = document.getElementById('hudTotal');
+const hudBest = document.getElementById('hudBest');
+const puttFeed = document.getElementById('puttFeed');
+
+let W=0, H=0, DPR=1;
+function resize(){
+  const rect = stage.getBoundingClientRect();
+  W = rect.width; H = rect.height;
+  DPR = Math.min(window.devicePixelRatio||1, 2.5);
+  canvas.width = Math.round(W*DPR);
+  canvas.height = Math.round(H*DPR);
+  canvas.style.width = W+'px';
+  canvas.style.height = H+'px';
+  ctx2d.setTransform(DPR,0,0,DPR,0,0);
+  layout();
+}
+window.addEventListener('resize', resize);
+
+let bestRaw = loadAll().minigolf;
+let best = (typeof bestRaw === 'number') ? bestRaw : null;
+hudBest.textContent = best === null ? '–' : best;
+
+const HOLES = [
+  { par:2, start:{x:0.5,y:0.86}, hole:{x:0.5,y:0.14}, walls:[], bumpers:[] },
+  { par:2, start:{x:0.28,y:0.88}, hole:{x:0.74,y:0.14},
+    walls:[ {x1:0.5,y1:0.30,x2:0.5,y2:0.72} ], bumpers:[] },
+  { par:3, start:{x:0.14,y:0.90}, hole:{x:0.86,y:0.14},
+    walls:[ {x1:0.0,y1:0.52,x2:0.62,y2:0.52}, {x1:0.62,y1:0.52,x2:0.62,y2:1.0} ], bumpers:[] },
+  { par:3, start:{x:0.5,y:0.92}, hole:{x:0.5,y:0.10},
+    walls:[ {x1:0.08,y1:0.66,x2:0.62,y2:0.66}, {x1:0.38,y1:0.36,x2:0.92,y2:0.36} ],
+    bumpers:[ {x:0.5,y:0.51} ] },
+  { par:4, start:{x:0.5,y:0.94}, hole:{x:0.5,y:0.08},
+    walls:[ {x1:0.05,y1:0.76,x2:0.55,y2:0.76}, {x1:0.45,y1:0.56,x2:0.95,y2:0.56}, {x1:0.05,y1:0.36,x2:0.55,y2:0.36} ],
+    bumpers:[ {x:0.72,y:0.66}, {x:0.28,y:0.46} ] },
+];
+
+let minDim, ballR, holeR, bumperR, wallThick, dragMaxPx, marginX, marginY;
+function layout(){
+  minDim = Math.min(W,H);
+  ballR = Math.max(6, minDim*0.026);
+  holeR = Math.max(9, minDim*0.038);
+  bumperR = Math.max(11, minDim*0.045);
+  wallThick = Math.max(6, minDim*0.022);
+  dragMaxPx = 0.28*minDim;
+  marginX = W*0.04; marginY = H*0.04;
+}
+
+function px(nx){ return marginX + nx*(W-marginX*2); }
+function py(ny){ return marginY + ny*(H-marginY*2); }
+
+let holeIdx = 0, strokesThisHole = 0, totalStrokes = 0;
+let gameActive = false;
+let ball = { x:0, y:0, vx:0, vy:0, moving:false };
+let walls = [], bumpers = [], holePos = {x:0,y:0};
+let aiming=false, dragStart=null, dragCur=null;
+let sinking = false;
+
+function loadHole(idx){
+  const h = HOLES[idx];
+  walls = h.walls.map(w=>({ x1:px(w.x1), y1:py(w.y1), x2:px(w.x2), y2:py(w.y2) }));
+  bumpers = h.bumpers.map(b=>({ x:px(b.x), y:py(b.y) }));
+  holePos = { x: px(h.hole.x), y: py(h.hole.y) };
+  ball.x = px(h.start.x); ball.y = py(h.start.y);
+  ball.vx = 0; ball.vy = 0; ball.moving = false;
+  strokesThisHole = 0;
+  sinking = false;
+}
+
+function startGame(){
+  holeIdx = 0; totalStrokes = 0;
+  gameActive = true;
+  layout();
+  loadHole(0);
+  updateHud();
+  startOverlay.classList.add('hidden');
+  overOverlay.classList.add('hidden');
+  if(!rafId) rafId = requestAnimationFrame(loop);
+}
+
+function updateHud(){
+  hudHole.textContent = holeIdx+1;
+  hudPar.textContent = HOLES[holeIdx].par;
+  hudStrokes.textContent = strokesThisHole;
+  hudTotal.textContent = totalStrokes;
+}
+
+function showFeed(text, cls){
+  puttFeed.textContent = text;
+  puttFeed.className = 'show ' + (cls||'');
+  setTimeout(()=>puttFeed.classList.remove('show'), 1100);
+}
+
+function nextHole(){
+  holeIdx++;
+  if(holeIdx >= HOLES.length){
+    setTimeout(endRound, 500);
+    return;
+  }
+  loadHole(holeIdx);
+  updateHud();
+}
+
+function endRound(){
+  gameActive = false;
+  if(best === null || totalStrokes < best){
+    best = totalStrokes;
+    saveField('minigolf', best);
+    markDirty();
+  }
+  hudBest.textContent = best;
+  finalScoreEl.textContent = totalStrokes;
+  overTitle.textContent = 'Round Complete';
+  bestTextEl.textContent = 'Best: ' + best;
+  overOverlay.classList.remove('hidden');
+  if(sfxOn) Audio1.sfx.win();
+}
+
+function getPointerPos(e){
+  const rect = canvas.getBoundingClientRect();
+  return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+}
+
+canvas.addEventListener('pointerdown', (e)=>{
+  if(!gameActive || ball.moving || sinking) return;
+  const p = getPointerPos(e);
+  const dist = Math.hypot(p.x-ball.x, p.y-ball.y);
+  if(dist > 100) return;
+  aiming = true;
+  dragStart = p; dragCur = p;
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', (e)=>{
+  if(!aiming) return;
+  e.preventDefault();
+  dragCur = getPointerPos(e);
+});
+canvas.addEventListener('pointerup', (e)=>{
+  if(!aiming) return;
+  aiming = false;
+  const p = getPointerPos(e);
+  let dx = p.x - ball.x, dy = p.y - ball.y;
+  const mag = Math.hypot(dx,dy);
+  if(mag < 8){ dragStart=null; dragCur=null; return; }
+  const maxDrag = dragMaxPx;
+  if(mag > maxDrag){ dx = dx/mag*maxDrag; dy = dy/mag*maxDrag; }
+  doPutt(dx, dy);
+  dragStart=null; dragCur=null;
+});
+canvas.addEventListener('pointercancel', ()=>{ aiming=false; dragStart=null; dragCur=null; });
+
+const FRICTION_DECAY = 0.25; // speed multiplier per second
+const MAX_SPEED = 2.0; // * minDim per second
+
+function computePutt(dx,dy){
+  const mag = Math.hypot(dx,dy);
+  const powerFrac = Math.min(1, mag/dragMaxPx);
+  const speed = powerFrac*MAX_SPEED*minDim;
+  const nx = -dx/Math.max(1e-6,mag), ny = -dy/Math.max(1e-6,mag);
+  return { vx: nx*speed, vy: ny*speed };
+}
+
+function doPutt(dx,dy){
+  const { vx, vy } = computePutt(dx,dy);
+  ball.vx = vx; ball.vy = vy; ball.moving = true;
+  strokesThisHole++; totalStrokes++;
+  updateHud();
+  if(sfxOn) Audio1.sfx.putt();
+}
+
+function stepBall(dt){
+  if(!ball.moving) return;
+  const sub = 4;
+  const sdt = dt/sub;
+  for(let s=0;s<sub;s++){
+    if(!ball.moving) break;
+    stepSub(sdt);
+  }
+}
+
+function stepSub(dt){
+  const decay = Math.pow(FRICTION_DECAY, dt);
+  ball.vx *= decay; ball.vy *= decay;
+  ball.x += ball.vx*dt;
+  ball.y += ball.vy*dt;
+
+  // boundary
+  if(ball.x - ballR < marginX){ ball.x = marginX+ballR; ball.vx = Math.abs(ball.vx)*0.82; if(sfxOn && Math.abs(ball.vx)>20) Audio1.sfx.wallBounce(); }
+  if(ball.x + ballR > W-marginX){ ball.x = W-marginX-ballR; ball.vx = -Math.abs(ball.vx)*0.82; }
+  if(ball.y - ballR < marginY){ ball.y = marginY+ballR; ball.vy = Math.abs(ball.vy)*0.82; }
+  if(ball.y + ballR > H-marginY){ ball.y = H-marginY-ballR; ball.vy = -Math.abs(ball.vy)*0.82; }
+
+  // walls
+  for(const w of walls){
+    const dxw = w.x2-w.x1, dyw = w.y2-w.y1;
+    const len2 = dxw*dxw+dyw*dyw;
+    let t = len2>0 ? ((ball.x-w.x1)*dxw+(ball.y-w.y1)*dyw)/len2 : 0;
+    t = Math.max(0, Math.min(1, t));
+    const cx = w.x1+dxw*t, cy = w.y1+dyw*t;
+    const ddx = ball.x-cx, ddy = ball.y-cy;
+    const dist = Math.hypot(ddx,ddy);
+    const minDist = ballR + wallThick/2;
+    if(dist < minDist && dist > 0.0001){
+      const nx = ddx/dist, ny = ddy/dist;
+      const overlap = minDist-dist;
+      ball.x += nx*overlap; ball.y += ny*overlap;
+      const vDotN = ball.vx*nx+ball.vy*ny;
+      ball.vx -= 1.85*vDotN*nx; ball.vy -= 1.85*vDotN*ny;
+      ball.vx *= 0.88; ball.vy *= 0.88;
+      if(sfxOn) Audio1.sfx.wallBounce();
+    }
+  }
+
+  // bumpers
+  for(const b of bumpers){
+    const ddx = ball.x-b.x, ddy = ball.y-b.y;
+    const dist = Math.hypot(ddx,ddy);
+    const minDist = ballR+bumperR;
+    if(dist < minDist && dist>0.0001){
+      const nx=ddx/dist, ny=ddy/dist;
+      const overlap = minDist-dist;
+      ball.x += nx*overlap; ball.y += ny*overlap;
+      const vDotN = ball.vx*nx+ball.vy*ny;
+      ball.vx -= 1.9*vDotN*nx; ball.vy -= 1.9*vDotN*ny;
+      ball.vx *= 0.95; ball.vy *= 0.95;
+      if(sfxOn) Audio1.sfx.wallBounce();
+    }
+  }
+
+  const speed = Math.hypot(ball.vx, ball.vy);
+  const distToHole = Math.hypot(ball.x-holePos.x, ball.y-holePos.y);
+  const captureSpeedMax = 0.42*minDim;
+  if(!sinking && distToHole < holeR*0.85 && speed < captureSpeedMax){
+    sinking = true;
+    ball.moving = false;
+    ball.vx = 0; ball.vy = 0;
+    onSink();
+    return;
+  }
+
+  if(speed < 6){
+    ball.vx = 0; ball.vy = 0;
+    ball.moving = false;
+  }
+}
+
+function onSink(){
+  if(sfxOn) Audio1.sfx.sink();
+  burstParticles(stage, holePos.x, holePos.y, 'rgba(74,222,128,0.9)', 16);
+  burstParticles(stage, holePos.x, holePos.y, 'rgba(94,231,255,0.8)', 10);
+  const par = HOLES[holeIdx].par;
+  let label = strokesThisHole + (strokesThisHole===1?' stroke':' strokes');
+  if(strokesThisHole < par) label += ' — under par!';
+  else if(strokesThisHole === par) label += ' — par!';
+  showFeed('IN! ' + label, strokesThisHole<=par ? 'big':'ok');
+  updateHud();
+  setTimeout(nextHole, 1100);
+}
+
+let rafId=null, lastT=0;
+function loop(t){
+  rafId = requestAnimationFrame(loop);
+  if(!lastT) lastT = t;
+  const dt = Math.min(0.033, (t-lastT)/1000);
+  lastT = t;
+  if(gameActive) stepBall(dt);
+  draw();
+}
+
+function drawGreen(){
+  const g = ctx2d.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#1f7a3d'); g.addColorStop(1,'#12522a');
+  ctx2d.fillStyle = g;
+  ctx2d.fillRect(0,0,W,H);
+  // mow stripes
+  ctx2d.save();
+  ctx2d.globalAlpha = 0.05;
+  for(let i=0;i<10;i++){
+    if(i%2===0){
+      ctx2d.fillStyle = '#ffffff';
+      ctx2d.fillRect(0, H*(i/10), W, H/10);
+    }
+  }
+  ctx2d.restore();
+  // border frame
+  ctx2d.save();
+  ctx2d.strokeStyle = 'rgba(255,255,255,0.4)';
+  ctx2d.lineWidth = 4;
+  ctx2d.strokeRect(marginX, marginY, W-marginX*2, H-marginY*2);
+  ctx2d.restore();
+}
+
+function drawHole(){
+  ctx2d.save();
+  ctx2d.beginPath();
+  ctx2d.arc(holePos.x, holePos.y, holeR, 0, Math.PI*2);
+  ctx2d.fillStyle = '#04140a';
+  ctx2d.fill();
+  ctx2d.strokeStyle = 'rgba(255,255,255,0.5)';
+  ctx2d.lineWidth = 1.5;
+  ctx2d.stroke();
+  // flag
+  ctx2d.strokeStyle = '#dfe3ec';
+  ctx2d.lineWidth = 2;
+  ctx2d.beginPath();
+  ctx2d.moveTo(holePos.x, holePos.y);
+  ctx2d.lineTo(holePos.x, holePos.y-holeR*3.2);
+  ctx2d.stroke();
+  ctx2d.fillStyle = '#f87171';
+  ctx2d.beginPath();
+  ctx2d.moveTo(holePos.x, holePos.y-holeR*3.2);
+  ctx2d.lineTo(holePos.x+holeR*1.6, holePos.y-holeR*2.7);
+  ctx2d.lineTo(holePos.x, holePos.y-holeR*2.2);
+  ctx2d.closePath();
+  ctx2d.fill();
+  ctx2d.restore();
+}
+
+function drawWalls(){
+  ctx2d.save();
+  ctx2d.strokeStyle = '#7c5a3a';
+  ctx2d.lineCap = 'round';
+  ctx2d.lineWidth = wallThick;
+  for(const w of walls){
+    ctx2d.beginPath();
+    ctx2d.moveTo(w.x1,w.y1); ctx2d.lineTo(w.x2,w.y2);
+    ctx2d.stroke();
+  }
+  ctx2d.strokeStyle = 'rgba(255,255,255,0.25)';
+  ctx2d.lineWidth = Math.max(1,wallThick*0.25);
+  for(const w of walls){
+    ctx2d.beginPath();
+    ctx2d.moveTo(w.x1,w.y1); ctx2d.lineTo(w.x2,w.y2);
+    ctx2d.stroke();
+  }
+  ctx2d.restore();
+}
+
+function drawBumpers(){
+  for(const b of bumpers){
+    const grad = ctx2d.createRadialGradient(b.x-bumperR*0.3,b.y-bumperR*0.3,bumperR*0.2, b.x,b.y,bumperR);
+    grad.addColorStop(0,'#ffb3d9'); grad.addColorStop(1,'#c0247a');
+    ctx2d.beginPath();
+    ctx2d.arc(b.x,b.y,bumperR,0,Math.PI*2);
+    ctx2d.fillStyle = grad;
+    ctx2d.fill();
+    ctx2d.strokeStyle='rgba(255,255,255,0.4)'; ctx2d.lineWidth=1.5; ctx2d.stroke();
+  }
+}
+
+function drawBall(){
+  const g = ctx2d.createRadialGradient(ball.x-ballR*0.35,ball.y-ballR*0.35,ballR*0.15, ball.x,ball.y,ballR);
+  g.addColorStop(0,'#ffffff'); g.addColorStop(1,'#c7cdd8');
+  ctx2d.save();
+  ctx2d.beginPath();
+  ctx2d.arc(ball.x, ball.y, ballR, 0, Math.PI*2);
+  ctx2d.fillStyle = g; ctx2d.fill();
+  ctx2d.strokeStyle='rgba(20,20,30,0.4)'; ctx2d.lineWidth=1; ctx2d.stroke();
+  ctx2d.restore();
+}
+
+function draw(){
+  ctx2d.clearRect(0,0,W,H);
+  drawGreen();
+  drawHole();
+  drawWalls();
+  drawBumpers();
+  drawBall();
+
+  if(aiming && dragStart && dragCur){
+    let dx = dragCur.x-ball.x, dy = dragCur.y-ball.y;
+    const maxDrag = dragMaxPx;
+    const mag = Math.hypot(dx,dy);
+    if(mag > maxDrag){ dx = dx/mag*maxDrag; dy = dy/mag*maxDrag; }
+    ctx2d.save();
+    ctx2d.strokeStyle = 'rgba(94,231,255,0.6)';
+    ctx2d.lineWidth = 3;
+    ctx2d.setLineDash([6,6]);
+    ctx2d.beginPath();
+    ctx2d.moveTo(ball.x,ball.y);
+    ctx2d.lineTo(ball.x+dx, ball.y+dy);
+    ctx2d.stroke();
+    ctx2d.setLineDash([]);
+    const power = Math.min(1, mag/maxDrag);
+    ctx2d.beginPath();
+    ctx2d.arc(ball.x, ball.y, ballR*2.2, -Math.PI/2, -Math.PI/2+power*Math.PI*2);
+    ctx2d.strokeStyle = power>0.8 ? 'rgba(248,113,113,0.85)' : 'rgba(74,222,128,0.85)';
+    ctx2d.lineWidth = 3;
+    ctx2d.stroke();
+
+    // predicted straight-line preview (ignores bounces, indicative only)
+    const { vx, vy } = computePutt(dx,dy);
+    ctx2d.strokeStyle = 'rgba(255,255,255,0.3)';
+    ctx2d.setLineDash([2,5]);
+    ctx2d.beginPath();
+    let px_=ball.x, py_=ball.y, pvx=vx, pvy=vy;
+    ctx2d.moveTo(px_,py_);
+    for(let i=0;i<50;i++){
+      const decay = Math.pow(FRICTION_DECAY, 0.03);
+      pvx*=decay; pvy*=decay;
+      px_+=pvx*0.03; py_+=pvy*0.03;
+      if(px_<marginX||px_>W-marginX||py_<marginY||py_>H-marginY) break;
+      ctx2d.lineTo(px_,py_);
+      if(Math.hypot(pvx,pvy)<6) break;
+    }
+    ctx2d.stroke();
+    ctx2d.setLineDash([]);
+    ctx2d.restore();
+  }
+}
+
+document.getElementById('startBtn').addEventListener('click', ()=>{
+  Audio1.resume();
+  startGame();
+});
+document.getElementById('retryBtn').addEventListener('click', ()=>{
+  Audio1.resume();
+  startGame();
+});
+
+resize();
+loadHole(0);
+draw();
+</script>
+</body>
+</html>

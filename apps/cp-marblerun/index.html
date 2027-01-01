@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-marblerun", "home": "/coded-hub/", "apps": [{"id": "cp-marblerun", "pad": {"buttons": [["Space", "SPACE", "big"], ["Escape", "ESC"]]}}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marble Run Simulator</title>
+<link rel="icon" href="icon.png">
+<style>
+  :root {
+    --panel: rgba(28, 22, 18, .82); --panel2: rgba(46, 37, 30, .9); --line: rgba(255, 230, 190, .14);
+    --text: #f6ecdf; --muted: #c9b8a2; --wood: #e9c38c; --accent: #ffcf6b; --good: #8df0a4; --bad: #ff8a7a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1c1612; color: var(--text); font: 14px/1.35 "Avenir Next", "Segoe UI", system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+  button { font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 7px 12px; cursor: pointer; transition: background .12s, transform .08s, border-color .12s; }
+  button:hover { background: #4b3b2e; border-color: rgba(255, 220, 160, .35); }
+  button:active { transform: translateY(1px); }
+  button.on { background: #7a5a2c; border-color: var(--accent); }
+  button.ghost { background: transparent; }
+  kbd { display: inline-block; min-width: 18px; padding: 0 4px; border-radius: 4px; background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .18); font: 11px/16px ui-monospace, Menlo, monospace; text-align: center; color: #fff; }
+  .muted { color: var(--muted); }
+  #ui { position: fixed; inset: 0; pointer-events: none; }
+  #ui > * { pointer-events: auto; }
+  body.intitle #ui > :not(#title) { display: none; }
+
+  /* top bar */
+  #top { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 6px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  #top .logo { font-weight: 800; letter-spacing: .08em; font-size: 12px; color: var(--wood); padding: 0 10px 0 8px; white-space: nowrap; }
+  #bTest { background: linear-gradient(#3fa65a, #2b8044); border-color: #6fe08a; font-weight: 800; letter-spacing: .06em; padding: 8px 18px; white-space: nowrap; }
+  #bTest:hover { background: linear-gradient(#49b866, #2f8c4b); }
+  body.testing #bTest { background: linear-gradient(#c8473c, #9c3128); border-color: #ff8a7a; }
+  #count { color: var(--muted); font-size: 12px; padding: 0 8px; white-space: nowrap; }
+  body.testing .buildonly { display: none !important; }
+  body:not(.testing) .testonly { display: none !important; }
+
+  /* palette */
+  #palette { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; gap: 5px; padding: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; max-width: calc(100vw - 20px); overflow-x: auto; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .card { position: relative; width: 82px; flex: none; padding: 3px 3px 5px; border-radius: 11px; display: flex; flex-direction: column; align-items: center; gap: 1px; }
+  .card img { width: 76px; height: 56px; object-fit: contain; pointer-events: none; }
+  .card span { font-size: 11px; line-height: 1.1; text-align: center; white-space: nowrap; }
+  .card i { position: absolute; top: 3px; left: 6px; font: 10px ui-monospace, Menlo, monospace; color: var(--muted); font-style: normal; }
+  #hand { width: 56px; font-size: 22px; }
+
+  /* info */
+  #info { position: absolute; left: 12px; bottom: 112px; width: 330px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  #info b { font-size: 15px; color: var(--wood); }
+  #info > span { color: var(--muted); font-size: 12.5px; }
+  #info .row { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 2px; font-size: 12.5px; }
+  #info .kv b { font-size: 12.5px; color: var(--text); }
+  #info .good { color: var(--good); font-size: 12.5px; }
+  #info .bad { color: var(--bad); font-size: 12.5px; }
+  #hint { position: absolute; right: 12px; bottom: 112px; color: rgba(255, 240, 220, .55); font-size: 12px; text-align: right; line-height: 1.6; text-shadow: 0 1px 2px #000; pointer-events: none; }
+
+  /* test HUD */
+  #thud { position: absolute; top: 64px; left: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; min-width: 210px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  #thud .big { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  #thud table { border-collapse: collapse; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  #thud td { padding: 1px 10px 1px 0; }
+  #thud td:last-child { text-align: right; font-weight: 700; }
+  #thud .btns { display: flex; gap: 6px; margin-top: 8px; }
+  #marbles { position: absolute; top: 64px; right: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px; display: flex; gap: 6px; align-items: center; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  #marbles b { min-width: 22px; text-align: center; display: inline-block; }
+  #result { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(.96); opacity: 0; pointer-events: none; transition: .25s; background: var(--panel); border: 1px solid rgba(255, 220, 160, .3); border-radius: 18px; padding: 20px 26px; text-align: center; min-width: 320px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  #result.on { opacity: 1; transform: translate(-50%, -50%) scale(1); pointer-events: auto; }
+  #result h2 { margin: 0 0 6px; color: var(--accent); font-size: 26px; }
+  #result p { margin: 0 0 14px; color: var(--muted); }
+  #result .btns { display: flex; gap: 8px; justify-content: center; }
+
+  /* toast + saved */
+  #toast { position: absolute; top: 70px; left: 50%; transform: translateX(-50%) translateY(-8px); opacity: 0; transition: .2s; background: rgba(20, 16, 12, .9); border: 1px solid var(--line); padding: 8px 16px; border-radius: 12px; pointer-events: none; white-space: nowrap; }
+  #toast.on { opacity: 1; transform: translateX(-50%); }
+  #saved { position: absolute; right: 16px; top: 16px; font-weight: 800; letter-spacing: .14em; font-size: 11px; color: var(--good); opacity: 0; pointer-events: none; }
+  #saved.on { animation: saved 1.6s ease-out; }
+  @keyframes saved { 0% { opacity: 0; } 15% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
+
+  /* modals */
+  .modal { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100vw - 30px)); max-height: calc(100vh - 160px); overflow: auto; background: rgba(30, 24, 19, .96); border: 1px solid rgba(255, 220, 160, .25); border-radius: 18px; padding: 18px 20px; display: none; box-shadow: 0 30px 80px rgba(0, 0, 0, .5); }
+  .modal.on { display: block; }
+  .modal h3 { margin: 0 0 12px; color: var(--wood); font-size: 20px; }
+  .modal h4 { margin: 14px 0 6px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .1em; font-size: 11px; }
+  .modal .close { position: absolute; top: 12px; right: 12px; padding: 4px 10px; }
+  .brow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, .04); margin-bottom: 5px; }
+  .brow small { display: block; color: var(--muted); font-size: 12px; }
+  .brow span { display: flex; gap: 6px; }
+  .saverow { display: flex; gap: 8px; }
+  .saverow input { flex: 1; font: inherit; color: var(--text); background: rgba(0, 0, 0, .35); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; outline: none; user-select: text; -webkit-user-select: text; }
+  .keys { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-items: center; }
+  .keys div:nth-child(odd) { text-align: right; white-space: nowrap; }
+  .slider { display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 10px; margin: 10px 0; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+
+  /* title */
+  #title { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, rgba(20, 14, 10, .15) 0%, rgba(20, 14, 10, .7) 75%); }
+  #title.on { display: flex; }
+  #title h1 { margin: 0; font-size: clamp(42px, 7vw, 92px); line-height: .95; letter-spacing: .02em; font-weight: 900; text-align: center; color: #fff4e0; text-shadow: 0 4px 0 #8c5a2b, 0 8px 30px rgba(0, 0, 0, .6); }
+  #title h1 small { display: block; font-size: .42em; letter-spacing: .32em; color: var(--accent); text-shadow: 0 2px 0 #6b4220, 0 6px 20px rgba(0, 0, 0, .6); margin-top: 8px; }
+  #title p { color: #f0e2cf; text-shadow: 0 1px 3px #000; margin: 18px 0 26px; font-size: 16px; text-align: center; }
+  #title .tb { display: flex; flex-direction: column; gap: 10px; width: 300px; }
+  #title .tb button { padding: 13px 18px; font-size: 17px; font-weight: 700; border-radius: 14px; background: rgba(40, 30, 22, .88); }
+  #title #tPlay { background: linear-gradient(#3fa65a, #2b8044); border-color: #6fe08a; font-size: 20px; padding: 16px; }
+  #title .row2 { display: flex; gap: 10px; }
+  #title .row2 button { flex: 1; font-size: 15px; white-space: nowrap; padding: 13px 8px; }
+  body:not(.ready) #title { display: none; }
+  body.icon { background: transparent; }
+  body.icon #ui { display: none; }
+  body.icon canvas { left: 100px; top: 100px; width: 824px; height: 824px; border-radius: 185px; }
+</style>
+</head>
+<body class="intitle">
+<canvas id="c" tabindex="0"></canvas>
+<div id="ui">
+  <div id="top">
+    <span class="logo">MARBLE RUN SIMULATOR</span>
+    <button id="bTest" title="Space">▶ TEST <kbd>Space</kbd></button>
+    <span class="buildonly" style="display:flex;gap:6px;align-items:center">
+      <button id="bUndo" title="Undo (⌘Z)">↶</button><button id="bRedo" title="Redo (⇧⌘Z)">↷</button>
+      <button id="bBuilds">📁 Builds</button>
+      <button id="bClear" title="Clear the table">🗑</button>
+    </span>
+    <button id="bView" title="Frame the whole run">⌖</button>
+    <button id="bSound" title="Sound">🔊</button>
+    <button id="bHelp" title="Help (H)">?</button>
+    <span id="count">0 pieces</span>
+  </div>
+  <div id="palette" class="buildonly"><button class="card" id="hand" title="Hand: pick up / move pieces (Esc)">✋</button></div>
+  <div id="info" class="buildonly"></div>
+  <div id="hint" class="buildonly">drag to look around · right-drag to slide · scroll to zoom<br>W A S D to move · right-click a piece to remove it</div>
+  <div id="marbles" class="buildonly" title="Marbles in each Start Gate">
+    <span class="muted">Marbles</span><button id="mMinus">−</button><b id="mcount">5</b><button id="mPlus">+</button>
+    <button id="mStyle" title="Change marbles"><span id="mstyle"></span></button>
+  </div>
+  <div id="thud" class="testonly">
+    <div class="muted">Run time</div>
+    <div class="big" id="tTime">0.0 s</div>
+    <table>
+      <tr><td>🏁 Finished</td><td id="tFin">0</td></tr>
+      <tr><td>🔵 Rolling</td><td id="tRoll">0</td></tr>
+      <tr><td>💨 Fell off</td><td id="tLost">0</td></tr>
+      <tr><td>✋ Stuck</td><td id="tStuck">0</td></tr>
+    </table>
+    <div class="btns"><button id="bFollow" title="C — or click a marble">🎥 Follow <kbd>C</kbd></button><button id="bSlow" title="T">🐢 Slow <kbd>T</kbd></button></div>
+  </div>
+  <div id="result">
+    <h2 id="rTitle">Run complete</h2>
+    <p id="rText"></p>
+    <div class="btns"><button id="bAgain">↻ Run again</button><button id="bBack">🔨 Back to building</button></div>
+  </div>
+  <div id="toast"></div>
+  <div id="saved">SAVED</div>
+
+  <div class="modal" id="builds">
+    <button class="close">✕</button>
+    <h3>Your builds</h3>
+    <div class="saverow"><input id="bname" placeholder="Name this build…" maxlength="40"><button id="bSave">💾 Save</button></div>
+    <h4>Saved</h4>
+    <div id="buildList"></div>
+  </div>
+  <div class="modal" id="help">
+    <button class="close">✕</button>
+    <h3>How to play</h3>
+    <p class="muted" style="margin-top:0">Pick a piece at the bottom, click on the table to put it down, and keep adding pieces — each new one lines up with the end of your track by itself. Put a <b>Start Gate</b> at the top and a <b>Finish Cup</b> at the bottom, then press <b>TEST</b> to let the marbles go. Everything is real physics: too fast and they fly off, too slow and they stall.</p>
+    <div class="keys">
+      <div><kbd>click</kbd></div><div>put the piece down</div>
+      <div><kbd>R</kbd></div><div>turn the piece (<kbd>⇧R</kbd> the other way)</div>
+      <div><kbd>M</kbd></div><div>mirror curves, spirals and funnels left/right</div>
+      <div><kbd>Q</kbd> <kbd>E</kbd></div><div>lower / raise (hold <kbd>⇧</kbd> for big steps)</div>
+      <div><kbd>[</kbd> <kbd>]</kbd></div><div>slope, height or turns of the piece</div>
+      <div><kbd>right-click</kbd> <kbd>X</kbd></div><div>remove a piece</div>
+      <div><kbd>✋</kbd> <kbd>Esc</kbd></div><div>hand: click a piece to pick it up and move it</div>
+      <div><kbd>1</kbd>…<kbd>0</kbd> <kbd>-</kbd> <kbd>=</kbd></div><div>choose a piece</div>
+      <div><kbd>drag</kbd></div><div>look around · <kbd>right-drag</kbd> slide · <kbd>scroll</kbd> zoom</div>
+      <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div><div>move the camera</div>
+      <div><kbd>Space</kbd></div><div>test the run / stop</div>
+      <div><kbd>C</kbd> <kbd>T</kbd></div><div>while testing: follow a marble · slow motion</div>
+      <div><kbd>⌘Z</kbd> <kbd>⇧⌘Z</kbd></div><div>undo / redo</div>
+    </div>
+    <p class="muted">Your table saves itself every 30 seconds. Use 📁 Builds to keep named copies and to load the example runs.</p>
+  </div>
+  <div class="modal" id="sound">
+    <button class="close">✕</button>
+    <h3>Sound</h3>
+    <div class="slider"><span>Music</span><input type="range" id="vMusic" min="0" max="1" step="0.01"></div>
+    <div class="slider"><span>Effects</span><input type="range" id="vSfx" min="0" max="1" step="0.01"></div>
+    <label><input type="checkbox" id="vMute"> Mute everything</label>
+  </div>
+
+  <div id="title">
+    <h1>MARBLE RUN<small>SIMULATOR</small></h1>
+    <p>Build it piece by piece. Let the marbles go. Watch what really happens.</p>
+    <div class="tb">
+      <button id="tPlay">Start building</button>
+      <button id="tNew">New empty table</button>
+      <div class="row2"><button id="tDemo">Example runs</button><button id="tHelp">How to play</button></div>
+    </div>
+  </div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

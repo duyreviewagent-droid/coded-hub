@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-timecontrolsim", "home": "/coded-hub/", "apps": [{"id": "cp-timecontrolsim", "pad": {"left": "wasd", "buttons": [["Space", "SPACE"], ["ShiftLeft", "SHIFT", "hold"], ["KeyE", "E"], ["Enter", "OK"], ["Escape", "ESC"]], "right": "arrows"}}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time-controlSim</title>
+<style>
+  :root { --cy: #4fd2ff; --am: #ffb340; --vi: #b58cff; --gr: #6dffb2; --red: #ff4a3a; --text: #eef2f4; --muted: #93a0a8; --panel: rgba(8, 12, 16, .62); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: var(--text); font: 14px/1.4 "Avenir Next", "Helvetica Neue", system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
+  canvas { display: block; position: fixed; inset: 0; width: 100%; height: 100%; cursor: crosshair; }
+  .hide { display: none !important; }
+  kbd { display: inline-block; min-width: 20px; padding: 1px 5px; border-radius: 5px; background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .25); border-bottom-width: 2px; font: 600 11px/16px Menlo, monospace; text-align: center; color: #fff; }
+  button { font: inherit; color: var(--text); background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .18); border-radius: 10px; padding: 10px 16px; cursor: pointer; transition: background .15s, border-color .15s, transform .08s; }
+  button:hover { background: rgba(79, 210, 255, .16); border-color: var(--cy); }
+  button:active { transform: translateY(1px); }
+  #hud { position: fixed; inset: 0; pointer-events: none; }
+  body.intitle #hud { display: none; }
+  /* objectives */
+  #objs { position: absolute; left: 22px; top: 20px; max-width: 360px; text-shadow: 0 1px 3px rgba(0, 0, 0, .8); }
+  #lvlName { font-size: 13px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--cy); }
+  #lvlClock { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  #objList { list-style: none; margin: 0; padding: 0; }
+  #objList li { display: flex; gap: 9px; align-items: flex-start; margin: 5px 0; font-size: 15px; transition: opacity .4s; }
+  #objList li i { flex: none; width: 14px; height: 14px; margin-top: 3px; border: 2px solid rgba(255, 255, 255, .7); border-radius: 3px; }
+  #objList li em { display: block; font-style: normal; font-size: 12px; color: var(--muted); }
+  #objList li.done { opacity: .45; } #objList li.done span { text-decoration: line-through; }
+  #objList li.done i { background: var(--gr); border-color: var(--gr); }
+  #objList li.gone { display: none; } #objList li.next span { color: #fff; font-weight: 600; } #objList li.next i { border-color: var(--cy); box-shadow: 0 0 8px var(--cy); }
+  #compass { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); width: 520px; height: 34px; overflow: hidden; border-radius: 8px; background: linear-gradient(90deg, transparent, rgba(0,0,0,.45) 15%, rgba(0,0,0,.45) 85%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+  #cStrip { position: absolute; left: 0; top: 0; height: 100%; }
+  #cStrip i { position: absolute; top: 4px; width: 0; border-left: 1px solid rgba(255,255,255,.35); height: 7px; font: 600 10px Menlo; font-style: normal; color: rgba(255,255,255,.6); text-indent: -4px; line-height: 30px; }
+  #cStrip i.mid { height: 9px; color: rgba(255,255,255,.75); text-indent: -7px; } #cStrip i.big { height: 11px; border-color: #fff; color: #fff; font-size: 13px; text-indent: -5px; }
+  #cMark { position: absolute; top: 0; transform: translateX(-50%); text-align: center; color: #ffd84a; text-shadow: 0 0 6px #000; }
+  #cMark b { display: block; font-size: 14px; line-height: 14px; } #cMark span { font: 600 10px Menlo; } #cMark em { font-style: normal; font-size: 9px; margin-left: 2px; }
+  #cMark.edge b { opacity: .55; }
+  #cHead { position: absolute; top: 50px; left: 50%; transform: translateX(-50%); font: 600 10px Menlo; color: rgba(255,255,255,.5); }
+  #cpFlash { position: absolute; left: 50%; top: 30%; transform: translateX(-50%); text-align: center; opacity: 0; pointer-events: none; text-shadow: 0 2px 10px #000; }
+  #cpFlash small { display: block; font-size: 12px; letter-spacing: .4em; color: var(--gr); } #cpFlash b { font-size: 26px; font-weight: 300; }
+  #cpFlash.show { animation: sv 3.2s ease-out; }
+  /* time readout */
+  #time { position: absolute; top: 66px; left: 50%; transform: translateX(-50%); text-align: center; text-shadow: 0 1px 4px rgba(0, 0, 0, .9); }
+  #tClock { font: 600 15px Menlo, monospace; color: rgba(255, 255, 255, .7); letter-spacing: .05em; }
+  #tMode { font-size: 22px; font-weight: 800; letter-spacing: .22em; min-height: 30px; }
+  #tMode.m-rewind { color: var(--cy); } #tMode.m-fast { color: var(--am); } #tMode.m-slow { color: var(--vi); } #tMode.m-glimpse { color: var(--gr); }
+  #glimpseT { font: 600 13px Menlo, monospace; color: var(--gr); }
+  /* charge */
+  .charge { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); width: 280px; height: 6px; border-radius: 4px; background: rgba(255, 255, 255, .12); overflow: hidden; box-shadow: 0 0 0 1px rgba(0, 0, 0, .3); }
+  #chargeFill { height: 100%; background: linear-gradient(90deg, #2ba7d8, var(--cy)); transition: background .2s; box-shadow: 0 0 12px var(--cy); }
+  .charge.m-fast #chargeFill { background: var(--am); box-shadow: 0 0 12px var(--am); } .charge.m-slow #chargeFill { background: var(--vi); box-shadow: 0 0 12px var(--vi); } .charge.m-glimpse #chargeFill { background: var(--gr); box-shadow: 0 0 12px var(--gr); }
+  .charge.low #chargeFill { background: var(--red); box-shadow: 0 0 12px var(--red); }
+  #chargeLbl { position: absolute; left: 50%; bottom: 36px; transform: translateX(-50%); font-size: 10px; letter-spacing: .25em; color: rgba(255, 255, 255, .5); }
+  #keysBar { position: absolute; right: 20px; bottom: 18px; display: flex; gap: 12px; font-size: 11px; color: rgba(255, 255, 255, .62); text-shadow: 0 1px 2px #000; }
+  #keysBar span { display: flex; gap: 5px; align-items: center; }
+  #cross { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: rgba(255, 255, 255, .75); box-shadow: 0 0 2px #000; }
+  #prompt { position: absolute; left: 50%; top: 58%; transform: translateX(-50%); padding: 8px 14px; border-radius: 10px; background: var(--panel); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-size: 15px; display: flex; gap: 10px; align-items: center; border: 1px solid rgba(255, 255, 255, .12); }
+  #toasts { position: absolute; left: 50%; top: 128px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .toast { padding: 8px 16px; border-radius: 10px; background: var(--panel); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-size: 15px; animation: tin .25s ease-out; transition: opacity .5s, transform .5s; border: 1px solid rgba(255, 255, 255, .1); }
+  .toast.out { opacity: 0; transform: translateY(-8px); }
+  @keyframes tin { from { opacity: 0; transform: translateY(8px); } }
+  #fps { position: absolute; right: 10px; top: 8px; font: 11px Menlo; color: #8f8; }
+  #saved { position: absolute; right: 22px; top: 18px; font-size: 11px; letter-spacing: .3em; color: var(--gr); opacity: 0; }
+  #saved.show { animation: sv 1.8s ease-out; }
+  @keyframes sv { 0% { opacity: 0 } 15% { opacity: 1 } 70% { opacity: 1 } 100% { opacity: 0 } }
+  /* scan labels */
+  #scanLayer { position: absolute; inset: 0; }
+  .scan { position: absolute; transform: translate(-50%, -100%); width: 230px; padding: 8px 10px; border-radius: 10px; background: rgba(40, 6, 4, .72); border: 1px solid rgba(255, 90, 70, .7); box-shadow: 0 0 18px rgba(255, 60, 40, .35); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); animation: tin .3s; }
+  .scan::after { content: ''; position: absolute; left: 50%; bottom: -9px; width: 2px; height: 9px; background: rgba(255, 90, 70, .8); }
+  .scan b { display: block; color: #ffb0a4; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+  .scan span { font-size: 12px; color: #f2e4e0; }
+  /* intro card */
+  #introCard { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, rgba(0, 0, 0, .55), rgba(0, 0, 0, .9)); opacity: 0; transition: opacity 1s; pointer-events: none; text-align: center; }
+  #introCard.show { opacity: 1; }
+  #icClock { font: 300 64px "Helvetica Neue", sans-serif; letter-spacing: .08em; }
+  #icName { font-size: 15px; font-weight: 700; letter-spacing: .4em; text-transform: uppercase; color: var(--cy); margin-top: 6px; }
+  #icPlace { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  #icText { margin-top: 26px; font-size: 18px; color: #dde; max-width: 560px; }
+  /* death */
+  #death { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none; text-shadow: 0 2px 10px #000; }
+  #death h2 { margin: 0; font: 800 54px "Helvetica Neue", sans-serif; letter-spacing: .14em; color: #ff5a4a; }
+  #deathCause { font-size: 20px; margin-top: 6px; }
+  #deathHint { margin-top: 26px; font-size: 18px; display: flex; gap: 10px; align-items: center; }
+  #deathHint.pulse { animation: pl 1.2s infinite; }
+  @keyframes pl { 50% { opacity: .55 } }
+  #deathAlt { margin-top: 10px; font-size: 13px; color: var(--muted); pointer-events: auto; }
+  #deathAlt button { padding: 4px 10px; font-size: 12px; }
+  #deathCount { margin-top: 18px; font-size: 12px; color: var(--muted); letter-spacing: .1em; }
+  #freeRew { margin-top: 6px; font-size: 12px; color: var(--cy); }
+  /* overlays */
+  .screen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .card { width: min(560px, 92vw); max-height: 90vh; overflow: auto; padding: 26px 28px; border-radius: 18px; background: rgba(14, 18, 24, .92); border: 1px solid rgba(255, 255, 255, .12); box-shadow: 0 30px 80px rgba(0, 0, 0, .6); }
+  .card h2 { margin: 0 0 6px; font-size: 26px; }
+  .card p { color: var(--muted); margin: 0 0 16px; }
+  .col { display: flex; flex-direction: column; gap: 8px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0 20px; }
+  .stats div { padding: 10px; border-radius: 10px; background: rgba(255, 255, 255, .05); text-align: center; }
+  .stats small { display: block; color: var(--muted); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
+  .stats b { font: 600 22px Menlo, monospace; }
+  .primary { background: var(--cy); color: #031018; font-weight: 800; border-color: #8fe6ff; }
+  .primary:hover { background: #8fe6ff; }
+  .lvls { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .lvl { text-align: left; display: flex; flex-direction: column; gap: 1px; padding: 10px 12px; }
+  .lvl small { color: var(--cy); font: 600 11px Menlo; } .lvl em { font-style: normal; font-size: 11px; color: var(--muted); }
+  .lvl.lockedL { opacity: .35; cursor: default; }
+  .set { display: grid; grid-template-columns: 120px 1fr; gap: 10px 14px; align-items: center; margin-top: 14px; font-size: 13px; color: var(--muted); }
+  .set select, .set input[type=range] { width: 100%; }
+  select { font: inherit; background: #1a2028; color: #fff; border: 1px solid rgba(255, 255, 255, .2); border-radius: 8px; padding: 4px 8px; }
+  /* title */
+  #title { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: center; padding-left: 8vw; background: linear-gradient(90deg, rgba(0, 0, 0, .82) 0%, rgba(0, 0, 0, .45) 45%, rgba(0, 0, 0, 0) 75%); }
+  #title h1 { margin: 0; font: 200 76px/1 "Helvetica Neue", sans-serif; letter-spacing: .02em; }
+  #title h1 b { font-weight: 800; color: var(--cy); }
+  #title .tag { font-size: 18px; color: #cfd8dc; max-width: 520px; margin: 14px 0 30px; }
+  #title .col { width: 360px; }
+  #title .col > button { text-align: left; font-size: 16px; padding: 13px 18px; }
+  #tLevels { margin-top: 18px; width: 520px; }
+  #tKeys { position: absolute; bottom: 26px; left: 8vw; color: rgba(255, 255, 255, .55); font-size: 12px; display: flex; gap: 14px; flex-wrap: wrap; max-width: 80vw; }
+  #help { position: fixed; right: 22px; top: 50%; transform: translateY(-50%); width: 330px; padding: 18px 20px; border-radius: 16px; background: rgba(10, 14, 20, .88); border: 1px solid rgba(79, 210, 255, .35); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font-size: 13px; z-index: 5; }
+  #help h3 { margin: 0 0 10px; font-size: 13px; letter-spacing: .2em; color: var(--cy); }
+  #help .r { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-bottom: 1px solid rgba(255, 255, 255, .06); }
+  #help .r span:first-child { color: #cfd8dc; }
+  #help .watch { margin-top: 10px; } #help .watch .r span:first-child { color: #fff; }
+  #help p { color: var(--muted); font-size: 12px; margin: 10px 0 0; }
+  body.icon #hud, body.icon #title, body.icon #introCard { display: none !important; }
+</style>
+</head>
+<body class="intitle">
+<canvas id="c"></canvas>
+
+<div id="hud">
+  <div id="objs"><div id="lvlName"></div><div id="lvlClock"></div><ul id="objList"></ul></div>
+  <div id="compass"><div id="cStrip"></div><div id="cMark"><b>▼</b><span></span><em></em></div></div><div id="cHead"></div>
+  <div id="cpFlash"><small>CHECKPOINT</small><b></b></div>
+  <div id="time"><div id="tClock">0:00.0</div><div id="tMode"></div><div id="glimpseT"></div></div>
+  <div id="prompt" class="hide"><kbd>E</kbd><span id="promptText"></span></div>
+  <div id="scanLayer"></div>
+  <div id="toasts"></div>
+  <div id="chargeLbl">WATCH</div>
+  <div id="charge" class="charge"><div id="chargeFill"></div></div>
+  <div id="keysBar"><span><kbd>R</kbd>rewind</span><span><kbd>F</kbd>future</span><span><kbd>Q</kbd>slow</span><span><kbd>G</kbd>glimpse</span><span><kbd>V</kbd>scan</span><span><kbd>H</kbd>help</span><span><kbd>P</kbd>pause</span></div>
+  <div id="fps"></div>
+  <div id="saved">SAVED</div>
+</div>
+
+<div id="introCard"><div id="icClock"></div><div id="icName"></div><div id="icPlace"></div><div id="icText"></div></div>
+
+<div id="death" class="hide">
+  <h2>YOU DIED</h2>
+  <div id="deathCause"></div>
+  <div id="deathHint">Hold <kbd>R</kbd> to rewind time</div>
+  <div id="freeRew">first 4 seconds of rewind are free</div>
+  <div id="deathAlt">or <button id="dRestart">restart the level</button> <kbd>Enter</kbd></div>
+  <div id="deathCount"></div>
+</div>
+
+<div id="help" class="hide">
+  <h3>HOW TO SURVIVE</h3>
+  <div class="r"><span>Move</span><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span></div>
+  <div class="r"><span>Look around</span><span>move the mouse toward an edge</span></div>
+  <div class="r"><span>Pause</span><span><kbd>P</kbd></span></div>
+  <div class="r"><span>Run · jump · crouch</span><span><kbd>Shift</kbd> <kbd>Space</kbd> <kbd>C</kbd></span></div>
+  <div class="r"><span>Use / take</span><span><kbd>E</kbd> or click it</span></div>
+  <div class="r"><span>Scan for danger</span><span><kbd>V</kbd></span></div>
+  <div class="watch">
+    <div class="r"><span>◀◀ Rewind time</span><span>hold <kbd>R</kbd></span></div>
+    <div class="r"><span>▶▶ Fast-forward (future)</span><span>hold <kbd>F</kbd></span></div>
+    <div class="r"><span>‖▷ Slow time</span><span>hold <kbd>Q</kbd></span></div>
+    <div class="r"><span>◎ Glimpse the future</span><span>hold <kbd>G</kbd></span></div>
+  </div>
+  <p><b style="color:#ffd84a">▼ Compass</b> (top): the yellow marker points to where you need to go next, with the distance. Each chapter has 2 checkpoints — die and press Enter to go back to the last one.</p>
+  <p>The watch runs on charge (the bar at the bottom). It refills when you're not using it. When you die, time freezes. Hold R to rewind and try something smarter. Jump onto ledges by holding Space against them. Press H to hide this.</p>
+  <button id="helpClose" style="margin-top:12px;pointer-events:auto">Got it</button>
+</div>
+
+<div id="pause" class="screen hide"><div class="card">
+  <h2>Paused</h2><p>Time is holding its breath.</p>
+  <div class="col"><button id="pResume" class="primary">Resume</button><button id="pCheck">Back to last checkpoint</button><button id="pRestart">Restart this chapter</button><button id="pTitle">Save &amp; quit to title</button></div>
+  <h4 style="margin:20px 0 8px;color:var(--muted);font-size:11px;letter-spacing:.2em">CHAPTERS</h4>
+  <div id="pLevels" class="lvls"></div>
+  <div class="set">
+    <span>Mouse sensitivity</span><input id="sSens" type="range" min="0.3" max="2.5" step="0.05">
+    <span>Field of view</span><input id="sFov" type="range" min="60" max="95" step="1">
+    <span>Graphics</span><select id="sQual"><option value="high">Ultra (ambient occlusion)</option><option value="medium">High</option><option value="low">Fast</option></select>
+    <span>Music</span><label><input id="sMusic" type="checkbox"> on <kbd>M</kbd></label>
+    <span>Sound effects</span><label><input id="sSfx" type="checkbox"> on</label>
+  </div>
+</div></div>
+
+<div id="complete" class="screen hide"><div class="card">
+  <h2 id="cTitle"></h2><p id="cText"></p>
+  <div id="cStats" class="stats"></div>
+  <button id="cNext" class="primary" style="width:100%"></button>
+</div></div>
+
+<div id="title">
+  <h1>Time-control<b>Sim</b></h1>
+  <div class="tag">You're an adult. You can figure out anything. Everything in the world is trying to kill you — but your watch controls time.</div>
+  <div class="col"><button id="bPlay" class="primary">START THE DAY</button><button id="bNew">New day (from the alarm)</button><button id="bHow">How to play</button></div>
+  <div id="tLevels" class="lvls"></div>
+  <div id="tKeys"><span><kbd>R</kbd> rewind</span><span><kbd>F</kbd> fast-forward</span><span><kbd>Q</kbd> slow time</span><span><kbd>G</kbd> glimpse the future</span><span><kbd>V</kbd> scan for danger</span><span><kbd>E</kbd> use</span></div>
+</div>
+<script type="importmap">{ "imports": { "three": "./three/three.module.js" } }</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

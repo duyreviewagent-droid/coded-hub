@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-minigames", "home": "/coded-hub/", "apps": [{"id": "cp-minigames", "pad": {"left": "arrows", "buttons": [["Space", "SPACE"], ["ShiftLeft", "SHIFT", "hold"], ["Enter", "OK"]]}}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Astronomy: True or False</title>
+<style>
+:root{
+  --bg-1:#070912; --bg-2:#0d1224;
+  --panel:rgba(255,255,255,0.05); --panel-border:rgba(255,255,255,0.09);
+  --text:#eef1ff; --sub:#8b93b8;
+  --accent:#93c5fd; --accent2:#c4b5fd;
+  --good:#4ade80; --bad:#f87171; --gold:#fbbf24;
+  --shadow:0 10px 30px rgba(0,0,0,0.45);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  margin:0; font-family:'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  background:
+    radial-gradient(circle at 15% 0%, #1a2350 0%, transparent 45%),
+    radial-gradient(circle at 85% 100%, #2a1548 0%, transparent 45%),
+    linear-gradient(180deg, var(--bg-1), var(--bg-2));
+  color:var(--text); overflow:hidden; height:100vh; display:flex; flex-direction:column; user-select:none;
+}
+#app{ display:flex; flex-direction:column; height:100%; max-width:900px; margin:0 auto; width:100%; position:relative; }
+#topbar{ display:flex; align-items:center; gap:10px; padding:12px 14px; background:linear-gradient(180deg, rgba(255,255,255,0.04), transparent); border-bottom:1px solid var(--panel-border); flex-shrink:0; position:relative; z-index:20; }
+#titleText{ font-size:15px; font-weight:800; letter-spacing:3px; margin:0; flex:1; text-align:center; background:linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.iconBtn{ background:var(--panel); border:1px solid var(--panel-border); color:var(--text); width:36px;height:36px; border-radius:10px; font-size:16px; display:flex;align-items:center;justify-content:center; cursor:pointer; text-decoration:none; flex-shrink:0; transition:transform .12s ease; }
+.iconBtn:active{ transform:scale(0.9); }
+.iconBtn.muted{ opacity:0.4; }
+#saveFlash{ position:absolute; top:52px; right:14px; background:rgba(74,222,128,0.15); border:1px solid rgba(74,222,128,0.4); color:var(--good); font-size:11px; font-weight:700; letter-spacing:1px; padding:4px 10px; border-radius:20px; opacity:0; pointer-events:none; transform:translateY(-6px); transition:opacity .3s ease, transform .3s ease; z-index:30; }
+#saveFlash.show{ opacity:1; transform:translateY(0); }
+main{ flex:1; position:relative; padding:16px; overflow-y:auto; display:flex; flex-direction:column; min-height:0; }
+.hud{ display:flex; justify-content:space-between; align-items:center; padding:4px 4px 14px; font-size:13px; color:var(--sub); flex-wrap:wrap; gap:8px; }
+.hud .stat{ background:var(--panel); border:1px solid var(--panel-border); padding:6px 12px; border-radius:10px; }
+.hud .stat b{ color:var(--text); font-size:15px; }
+.stage{ flex:1; position:relative; border-radius:20px; border:1px solid var(--panel-border); background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.15)); overflow:hidden; box-shadow:inset 0 0 40px rgba(0,0,0,0.3); min-height:280px; }
+.overlay{ position:absolute; inset:0; background:rgba(6,8,18,0.72); backdrop-filter:blur(4px); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; padding:20px; z-index:15; }
+.overlay.hidden{ display:none; }
+.overlay h2{ margin:0; font-size:22px; }
+.overlay p{ margin:0; color:var(--sub); font-size:13px; max-width:340px; }
+.overlay .bigScore{ font-size:40px; font-weight:800; color:var(--gold); margin:4px 0; text-shadow:0 0 20px rgba(251,191,36,0.4); }
+.btn{ background:linear-gradient(135deg, var(--accent), var(--accent2)); color:#0a0e1c; border:none; font-weight:800; font-size:14px; padding:12px 26px; border-radius:14px; cursor:pointer; box-shadow:0 6px 18px rgba(94,231,255,0.25); transition:transform .12s ease; letter-spacing:.4px; }
+.btn:active{ transform:scale(0.95); }
+.btn.secondary{ background:var(--panel); color:var(--text); border:1px solid var(--panel-border); box-shadow:none; }
+.particle{ position:absolute; width:6px; height:6px; border-radius:50%; pointer-events:none; }
+::-webkit-scrollbar{ width:0; height:0; }
+  /* MOBILE-HARDENING */
+  input, textarea, select { font-size:16px; }
+  button, a, .btn, .iconBtn { touch-action: manipulation; }
+  #topbar { padding-top: calc(12px + env(safe-area-inset-top)); }
+  #app { padding-bottom: env(safe-area-inset-bottom); }
+  @media (max-width:480px){
+    .overlay h2{ font-size:19px; }
+    .overlay .bigScore{ font-size:32px; }
+    .btn{ padding:13px 22px; font-size:14px; }
+  }
+
+/* game-specific */
+#tfWrap{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:26px; padding:20px; position:relative; z-index:2; }
+.themeDecor{ position:absolute; inset:0; pointer-events:none; z-index:1; overflow:hidden; }
+.tdIcon{ position:absolute; font-size:30px; opacity:0.13; animation:tdFloat 6s ease-in-out infinite; filter:grayscale(0.1); }
+@keyframes tdFloat{ 0%,100%{ transform:translateY(0) rotate(0deg); } 50%{ transform:translateY(-14px) rotate(8deg); } }
+#statementCard{
+  background:var(--panel); border:1px solid var(--panel-border); border-radius:20px;
+  padding:26px 22px; font-size:19px; font-weight:600; line-height:1.5; text-align:center;
+  max-width:520px; width:100%; transition:background .2s ease, border-color .2s ease;
+}
+#statementCard.flashGood{ background:rgba(74,222,128,0.18); border-color:var(--good); }
+#statementCard.flashBad{ background:rgba(248,113,113,0.18); border-color:var(--bad); }
+#topicTag{ font-size:11px; letter-spacing:2px; text-transform:uppercase; color:var(--accent); margin-bottom:10px; display:block; }
+#tfButtons{ display:flex; gap:16px; width:100%; max-width:440px; }
+.tfBtn{
+  flex:1; font-size:20px; font-weight:800; padding:20px 10px; border-radius:18px; cursor:pointer;
+  touch-action:manipulation; min-height:56px; border:2px solid; transition:transform .1s ease, filter .15s ease;
+}
+.tfBtn:active{ transform:scale(0.94); }
+#trueBtn{ background:rgba(74,222,128,0.14); border-color:var(--good); color:var(--good); }
+#falseBtn{ background:rgba(248,113,113,0.14); border-color:var(--bad); color:var(--bad); }
+.stage.shake{ animation:shakeIt .3s ease; }
+@keyframes shakeIt{
+  10%,90%{ transform:translateX(-3px); }
+  20%,80%{ transform:translateX(6px); }
+  30%,50%,70%{ transform:translateX(-9px); }
+  40%,60%{ transform:translateX(9px); }
+}
+#streakBadge{ font-size:12px; color:var(--gold); font-weight:700; min-height:16px; }
+#explainBox{ background:var(--panel); border:1px solid var(--panel-border); border-radius:12px; padding:10px 14px; font-size:12px; color:var(--sub); max-width:340px; }
+#explainBox b{ color:var(--text); }
+@media (max-width:480px){
+  #statementCard{ font-size:16px; padding:20px 16px; }
+  .tfBtn{ font-size:17px; padding:18px 8px; }
+  .tdIcon{ font-size:22px; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <a class="iconBtn" href="../index.html" aria-label="Back to Minigames">←</a>
+    <h1 id="titleText">ASTRONOMY: TRUE OR FALSE</h1>
+    <button id="musicBtn" class="iconBtn" aria-label="Toggle music">🎵</button>
+    <button id="sfxBtn" class="iconBtn" aria-label="Toggle sound effects">🔊</button>
+    <div id="saveFlash">SAVED</div>
+  </header>
+  <main>
+    <div class="hud">
+      <div class="stat">Streak: <b id="streakVal">0</b></div>
+      <div class="stat">Score: <b id="scoreVal">0</b></div>
+      <div class="stat">Best Streak: <b id="bestVal">0</b></div>
+    </div>
+    <div class="stage" id="stage">
+      <div class="themeDecor" aria-hidden="true">
+        <span class="tdIcon" style="top:8%;left:6%;animation-delay:0s;">🔭</span>
+        <span class="tdIcon" style="top:72%;left:10%;animation-delay:1.3s;">🪐</span>
+        <span class="tdIcon" style="top:14%;left:86%;animation-delay:.7s;">⭐</span>
+        <span class="tdIcon" style="top:76%;left:88%;animation-delay:2s;">🌌</span>
+      </div>
+      <div id="tfWrap">
+        <div id="statementCard">
+          <span id="topicTag">Trivia</span>
+          <span id="statementText">Loading…</span>
+        </div>
+        <div id="tfButtons">
+          <button class="tfBtn" id="trueBtn">TRUE</button>
+          <button class="tfBtn" id="falseBtn">FALSE</button>
+        </div>
+        <div id="streakBadge"></div>
+      </div>
+      <div class="overlay" id="startOverlay">
+        <h2>🔭 Astronomy: True or False</h2>
+        <p>Read the astronomy statement and tap TRUE or FALSE. Keep a correct streak going for bonus points — one wrong answer ends the run and reveals the right answer with a quick explanation.</p>
+        <button class="btn" id="startBtn">Start</button>
+      </div>
+      <div class="overlay hidden" id="overOverlay">
+        <h2 id="overTitle">Run Over</h2>
+        <div class="bigScore" id="finalScore">0</div>
+        <p id="bestText">Best Streak: 0</p>
+        <div id="explainBox"></div>
+        <button class="btn" id="retryBtn">Play Again</button>
+        <a class="btn secondary" href="../index.html">Home</a>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+const Audio1 = (function(){
+  let ctx = null, master, musicGain, sfxGain;
+  let musicMuted = false, sfxMuted = false;
+  let musicVol = 0.3, sfxVol = 0.6;
+  let musicPlaying = false;
+  let schedulerTimer = null;
+  let nextStepTime = 0, stepCounter = 0;
+  const stepDur = 60 / 100 / 4;
+
+  const chords = [
+    { root: 220.00, notes: [220.00, 261.63, 329.63] },
+    { root: 174.61, notes: [174.61, 220.00, 261.63] },
+    { root: 261.63, notes: [261.63, 329.63, 392.00] },
+    { root: 196.00, notes: [196.00, 246.94, 293.66] },
+  ];
+
+  function ensure(){
+    if(ctx) return;
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain(); master.gain.value = 1; master.connect(ctx.destination);
+    musicGain = ctx.createGain(); musicGain.gain.value = musicMuted ? 0 : musicVol; musicGain.connect(master);
+    sfxGain = ctx.createGain(); sfxGain.gain.value = sfxMuted ? 0 : sfxVol; sfxGain.connect(master);
+  }
+  function resume(){ ensure(); if(ctx.state === 'suspended') ctx.resume(); }
+
+  function playTone(when, freq, dur, type, vol, gainNode, slideTo){
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, when);
+    if(slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), when + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0005, vol), when + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    osc.connect(g); g.connect(gainNode);
+    osc.start(when); osc.stop(when + dur + 0.03);
+  }
+  function playNoise(when, dur, vol, gainNode){
+    const bufferSize = Math.floor(ctx.sampleRate * dur);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for(let i=0;i<bufferSize;i++){ data[i] = (Math.random()*2-1) * (1 - i/bufferSize); }
+    const src = ctx.createBufferSource(); src.buffer = buffer;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, when);
+    g.gain.exponentialRampToValueAtTime(0.0005, when + dur);
+    src.connect(g); g.connect(gainNode);
+    src.start(when);
+  }
+  function tone(opts){
+    ensure();
+    const when = ctx.currentTime + (opts.start || 0);
+    playTone(when, opts.freq, opts.dur !== undefined ? opts.dur : 0.15, opts.type || 'sine', opts.vol !== undefined ? opts.vol : 0.4, sfxGain, opts.slideTo);
+  }
+  function noise(opts){
+    ensure();
+    const when = ctx.currentTime + (opts.start || 0);
+    playNoise(when, opts.dur !== undefined ? opts.dur : 0.2, opts.vol !== undefined ? opts.vol : 0.4, sfxGain);
+  }
+
+  const sfx = {
+    click(){ tone({freq:700, dur:0.05, type:'square', vol:0.22}); },
+    select(){ tone({freq:340, dur:0.06, type:'sine', vol:0.22}); },
+    success(){ [523.25,783.99,1046.5].forEach((f,i)=>tone({freq:f, start:i*0.08, dur:0.22, type:'sine', vol:0.26, slideTo:f*1.15})); },
+    fail(){ tone({freq:180, slideTo:40, dur:0.35, type:'sawtooth', vol:0.26}); },
+    win(){ [523.25,659.25,783.99,1046.5].forEach((f,i)=>tone({freq:f, start:i*0.1, dur:0.2, type:'triangle', vol:0.32})); },
+    gameOver(){ [311.13,261.63,207.65,155.56].forEach((f,i)=>tone({freq:f, start:i*0.14, dur:0.24, type:'triangle', vol:0.26})); },
+    countdownGo(){ tone({freq:880, dur:0.2, type:'square', vol:0.32}); },
+    streak(){ tone({freq:1318.5, dur:0.12, type:'triangle', vol:0.28, slideTo:1760}); },
+  };
+
+  function scheduleStep(idx, when){
+    const barIndex = Math.floor(idx/16) % chords.length;
+    const chord = chords[barIndex];
+    const pos = idx % 16;
+    if(pos === 0) chord.notes.forEach(f => playTone(when, f, stepDur*15.2, 'sine', 0.05, musicGain));
+    if(pos === 0 || pos === 8) playTone(when, chord.root/2, stepDur*3.4, 'triangle', 0.11, musicGain);
+    if(pos % 2 === 0){
+      const arpIdx = (pos/2) % chord.notes.length;
+      playTone(when, chord.notes[arpIdx]*2, stepDur*0.85, 'triangle', 0.07, musicGain);
+    }
+  }
+  function schedulerTick(){
+    while(nextStepTime < ctx.currentTime + 0.2){
+      scheduleStep(stepCounter, nextStepTime);
+      nextStepTime += stepDur;
+      stepCounter++;
+    }
+  }
+  function startMusic(){
+    ensure(); resume();
+    if(musicPlaying) return;
+    musicPlaying = true;
+    stepCounter = 0;
+    nextStepTime = ctx.currentTime + 0.1;
+    schedulerTick();
+    schedulerTimer = setInterval(schedulerTick, 50);
+  }
+  function stopMusic(){ musicPlaying = false; if(schedulerTimer){ clearInterval(schedulerTimer); schedulerTimer = null; } }
+  function setMusicMuted(m){ musicMuted = m; if(musicGain) musicGain.gain.value = m ? 0 : musicVol; }
+  function setSfxMuted(m){ sfxMuted = m; if(sfxGain) sfxGain.gain.value = m ? 0 : sfxVol; }
+
+  return { ensure, resume, sfx, startMusic, stopMusic, setMusicMuted, setSfxMuted };
+})();
+
+let musicOn = true, sfxOn = true;
+document.getElementById('musicBtn').addEventListener('click', ()=>{
+  Audio1.resume();
+  musicOn = !musicOn;
+  Audio1.setMusicMuted(!musicOn);
+  document.getElementById('musicBtn').classList.toggle('muted', !musicOn);
+  document.getElementById('musicBtn').textContent = musicOn ? '🎵' : '🔇';
+});
+document.getElementById('sfxBtn').addEventListener('click', ()=>{
+  Audio1.resume();
+  sfxOn = !sfxOn;
+  Audio1.setSfxMuted(!sfxOn);
+  document.getElementById('sfxBtn').classList.toggle('muted', !sfxOn);
+  if(sfxOn) Audio1.sfx.click();
+});
+let musicStarted = false;
+function kickstartAudio(){
+  if(musicStarted) return;
+  musicStarted = true;
+  Audio1.resume();
+  Audio1.startMusic();
+  window.removeEventListener('pointerdown', kickstartAudio);
+  window.removeEventListener('keydown', kickstartAudio);
+}
+window.addEventListener('pointerdown', kickstartAudio, {once:true});
+window.addEventListener('keydown', kickstartAudio, {once:true});
+
+const SAVE_KEY = 'minigames-save-v1';
+function loadAll(){ try{ return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; }catch(e){ return {}; } }
+function saveField(field, value){
+  const all = loadAll();
+  all[field] = value;
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(all)); }catch(e){}
+}
+let dirty = false;
+function markDirty(){ dirty = true; }
+function flashSaved(){
+  const el = document.getElementById('saveFlash');
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), 1400);
+}
+setInterval(()=>{ if(dirty){ dirty = false; flashSaved(); } }, 30000);
+
+function burstParticles(container, x, y, color, count){
+  count = count || 10;
+  for(let i=0;i<count;i++){
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = x+'px'; p.style.top = y+'px';
+    p.style.background = color; p.style.boxShadow = '0 0 6px '+color;
+    container.appendChild(p);
+    const angle = Math.random()*Math.PI*2;
+    const dist = 30 + Math.random()*50;
+    const dx = Math.cos(angle)*dist, dy = Math.sin(angle)*dist;
+    const dur = 400 + Math.random()*300;
+    p.animate([
+      { transform:'translate(0,0) scale(1)', opacity:1 },
+      { transform:`translate(${dx}px, ${dy}px) scale(0)`, opacity:0 }
+    ], { duration:dur, easing:'cubic-bezier(.2,.7,.3,1)' });
+    setTimeout(()=>p.remove(), dur+50);
+  }
+}
+
+/* ---------------- Astronomy: True or False game logic ---------------- */
+
+const STATEMENTS = [
+  { topic:"Solar System", text:"Mercury is the closest planet to the Sun.", answer:true, explain:"Mercury orbits closer to the Sun than any other planet in our solar system." },
+  { topic:"Solar System", text:"Venus is the hottest planet in the solar system.", answer:true, explain:"Its thick CO2 atmosphere traps heat, making it hotter than Mercury despite being farther from the Sun." },
+  { topic:"Solar System", text:"Mars has two moons, Phobos and Deimos.", answer:true, explain:"Both moons are small and irregularly shaped, likely captured asteroids." },
+  { topic:"Stars", text:"The Sun is classified as a red giant star.", answer:false, explain:"The Sun is currently a yellow dwarf (G-type main-sequence star); it may become a red giant billions of years from now." },
+  { topic:"Solar System", text:"Saturn is the only planet in our solar system with rings.", answer:false, explain:"Jupiter, Uranus, and Neptune also have ring systems, though far less prominent than Saturn's." },
+  { topic:"Space", text:"A light-year measures a unit of time.", answer:false, explain:"A light-year measures distance — how far light travels in one year." },
+  { topic:"Solar System", text:"Jupiter is the largest planet in the solar system.", answer:true, explain:"Jupiter's mass is greater than all the other planets combined." },
+  { topic:"Space", text:"Black holes can be directly seen with visible light.", answer:false, explain:"Black holes themselves emit no light; astronomers detect them indirectly through their gravitational effects." },
+  { topic:"Stars", text:"Our Sun is a single star, not part of a binary system.", answer:true, explain:"Unlike many stars in the galaxy, the Sun has no stellar companion." },
+  { topic:"Solar System", text:"A day on Venus is longer than a year on Venus.", answer:true, explain:"Venus rotates so slowly that one day (243 Earth days) exceeds its year (225 Earth days)." },
+  { topic:"Moon", text:"The Moon produces its own light.", answer:false, explain:"The Moon reflects sunlight; it doesn't generate its own light." },
+  { topic:"Space", text:"The universe is expanding.", answer:true, explain:"Observations of distant galaxies show they are moving away from us, indicating cosmic expansion." },
+  { topic:"Solar System", text:"Pluto is officially classified as a planet by the International Astronomical Union.", answer:false, explain:"In 2006, Pluto was reclassified as a 'dwarf planet.'" },
+  { topic:"Stars", text:"All stars are the same size.", answer:false, explain:"Stars vary enormously in size, from tiny neutron stars to massive supergiants far larger than the Sun." },
+  { topic:"Space", text:"The Milky Way is the only galaxy in the universe.", answer:false, explain:"There are estimated to be hundreds of billions of galaxies in the observable universe." },
+  { topic:"Moon", text:"The same side of the Moon always faces Earth.", answer:true, explain:"The Moon is tidally locked, so we only ever see one side from Earth." },
+  { topic:"Solar System", text:"Uranus rotates on its side compared to most other planets.", answer:true, explain:"Uranus has an extreme axial tilt of about 98 degrees, likely from a massive ancient collision." },
+  { topic:"Stars", text:"The North Star (Polaris) is the brightest star in the night sky.", answer:false, explain:"Sirius is the brightest star in the night sky; Polaris is notable for marking celestial north, not brightness." },
+  { topic:"Space", text:"Astronauts experience zero gravity in orbit because there's no gravity in space.", answer:false, explain:"Astronauts float because they're in continuous free fall around Earth, not because gravity is absent." },
+  { topic:"Solar System", text:"Neptune was mathematically predicted before it was directly observed.", answer:true, explain:"Astronomers predicted its position from irregularities in Uranus's orbit before spotting it." },
+  { topic:"Stars", text:"The Sun will eventually become a black hole.", answer:false, explain:"The Sun isn't massive enough; it will become a white dwarf after its red giant phase." },
+  { topic:"Space", text:"Comets are made mostly of ice, dust, and rock.", answer:true, explain:"They're often called 'dirty snowballs' for this composition." },
+  { topic:"Solar System", text:"Earth is the only planet known to have stable liquid water on its surface today.", answer:true, explain:"As of current knowledge, Earth is the only confirmed planet with stable surface liquid water." },
+  { topic:"Moon", text:"The Moon is moving away from Earth very gradually each year.", answer:true, explain:"The Moon drifts away from Earth by about 3.8 cm per year." },
+  { topic:"Space", text:"A supernova is the explosive death of a massive star.", answer:true, explain:"It's one of the most powerful explosions in the universe." },
+  { topic:"Solar System", text:"All planets in our solar system orbit the Sun in the same direction.", answer:true, explain:"All eight planets orbit counterclockwise when viewed from above the Sun's north pole." },
+  { topic:"Stars", text:"Constellations are physically close groups of stars in space.", answer:false, explain:"Stars in a constellation often lie at vastly different distances and just appear grouped from Earth's viewpoint." },
+  { topic:"Space", text:"The asteroid belt lies between the orbits of Mars and Jupiter.", answer:true, explain:"It's a region packed with rocky debris left over from the solar system's formation." },
+  { topic:"Solar System", text:"Mars has the largest volcano in the solar system, Olympus Mons.", answer:true, explain:"Olympus Mons is about 2.5 times the height of Mount Everest." },
+  { topic:"Moon", text:"There is a permanent 'dark side' of the Moon that never receives sunlight.", answer:false, explain:"Every part of the Moon receives sunlight during its rotation cycle — the far side is just never visible from Earth." },
+  { topic:"Space", text:"Space is a perfect vacuum with absolutely nothing in it.", answer:false, explain:"Space contains sparse matter like gas, dust, and radiation, so it's a near-vacuum, not a perfect one." },
+  { topic:"Stars", text:"A red dwarf star is typically smaller and cooler than our Sun.", answer:true, explain:"Red dwarfs are the most common and among the smallest true stars." },
+  { topic:"Solar System", text:"Saturn is less dense than water, meaning it could theoretically float.", answer:true, explain:"Saturn's average density is lower than water's, roughly 0.69 g/cm³." },
+  { topic:"Space", text:"Astronomers have directly photographed a black hole's event horizon shadow.", answer:true, explain:"The Event Horizon Telescope captured the first image of a black hole's shadow in 2019." },
+  { topic:"Solar System", text:"Earth's axial tilt is responsible for the seasons.", answer:true, explain:"The roughly 23.5-degree tilt causes varying sunlight intensity throughout the year." },
+  { topic:"Stars", text:"The Sun is the largest star in the universe.", answer:false, explain:"The Sun is an average-sized star; many stars, like red supergiants, are vastly larger." },
+  { topic:"Moon", text:"A lunar eclipse occurs when the Moon passes directly between the Sun and Earth.", answer:false, explain:"That describes a solar eclipse; a lunar eclipse happens when Earth passes between the Sun and Moon." },
+  { topic:"Space", text:"The observable universe is estimated to be about 93 billion light-years in diameter.", answer:true, explain:"This accounts for the expansion of space since the light we observe was emitted." },
+  { topic:"Solar System", text:"Mercury has no significant atmosphere.", answer:true, explain:"It has only an extremely thin exosphere, unable to retain heat or support weather." },
+  { topic:"Stars", text:"Nuclear fusion powers the Sun's energy output.", answer:true, explain:"Hydrogen atoms fuse into helium in the Sun's core, releasing enormous energy." },
+  { topic:"Space", text:"Meteor, meteoroid, and meteorite all refer to the exact same thing.", answer:false, explain:"A meteoroid is the object in space, a meteor is the streak of light as it burns in the atmosphere, and a meteorite is what survives to reach the ground." },
+  { topic:"Solar System", text:"Jupiter's Great Red Spot is a massive, long-lasting storm.", answer:true, explain:"It's a giant storm system that has persisted for at least a few hundred years." },
+];
+
+const statementText = document.getElementById('statementText');
+const topicTag = document.getElementById('topicTag');
+const statementCard = document.getElementById('statementCard');
+const streakVal = document.getElementById('streakVal');
+const scoreVal = document.getElementById('scoreVal');
+const bestVal = document.getElementById('bestVal');
+const streakBadge = document.getElementById('streakBadge');
+const stage = document.getElementById('stage');
+const startOverlay = document.getElementById('startOverlay');
+const overOverlay = document.getElementById('overOverlay');
+const overTitle = document.getElementById('overTitle');
+const finalScore = document.getElementById('finalScore');
+const bestText = document.getElementById('bestText');
+const explainBox = document.getElementById('explainBox');
+const startBtn = document.getElementById('startBtn');
+const retryBtn = document.getElementById('retryBtn');
+const trueBtn = document.getElementById('trueBtn');
+const falseBtn = document.getElementById('falseBtn');
+
+let best = loadAll()['truefalse_astronomy'] || 0;
+bestVal.textContent = best;
+
+let streak = 0, score = 0, playing = false, roundLocked = false, currentStatement = null;
+let deck = [], deckPos = 0;
+let roundTimeouts = [];
+function clearRoundTimeouts(){ roundTimeouts.forEach(id=>clearTimeout(id)); roundTimeouts = []; }
+function after(ms, fn){ const id = setTimeout(fn, ms); roundTimeouts.push(id); return id; }
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function refillDeck(){
+  deck = shuffle(STATEMENTS);
+  deckPos = 0;
+}
+
+function updateHud(){
+  streakVal.textContent = streak;
+  scoreVal.textContent = score;
+  streakBadge.textContent = streak >= 3 ? ('🔥 ' + streak + ' in a row!') : '';
+}
+
+function nextStatement(){
+  if(deckPos >= deck.length) refillDeck();
+  currentStatement = deck[deckPos++];
+  topicTag.textContent = currentStatement.topic;
+  statementText.textContent = currentStatement.text;
+  statementCard.classList.remove('flashGood','flashBad');
+  roundLocked = false;
+}
+
+function answer(choice){
+  if(!playing || roundLocked) return;
+  roundLocked = true;
+  const correct = choice === currentStatement.answer;
+  const rect = statementCard.getBoundingClientRect();
+  const stageRect = stage.getBoundingClientRect();
+  const cx = rect.left + rect.width/2 - stageRect.left;
+  const cy = rect.top + rect.height/2 - stageRect.top;
+
+  if(correct){
+    streak += 1;
+    score += 10 + Math.min(streak,15)*3;
+    statementCard.classList.add('flashGood');
+    burstParticles(stage, cx, cy, 'var(--good)', 14);
+    if(sfxOn){ Audio1.sfx.success(); if(streak>=3 && streak%3===0) Audio1.sfx.streak(); }
+    updateHud();
+    after(420, ()=>{ if(playing) nextStatement(); });
+  } else {
+    statementCard.classList.add('flashBad');
+    stage.classList.add('shake');
+    burstParticles(stage, cx, cy, 'var(--bad)', 12);
+    if(sfxOn) Audio1.sfx.fail();
+    after(400, ()=>stage.classList.remove('shake'));
+    after(650, endGame);
+  }
+}
+
+trueBtn.addEventListener('pointerdown', ()=>answer(true));
+falseBtn.addEventListener('pointerdown', ()=>answer(false));
+
+function startGame(){
+  clearRoundTimeouts();
+  streak = 0; score = 0; playing = true;
+  refillDeck();
+  updateHud();
+  startOverlay.classList.add('hidden');
+  overOverlay.classList.add('hidden');
+  nextStatement();
+  if(sfxOn) Audio1.sfx.countdownGo();
+}
+
+function endGame(){
+  playing = false;
+  clearRoundTimeouts();
+  const wasStatement = currentStatement;
+  if(streak > best){
+    best = streak;
+    saveField('truefalse_astronomy', best);
+    markDirty();
+    bestVal.textContent = best;
+    overTitle.textContent = '🎉 New Best Streak!';
+  } else {
+    overTitle.textContent = 'Run Over';
+  }
+  finalScore.textContent = streak;
+  bestText.textContent = 'Best Streak: ' + best;
+  if(wasStatement){
+    explainBox.innerHTML = 'Correct answer: <b>' + (wasStatement.answer ? 'TRUE' : 'FALSE') + '</b><br>' + wasStatement.explain;
+  } else {
+    explainBox.innerHTML = '';
+  }
+  overOverlay.classList.remove('hidden');
+  if(sfxOn) Audio1.sfx.gameOver();
+}
+
+startBtn.addEventListener('click', ()=>{ Audio1.resume(); startGame(); });
+retryBtn.addEventListener('click', ()=>{ Audio1.resume(); startGame(); });
+</script>
+</body>
+</html>

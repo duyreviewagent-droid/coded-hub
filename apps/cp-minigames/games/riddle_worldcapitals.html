@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-minigames", "home": "/coded-hub/", "apps": [{"id": "cp-minigames", "pad": {"left": "arrows", "buttons": [["Space", "SPACE"], ["ShiftLeft", "SHIFT", "hold"], ["Enter", "OK"]]}}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>World Capitals Riddles</title>
+<style>
+:root{
+  --bg-1:#070912; --bg-2:#0d1224;
+  --panel:rgba(255,255,255,0.05); --panel-border:rgba(255,255,255,0.09);
+  --text:#eef1ff; --sub:#8b93b8;
+  --accent:#5ee7ff; --accent2:#c084fc;
+  --good:#4ade80; --bad:#f87171; --gold:#fbbf24;
+  --shadow:0 10px 30px rgba(0,0,0,0.45);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  margin:0; font-family:'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  background:
+    radial-gradient(circle at 15% 0%, #1a2350 0%, transparent 45%),
+    radial-gradient(circle at 85% 100%, #2a1548 0%, transparent 45%),
+    linear-gradient(180deg, var(--bg-1), var(--bg-2));
+  color:var(--text); overflow:hidden; height:100vh; display:flex; flex-direction:column; user-select:none;
+}
+#app{ display:flex; flex-direction:column; height:100%; max-width:900px; margin:0 auto; width:100%; position:relative; }
+#topbar{ display:flex; align-items:center; gap:10px; padding:12px 14px; background:linear-gradient(180deg, rgba(255,255,255,0.04), transparent); border-bottom:1px solid var(--panel-border); flex-shrink:0; position:relative; z-index:20; }
+#titleText{ font-size:15px; font-weight:800; letter-spacing:3px; margin:0; flex:1; text-align:center; background:linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.iconBtn{ background:var(--panel); border:1px solid var(--panel-border); color:var(--text); width:36px;height:36px; border-radius:10px; font-size:16px; display:flex;align-items:center;justify-content:center; cursor:pointer; text-decoration:none; flex-shrink:0; transition:transform .12s ease; }
+.iconBtn:active{ transform:scale(0.9); }
+.iconBtn.muted{ opacity:0.4; }
+#saveFlash{ position:absolute; top:52px; right:14px; background:rgba(74,222,128,0.15); border:1px solid rgba(74,222,128,0.4); color:var(--good); font-size:11px; font-weight:700; letter-spacing:1px; padding:4px 10px; border-radius:20px; opacity:0; pointer-events:none; transform:translateY(-6px); transition:opacity .3s ease, transform .3s ease; z-index:30; }
+#saveFlash.show{ opacity:1; transform:translateY(0); }
+main{ flex:1; position:relative; padding:16px; overflow-y:auto; display:flex; flex-direction:column; min-height:0; }
+.hud{ display:flex; justify-content:space-between; align-items:center; padding:4px 4px 14px; font-size:13px; color:var(--sub); flex-wrap:wrap; gap:8px; }
+.hud .stat{ background:var(--panel); border:1px solid var(--panel-border); padding:6px 12px; border-radius:10px; }
+.hud .stat b{ color:var(--text); font-size:15px; }
+.stage{ flex:1; position:relative; border-radius:20px; border:1px solid var(--panel-border); background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.15)); overflow:hidden; box-shadow:inset 0 0 40px rgba(0,0,0,0.3); min-height:280px; }
+.overlay{ position:absolute; inset:0; background:rgba(6,8,18,0.72); backdrop-filter:blur(4px); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; padding:20px; z-index:15; }
+.overlay.hidden{ display:none; }
+.overlay h2{ margin:0; font-size:22px; }
+.overlay p{ margin:0; color:var(--sub); font-size:13px; max-width:340px; }
+.overlay .bigScore{ font-size:40px; font-weight:800; color:var(--gold); margin:4px 0; text-shadow:0 0 20px rgba(251,191,36,0.4); }
+.btn{ background:linear-gradient(135deg, var(--accent), var(--accent2)); color:#0a0e1c; border:none; font-weight:800; font-size:14px; padding:12px 26px; border-radius:14px; cursor:pointer; box-shadow:0 6px 18px rgba(94,231,255,0.25); transition:transform .12s ease; letter-spacing:.4px; }
+.btn:active{ transform:scale(0.95); }
+.btn.secondary{ background:var(--panel); color:var(--text); border:1px solid var(--panel-border); box-shadow:none; }
+.particle{ position:absolute; width:6px; height:6px; border-radius:50%; pointer-events:none; }
+::-webkit-scrollbar{ width:0; height:0; }
+/* MOBILE-HARDENING */
+input, textarea, select { font-size:16px; }
+button, a, .btn, .iconBtn { touch-action: manipulation; }
+#topbar { padding-top: calc(12px + env(safe-area-inset-top)); }
+#app { padding-bottom: env(safe-area-inset-bottom); }
+@media (max-width:480px){
+  .overlay h2{ font-size:19px; }
+  .overlay .bigScore{ font-size:32px; }
+  .btn{ padding:13px 22px; font-size:14px; }
+}
+
+/* riddle_worldcapitals-specific */
+
+#gameArea{ display:flex; flex-direction:column; align-items:center; height:100%; padding:20px 10px; gap:16px; position:relative; z-index:5; justify-content:center; }
+.riddleCard{ position:relative; background:var(--panel); border:1px solid var(--panel-border); border-radius:18px; padding:26px 20px 20px; max-width:420px; width:100%; text-align:center; box-shadow:var(--shadow); }
+.riddleBadge{ position:absolute; top:-18px; left:50%; transform:translateX(-50%); font-size:26px; width:44px; height:44px; border-radius:50%; background:linear-gradient(135deg, var(--accent), var(--accent2)); display:flex; align-items:center; justify-content:center; box-shadow:0 6px 16px rgba(0,0,0,0.4); }
+#riddleText{ font-size:16px; line-height:1.55; font-weight:600; color:var(--text); white-space:pre-line; }
+#hintDisplay{ font-size:13px; color:var(--gold); min-height:18px; font-weight:700; max-width:340px; text-align:center; opacity:0; transition:opacity .25s ease; }
+#hintDisplay.show{ opacity:1; }
+#guessForm{ display:flex; flex-direction:column; gap:10px; width:100%; max-width:340px; align-items:center; position:relative; z-index:5; }
+#guessInput{
+  width:100%; background:var(--panel); border:1px solid var(--panel-border); color:var(--text);
+  font-size:16px; text-align:center; padding:14px; border-radius:12px;
+}
+#guessInput:focus{ outline:2px solid var(--accent); }
+.actionRow{ display:flex; gap:10px; width:100%; justify-content:center; }
+#msgPop{ position:absolute; top:14px; left:50%; transform:translateX(-50%); font-weight:800; font-size:14px; padding:6px 14px; border-radius:10px; opacity:0; pointer-events:none; z-index:25; background:rgba(0,0,0,0.5); transition:opacity .2s ease; text-align:center; max-width:80%; }
+#msgPop.show{ opacity:1; }
+.shakeStage{ animation:shakeAnim 0.35s ease; }
+@keyframes shakeAnim{ 10%,90%{transform:translateX(-2px);} 20%,80%{transform:translateX(4px);} 30%,50%,70%{transform:translateX(-8px);} 40%,60%{transform:translateX(8px);} }
+.iconRain{ position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:1; opacity:0.5; }
+.fIcon{ position:absolute; font-size:22px; opacity:0.35; animation:floatUp linear infinite; }
+.fIcon0{ left:6%; animation-duration:14s; animation-delay:0s; font-size:20px; }
+.fIcon1{ left:20%; animation-duration:18s; animation-delay:2s; font-size:26px; }
+.fIcon2{ left:38%; animation-duration:15s; animation-delay:4s; font-size:18px; }
+.fIcon3{ left:58%; animation-duration:20s; animation-delay:1s; font-size:24px; }
+.fIcon4{ left:76%; animation-duration:16s; animation-delay:3s; font-size:20px; }
+.fIcon5{ left:90%; animation-duration:19s; animation-delay:5s; font-size:22px; }
+@keyframes floatUp{ 0%{ transform:translateY(110%) rotate(0deg); opacity:0; } 10%{ opacity:0.35; } 90%{ opacity:0.35; } 100%{ transform:translateY(-120%) rotate(25deg); opacity:0; } }
+@media (max-width:480px){ #riddleText{ font-size:14px; } .riddleCard{ padding:22px 16px 16px; } }
+
+.globeWrap{ position:absolute; top:8px; right:10px; font-size:30px; opacity:0.25; z-index:1; pointer-events:none; animation:spinGlobe 6s linear infinite; }
+@keyframes spinGlobe{ from{ transform:rotate(0deg); } to{ transform:rotate(360deg); } }
+.pinTrail{ position:absolute; inset:0; z-index:1; pointer-events:none; }
+.pin{ position:absolute; font-size:18px; opacity:0.3; animation:pinBob 3s ease-in-out infinite; }
+.p1{ left:12%; top:70%; animation-delay:0s; }
+.p2{ left:50%; top:16%; animation-delay:1s; }
+.p3{ left:85%; top:66%; animation-delay:2s; }
+@keyframes pinBob{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-8px); } }
+
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <a class="iconBtn" href="../index.html" aria-label="Back to Minigames">←</a>
+    <h1 id="titleText">WORLD CAPITALS RIDDLES</h1>
+    <button id="musicBtn" class="iconBtn" aria-label="Toggle music">🎵</button>
+    <button id="sfxBtn" class="iconBtn" aria-label="Toggle sound effects">🔊</button>
+    <div id="saveFlash">SAVED</div>
+  </header>
+  <main>
+    <div class="hud">
+      <div class="stat">Time <b id="timeStat">60</b>s</div>
+      <div class="stat">Score <b id="scoreStat">0</b></div>
+      <div class="stat">Solved <b id="solvedStat">0</b></div>
+      <div class="stat">Best <b id="bestStat">0</b></div>
+    </div>
+    <div class="stage" id="stage">
+      <div class="iconRain" aria-hidden="true"><span class="fIcon fIcon0">🏙️</span><span class="fIcon fIcon1">🗺️</span><span class="fIcon fIcon2">📍</span><span class="fIcon fIcon3">🌍</span><span class="fIcon fIcon4">✈️</span><span class="fIcon fIcon5">🏛️</span></div>
+      <div class="globeWrap" aria-hidden="true"><span class="globeSpin">🌐</span></div><div class="pinTrail" aria-hidden="true"><span class="pin p1">📍</span><span class="pin p2">📍</span><span class="pin p3">📍</span></div>
+      <div id="gameArea">
+        <div class="riddleCard">
+          <div class="riddleBadge">🏙️</div>
+          <div id="riddleText">Loading riddle...</div>
+        </div>
+        <div id="hintDisplay"></div>
+        <form id="guessForm">
+          <input type="text" id="guessInput" placeholder="Type your answer..." autocomplete="off" autocapitalize="none" spellcheck="false">
+          <div class="actionRow">
+            <button type="button" class="btn secondary" id="hintBtn">Hint (-3 pts)</button>
+            <button type="submit" class="btn" id="submitBtn">Submit</button>
+          </div>
+        </form>
+      </div>
+      <div id="msgPop"></div>
+
+      <div class="overlay" id="startOverlay">
+        <h2>🏙️ World Capitals Riddles</h2>
+        <p>Read each riddle and guess the world capital city before time runs out. Correct guesses load the next riddle instantly and score points. Stuck on a city? Tap Hint for a clue at the cost of a few points.</p>
+        <p id="bestStartText">Best score: 0</p>
+        <button class="btn" id="startBtn">Start (60s)</button>
+      </div>
+      <div class="overlay hidden" id="overOverlay">
+        <h2 id="overTitle">Time's Up!</h2>
+        <div class="bigScore" id="finalScore">0</div>
+        <p id="bestText">Best: 0</p>
+        <button class="btn" id="retryBtn">Play Again</button>
+        <a class="btn secondary" href="../index.html">Home</a>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+// ===== Shared Audio Engine =====
+const Audio1 = (function(){
+  let ctx = null, master, musicGain, sfxGain;
+  let musicMuted = false, sfxMuted = false;
+  let musicVol = 0.3, sfxVol = 0.6;
+  let musicPlaying = false;
+  let schedulerTimer = null;
+  let nextStepTime = 0, stepCounter = 0;
+  const stepDur = 60 / 100 / 4;
+
+  const chords = [
+    { root: 220.00, notes: [220.00, 261.63, 329.63] },
+    { root: 174.61, notes: [174.61, 220.00, 261.63] },
+    { root: 261.63, notes: [261.63, 329.63, 392.00] },
+    { root: 196.00, notes: [196.00, 246.94, 293.66] },
+  ];
+
+  function ensure(){
+    if(ctx) return;
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain(); master.gain.value = 1; master.connect(ctx.destination);
+    musicGain = ctx.createGain(); musicGain.gain.value = musicMuted ? 0 : musicVol; musicGain.connect(master);
+    sfxGain = ctx.createGain(); sfxGain.gain.value = sfxMuted ? 0 : sfxVol; sfxGain.connect(master);
+  }
+  function resume(){ ensure(); if(ctx.state === 'suspended') ctx.resume(); }
+
+  function playTone(when, freq, dur, type, vol, gainNode, slideTo){
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, when);
+    if(slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), when + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0005, vol), when + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    osc.connect(g); g.connect(gainNode);
+    osc.start(when); osc.stop(when + dur + 0.03);
+  }
+  function playNoise(when, dur, vol, gainNode){
+    const bufferSize = Math.floor(ctx.sampleRate * dur);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for(let i=0;i<bufferSize;i++){ data[i] = (Math.random()*2-1) * (1 - i/bufferSize); }
+    const src = ctx.createBufferSource(); src.buffer = buffer;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, when);
+    g.gain.exponentialRampToValueAtTime(0.0005, when + dur);
+    src.connect(g); g.connect(gainNode);
+    src.start(when);
+  }
+  function tone(opts){
+    ensure();
+    const when = ctx.currentTime + (opts.start || 0);
+    playTone(when, opts.freq, opts.dur !== undefined ? opts.dur : 0.15, opts.type || 'sine', opts.vol !== undefined ? opts.vol : 0.4, sfxGain, opts.slideTo);
+  }
+  function noise(opts){
+    ensure();
+    const when = ctx.currentTime + (opts.start || 0);
+    playNoise(when, opts.dur !== undefined ? opts.dur : 0.2, opts.vol !== undefined ? opts.vol : 0.4, sfxGain);
+  }
+
+  const sfx = {
+    click(){ tone({freq:700, dur:0.05, type:'square', vol:0.22}); },
+    select(){ tone({freq:340, dur:0.06, type:'sine', vol:0.22}); },
+    success(){ [523.25,659.25,783.99].forEach((f,i)=>tone({freq:f, start:i*0.08, dur:0.15, type:'triangle', vol:0.28})); },
+    fail(){ tone({freq:220, slideTo:80, dur:0.25, type:'sawtooth', vol:0.28}); },
+    win(){ [523.25,659.25,783.99,1046.5].forEach((f,i)=>tone({freq:f, start:i*0.1, dur:0.2, type:'triangle', vol:0.32})); },
+    gameOver(){ [392,329.63,261.63,196].forEach((f,i)=>tone({freq:f, start:i*0.12, dur:0.18, type:'sawtooth', vol:0.28})); },
+    countdownGo(){ tone({freq:880, dur:0.2, type:'square', vol:0.32}); },
+    tick(){ tone({freq:1000, dur:0.03, type:'square', vol:0.12}); },
+    hint(){ tone({freq:450, dur:0.1, type:'sine', vol:0.24}); },
+  };
+
+  function scheduleStep(idx, when){
+    const barIndex = Math.floor(idx/16) % chords.length;
+    const chord = chords[barIndex];
+    const pos = idx % 16;
+    if(pos === 0) chord.notes.forEach(f => playTone(when, f, stepDur*15.2, 'sine', 0.05, musicGain));
+    if(pos === 0 || pos === 8) playTone(when, chord.root/2, stepDur*3.4, 'triangle', 0.11, musicGain);
+    if(pos % 2 === 0){
+      const arpIdx = (pos/2) % chord.notes.length;
+      playTone(when, chord.notes[arpIdx]*2, stepDur*0.85, 'triangle', 0.07, musicGain);
+    }
+  }
+  function schedulerTick(){
+    while(nextStepTime < ctx.currentTime + 0.2){
+      scheduleStep(stepCounter, nextStepTime);
+      nextStepTime += stepDur;
+      stepCounter++;
+    }
+  }
+  function startMusic(){
+    ensure(); resume();
+    if(musicPlaying) return;
+    musicPlaying = true;
+    stepCounter = 0;
+    nextStepTime = ctx.currentTime + 0.1;
+    schedulerTick();
+    schedulerTimer = setInterval(schedulerTick, 50);
+  }
+  function stopMusic(){ musicPlaying = false; if(schedulerTimer){ clearInterval(schedulerTimer); schedulerTimer = null; } }
+  function setMusicMuted(m){ musicMuted = m; if(musicGain) musicGain.gain.value = m ? 0 : musicVol; }
+  function setSfxMuted(m){ sfxMuted = m; if(sfxGain) sfxGain.gain.value = m ? 0 : sfxVol; }
+
+  return { ensure, resume, sfx, startMusic, stopMusic, setMusicMuted, setSfxMuted };
+})();
+
+let musicOn = true, sfxOn = true;
+document.getElementById('musicBtn').addEventListener('click', ()=>{
+  Audio1.resume();
+  musicOn = !musicOn;
+  Audio1.setMusicMuted(!musicOn);
+  document.getElementById('musicBtn').classList.toggle('muted', !musicOn);
+  document.getElementById('musicBtn').textContent = musicOn ? '🎵' : '🔇';
+});
+document.getElementById('sfxBtn').addEventListener('click', ()=>{
+  Audio1.resume();
+  sfxOn = !sfxOn;
+  Audio1.setSfxMuted(!sfxOn);
+  document.getElementById('sfxBtn').classList.toggle('muted', !sfxOn);
+  if(sfxOn) Audio1.sfx.click();
+});
+let musicStarted = false;
+function kickstartAudio(){
+  if(musicStarted) return;
+  musicStarted = true;
+  Audio1.resume();
+  Audio1.startMusic();
+  window.removeEventListener('pointerdown', kickstartAudio);
+  window.removeEventListener('keydown', kickstartAudio);
+}
+window.addEventListener('pointerdown', kickstartAudio, {once:true});
+window.addEventListener('keydown', kickstartAudio, {once:true});
+
+// ===== Shared Save Engine =====
+const SAVE_KEY = 'minigames-save-v1';
+function loadAll(){ try{ return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; }catch(e){ return {}; } }
+function saveField(field, value){
+  const all = loadAll();
+  all[field] = value;
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(all)); }catch(e){}
+}
+let dirty = false;
+function markDirty(){ dirty = true; }
+function flashSaved(){
+  const el = document.getElementById('saveFlash');
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), 1400);
+}
+setInterval(()=>{ if(dirty){ dirty = false; flashSaved(); } }, 30000);
+
+// ===== Particle helper =====
+function burstParticles(container, x, y, color, count){
+  count = count || 10;
+  for(let i=0;i<count;i++){
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = x+'px'; p.style.top = y+'px';
+    p.style.background = color; p.style.boxShadow = '0 0 6px '+color;
+    container.appendChild(p);
+    const angle = Math.random()*Math.PI*2;
+    const dist = 30 + Math.random()*50;
+    const dx = Math.cos(angle)*dist, dy = Math.sin(angle)*dist;
+    const dur = 400 + Math.random()*300;
+    p.animate([
+      { transform:'translate(0,0) scale(1)', opacity:1 },
+      { transform:`translate(${dx}px, ${dy}px) scale(0)`, opacity:0 }
+    ], { duration:dur, easing:'cubic-bezier(.2,.7,.3,1)' });
+    setTimeout(()=>p.remove(), dur+50);
+  }
+}
+
+// ===== World Capitals Riddles riddle data =====
+const RIDDLES = [{"clue":"I'm the city of lights, on the Seine I reside, capital of France, with a tower as my pride. What am I?","answers":["paris"],"hint":"The Louvre museum is here too."},{"clue":"I'm home to Big Ben and a river called the Thames, capital of England, one of the world's great names. What am I?","answers":["london"],"hint":"Buckingham Palace is here too."},{"clue":"I'm the capital where cherry blossoms bloom, of Japan I'm the heart, leaving little room for doubt. What am I?","answers":["tokyo"],"hint":"I'm one of the most populous cities on Earth."},{"clue":"I'm the capital built on seven hills of old, of Italy I'm the heart, ancient tales retold. What am I?","answers":["rome"],"hint":"The Colosseum stands within me."},{"clue":"I'm the capital of Russia, cold and grand, with Red Square and the Kremlin close at hand. What am I?","answers":["moscow"],"hint":"St. Basil's Cathedral is here."},{"clue":"I'm the capital of the USA, not New York you see, named for a founding father, that's me. What am I?","answers":["washington dc","washington","washington d.c."],"hint":"The White House is located here."},{"clue":"I'm the capital of Germany, once split by a wall, reunified now, standing tall. What am I?","answers":["berlin"],"hint":"The Brandenburg Gate is a famous landmark here."},{"clue":"I'm the capital of Egypt, near ancient pyramids' land, on the Nile River, in desert sand. What am I?","answers":["cairo"],"hint":"The Great Pyramids of Giza are nearby."},{"clue":"I'm the capital of China, with a Forbidden City inside, of an ancient dynasty, its former pride. What am I?","answers":["beijing"],"hint":"The Great Wall is not far from me."},{"clue":"I'm the capital of Canada, though not its biggest town, on the Ottawa River, wearing a small crown. What am I?","answers":["ottawa"],"hint":"Toronto is Canada's largest city, but not me."},{"clue":"I'm the capital of Australia, though not Sydney you'd guess, a planned city inland, I must confess. What am I?","answers":["canberra"],"hint":"I was purpose-built as a compromise capital."},{"clue":"I'm the capital of Spain, with flamenco flair, home to a royal palace rare. What am I?","answers":["madrid"],"hint":"The Prado Museum is here."},{"clue":"I'm the capital of India, teeming and vast, with Mughal history from the past. What am I?","answers":["new delhi","delhi"],"hint":"The Red Fort is a nearby landmark."},{"clue":"I'm the capital of Brazil, planned in a modern shape, built in the 1960s, quite an escape. What am I?","answers":["brasilia"],"hint":"I replaced Rio de Janeiro as capital in 1960."},{"clue":"I'm the capital of South Korea, tech-savvy and bright, home to K-pop stars, shining light. What am I?","answers":["seoul"],"hint":"The Han River runs through me."},{"clue":"I'm the capital of Greece, ancient and old, with the Parthenon's story often told. What am I?","answers":["athens"],"hint":"The Acropolis overlooks me."},{"clue":"I'm the capital of the Netherlands, canals wind through, though government sits elsewhere, that's true. What am I?","answers":["amsterdam"],"hint":"I'm known for my canals and bicycles."},{"clue":"I'm the capital of Turkey, though not Istanbul's fame, straddling continents isn't my claim. What am I?","answers":["ankara"],"hint":"Istanbul is Turkey's largest city, but not its capital."},{"clue":"I'm the capital of Mexico, high in elevation, built where the Aztecs had their nation. What am I?","answers":["mexico city"],"hint":"I was built atop the Aztec capital, Tenochtitlan."},{"clue":"I'm an executive capital of South Africa, one of three, legislative and judicial power sit apart from me. What am I?","answers":["pretoria"],"hint":"South Africa actually has three capitals — I'm the executive one."},{"clue":"I'm the capital of Kenya, on the savanna's edge, safaris nearby, on nature's ledge. What am I?","answers":["nairobi"],"hint":"A national park sits right at my border."},{"clue":"I'm the capital of Argentina, tango's home, on the Rio de la Plata, I roam. What am I?","answers":["buenos aires"],"hint":"I'm nicknamed the 'Paris of South America.'"},{"clue":"I'm the capital of Sweden, spread across many isles, connected by bridges for miles and miles. What am I?","answers":["stockholm"],"hint":"I'm built across 14 islands."}];
+
+const FIELD = 'riddle_worldcapitals';
+const ROUND_SECONDS = 60;
+const HINT_PENALTY = 3;
+const CORRECT_POINTS = 10;
+const CORRECT_POINTS_WITH_HINT = 6;
+
+function normalizeGuess(str){
+  return str.toLowerCase().trim().replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ').trim();
+}
+
+function levenshtein(a, b){
+  const m = a.length, n = b.length;
+  if(m === 0) return n;
+  if(n === 0) return m;
+  const dp = new Array(n+1);
+  for(let j=0;j<=n;j++) dp[j] = j;
+  for(let i=1;i<=m;i++){
+    let prev = dp[0];
+    dp[0] = i;
+    for(let j=1;j<=n;j++){
+      const temp = dp[j];
+      if(a[i-1] === b[j-1]) dp[j] = prev;
+      else dp[j] = Math.min(prev + 1, dp[j] + 1, dp[j-1] + 1);
+      prev = temp;
+    }
+  }
+  return dp[n];
+}
+
+function isLenientMatch(guess, answer){
+  if(!guess) return false;
+  if(guess === answer) return true;
+  if(answer.length > 3 && guess.length > 2){
+    const dist = levenshtein(guess, answer);
+    const threshold = answer.length <= 5 ? 1 : (answer.length <= 9 ? 2 : 3);
+    if(dist <= threshold) return true;
+  }
+  return false;
+}
+
+function checkAnswer(guess, riddle){
+  const normGuess = normalizeGuess(guess);
+  if(!normGuess) return false;
+  return riddle.answers.some(ans => isLenientMatch(normGuess, normalizeGuess(ans)));
+}
+
+let usedThisRound = new Set();
+let currentRiddle = null;
+let score = 0;
+let solvedCount = 0;
+let best = loadAll()[FIELD] || 0;
+let timeLeft = ROUND_SECONDS;
+let timerInterval = null;
+let gameActive = false;
+let hintUsedThisRiddle = false;
+
+const stage = document.getElementById('stage');
+const riddleText = document.getElementById('riddleText');
+const hintDisplay = document.getElementById('hintDisplay');
+const guessForm = document.getElementById('guessForm');
+const guessInput = document.getElementById('guessInput');
+const hintBtn = document.getElementById('hintBtn');
+const msgPop = document.getElementById('msgPop');
+const timeStat = document.getElementById('timeStat');
+const scoreStat = document.getElementById('scoreStat');
+const bestStat = document.getElementById('bestStat');
+const solvedStat = document.getElementById('solvedStat');
+const startOverlay = document.getElementById('startOverlay');
+const overOverlay = document.getElementById('overOverlay');
+const finalScore = document.getElementById('finalScore');
+const bestText = document.getElementById('bestText');
+const bestStartText = document.getElementById('bestStartText');
+const overTitle = document.getElementById('overTitle');
+
+bestStat.textContent = best;
+bestStartText.textContent = 'Best score: ' + best;
+
+function showMsg(text, color){
+  msgPop.textContent = text;
+  msgPop.style.color = color || '#fff';
+  msgPop.classList.add('show');
+  setTimeout(()=>msgPop.classList.remove('show'), 900);
+}
+
+function pickRiddle(){
+  let pool = RIDDLES.filter((_, i) => !usedThisRound.has(i));
+  if(pool.length === 0){
+    usedThisRound.clear();
+    pool = RIDDLES;
+  }
+  const chosenIdx = RIDDLES.indexOf(pool[Math.floor(Math.random()*pool.length)]);
+  usedThisRound.add(chosenIdx);
+  currentRiddle = RIDDLES[chosenIdx];
+  hintUsedThisRiddle = false;
+  riddleText.textContent = currentRiddle.clue;
+  hintDisplay.textContent = '';
+  hintDisplay.classList.remove('show');
+  guessInput.value = '';
+}
+
+function useHint(){
+  if(!gameActive || hintUsedThisRiddle) return;
+  hintUsedThisRiddle = true;
+  hintDisplay.textContent = '💡 ' + currentRiddle.hint;
+  hintDisplay.classList.add('show');
+  score = Math.max(0, score - HINT_PENALTY);
+  scoreStat.textContent = score;
+  Audio1.sfx.hint();
+  showMsg('-' + HINT_PENALTY + ' hint used', 'var(--gold)');
+}
+
+hintBtn.addEventListener('click', useHint);
+
+guessInput.addEventListener('focus', () => {
+  setTimeout(() => guessInput.scrollIntoView({behavior:'smooth', block:'center'}), 200);
+});
+
+guessForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  attemptSubmit();
+});
+
+function attemptSubmit(){
+  if(!gameActive) return;
+  const raw = guessInput.value;
+  if(!raw.trim()){
+    showMsg('Type a guess first');
+    return;
+  }
+  const isCorrect = checkAnswer(raw, currentRiddle);
+
+  if(isCorrect){
+    const pts = hintUsedThisRiddle ? CORRECT_POINTS_WITH_HINT : CORRECT_POINTS;
+    score += pts;
+    solvedCount++;
+    scoreStat.textContent = score;
+    solvedStat.textContent = solvedCount;
+    Audio1.sfx.success();
+    const stageRect = stage.getBoundingClientRect();
+    burstParticles(stage, stageRect.width/2, stageRect.height*0.35, 'var(--good)', 16);
+    showMsg('+' + pts + '! ' + currentRiddle.answers[0], 'var(--good)');
+    setTimeout(pickRiddle, 550);
+  } else {
+    Audio1.sfx.fail();
+    stage.classList.add('shakeStage');
+    setTimeout(()=>stage.classList.remove('shakeStage'), 350);
+    showMsg('Not quite, try again', 'var(--bad)');
+    guessInput.value = '';
+  }
+}
+
+function startTimer(){
+  clearInterval(timerInterval);
+  timeLeft = ROUND_SECONDS;
+  timeStat.textContent = timeLeft;
+  const startedAt = Date.now();
+  timerInterval = setInterval(() => {
+    const elapsed = Math.floor((Date.now() - startedAt) / 1000);
+    const remain = Math.max(0, ROUND_SECONDS - elapsed);
+    if(remain !== timeLeft){
+      timeLeft = remain;
+      timeStat.textContent = timeLeft;
+      if(timeLeft <= 10 && timeLeft > 0) Audio1.sfx.tick();
+    }
+    if(remain <= 0){
+      clearInterval(timerInterval);
+      endRound();
+    }
+  }, 200);
+}
+
+function endRound(){
+  gameActive = false;
+  clearInterval(timerInterval);
+  const isNewBest = score > best;
+  if(isNewBest){
+    best = score;
+    saveField(FIELD, best);
+    markDirty();
+  }
+  overTitle.textContent = isNewBest ? '🎉 New Best!' : "Time's Up!";
+  finalScore.textContent = score;
+  bestText.textContent = 'Best: ' + best + ' · Solved: ' + solvedCount;
+  bestStat.textContent = best;
+  if(score >= 60) Audio1.sfx.win();
+  else Audio1.sfx.gameOver();
+  overOverlay.classList.remove('hidden');
+}
+
+function startGame(){
+  Audio1.resume();
+  score = 0;
+  solvedCount = 0;
+  scoreStat.textContent = 0;
+  solvedStat.textContent = 0;
+  usedThisRound = new Set();
+  gameActive = true;
+  startOverlay.classList.add('hidden');
+  overOverlay.classList.add('hidden');
+  pickRiddle();
+  startTimer();
+}
+
+document.getElementById('startBtn').addEventListener('click', () => {
+  Audio1.sfx.click();
+  startGame();
+});
+document.getElementById('retryBtn').addEventListener('click', () => {
+  Audio1.sfx.click();
+  startGame();
+});
+</script>
+</body>
+</html>

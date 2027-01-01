@@ -1,0 +1,17 @@
+Consistency Check — music and sound credits. All are real recordings; nothing here is synthesized.
+
+MUSIC (Creative Commons Attribution 4.0 — https://creativecommons.org/licenses/by/4.0/)
+  music/local_forecast_elevator.mp3  "Local Forecast - Elevator" Kevin MacLeod (incompetech.com)
+  music/lobby_time.mp3               "Lobby Time"                Kevin MacLeod (incompetech.com)
+  music/airport_lounge.mp3           "Airport Lounge"            Kevin MacLeod (incompetech.com)
+  music/bossa_antigua.mp3            "Bossa Antigua"             Kevin MacLeod (incompetech.com)
+  music/wallpaper.mp3                "Wallpaper"                 Kevin MacLeod (incompetech.com)
+  Licensed under Creative Commons: By Attribution 4.0 License. Re-encoded to 128 kbps.
+
+SOUND EFFECTS (public domain / CC0)
+  die_0.mp3, die_1.mp3  "Splash, small #3" / "#6" — Joseph Sardin, BigSoundBank #1531 / #1534 — CC0
+  coin.mp3              "Coins #2" (first clink) — Joseph Sardin, BigSoundBank #0194 — CC0
+  check.mp3             camera shutter, "202 More Sound Effects" (Camera_01) — opengameart.org/content/202-more-sound-effects — CC0
+  clear.mp3             "Airplane Chime Sound Effect.ogg" — commons.wikimedia.org/wiki/File:Airplane_Chime_Sound_Effect.ogg — CC0
+  shift_0.mp3, shift_1.mp3  "Scrapes" (object dragged across cinder block, Stendhal) — opengameart.org/content/scrapes — CC0
+  ui.mp3                page flip, "10 Book Page Flips" by starninjas — opengameart.org/content/10-book-page-flips — CC0

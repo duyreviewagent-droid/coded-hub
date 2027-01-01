@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-minigames", "home": "/coded-hub/", "apps": [{"id": "cp-minigames", "pad": {"left": "arrows", "buttons": [["Space", "SPACE"], ["ShiftLeft", "SHIFT", "hold"], ["Enter", "OK"]]}}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Ocean Life: True or False</title>
+<style>
+:root{
+  --bg-1:#050b14; --bg-2:#08131f;
+  --panel:rgba(255,255,255,0.05); --panel-border:rgba(255,255,255,0.09);
+  --text:#eef1ff; --sub:#8b93b8;
+  --accent:#22d3ee; --accent2:#3b82f6;
+  --good:#4ade80; --bad:#f87171; --gold:#fbbf24;
+  --shadow:0 10px 30px rgba(0,0,0,0.45);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  margin:0; font-family:'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  background:
+    radial-gradient(circle at 15% 0%, #0b3a55 0%, transparent 45%),
+    radial-gradient(circle at 85% 100%, #0a2740 0%, transparent 45%),
+    linear-gradient(180deg, var(--bg-1), var(--bg-2));
+  color:var(--text); overflow:hidden; height:100vh; display:flex; flex-direction:column; user-select:none;
+}
+#app{ display:flex; flex-direction:column; height:100%; max-width:900px; margin:0 auto; width:100%; position:relative; }
+#topbar{ display:flex; align-items:center; gap:10px; padding:12px 14px; background:linear-gradient(180deg, rgba(255,255,255,0.04), transparent); border-bottom:1px solid var(--panel-border); flex-shrink:0; position:relative; z-index:20; }
+#titleText{ font-size:15px; font-weight:800; letter-spacing:3px; margin:0; flex:1; text-align:center; background:linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.iconBtn{ background:var(--panel); border:1px solid var(--panel-border); color:var(--text); width:36px;height:36px; border-radius:10px; font-size:16px; display:flex;align-items:center;justify-content:center; cursor:pointer; text-decoration:none; flex-shrink:0; transition:transform .12s ease; }
+.iconBtn:active{ transform:scale(0.9); }
+.iconBtn.muted{ opacity:0.4; }
+#saveFlash{ position:absolute; top:52px; right:14px; background:rgba(74,222,128,0.15); border:1px solid rgba(74,222,128,0.4); color:var(--good); font-size:11px; font-weight:700; letter-spacing:1px; padding:4px 10px; border-radius:20px; opacity:0; pointer-events:none; transform:translateY(-6px); transition:opacity .3s ease, transform .3s ease; z-index:30; }
+#saveFlash.show{ opacity:1; transform:translateY(0); }
+main{ flex:1; position:relative; padding:16px; overflow-y:auto; display:flex; flex-direction:column; min-height:0; }
+.hud{ display:flex; justify-content:space-between; align-items:center; padding:4px 4px 14px; font-size:13px; color:var(--sub); flex-wrap:wrap; gap:8px; }
+.hud .stat{ background:var(--panel); border:1px solid var(--panel-border); padding:6px 12px; border-radius:10px; }
+.hud .stat b{ color:var(--text); font-size:15px; }
+.stage{ flex:1; position:relative; border-radius:20px; border:1px solid var(--panel-border); background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.15)); overflow:hidden; box-shadow:inset 0 0 40px rgba(0,0,0,0.3); min-height:280px; }
+.overlay{ position:absolute; inset:0; background:rgba(6,8,18,0.72); backdrop-filter:blur(4px); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; padding:20px; z-index:15; }
+.overlay.hidden{ display:none; }
+.overlay h2{ margin:0; font-size:22px; }
+.overlay p{ margin:0; color:var(--sub); font-size:13px; max-width:340px; }
+.overlay .bigScore{ font-size:40px; font-weight:800; color:var(--gold); margin:4px 0; text-shadow:0 0 20px rgba(251,191,36,0.4); }
+.btn{ background:linear-gradient(135deg, var(--accent), var(--accent2)); color:#0a0e1c; border:none; font-weight:800; font-size:14px; padding:12px 26px; border-radius:14px; cursor:pointer; box-shadow:0 6px 18px rgba(94,231,255,0.25); transition:transform .12s ease; letter-spacing:.4px; }
+.btn:active{ transform:scale(0.95); }
+.btn.secondary{ background:var(--panel); color:var(--text); border:1px solid var(--panel-border); box-shadow:none; }
+.particle{ position:absolute; width:6px; height:6px; border-radius:50%; pointer-events:none; }
+::-webkit-scrollbar{ width:0; height:0; }
+
+/* MOBILE-HARDENING */
+input, textarea, select { font-size:16px; }
+button, a, .btn, .iconBtn { touch-action: manipulation; }
+#topbar { padding-top: calc(12px + env(safe-area-inset-top)); }
+#app { padding-bottom: env(safe-area-inset-bottom); }
+@media (max-width:480px){
+  .overlay h2{ font-size:19px; }
+  .overlay .bigScore{ font-size:32px; }
+  .btn{ padding:13px 22px; font-size:14px; }
+}
+
+/* game-specific */
+.decorLayer{ position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:1; }
+.decorItem{ position:absolute; font-size:22px; opacity:0.26; animation:floatUp linear infinite; filter:drop-shadow(0 0 6px rgba(0,0,0,0.3)); }
+@keyframes floatUp{ from{ transform:translateY(115%) translateX(0) rotate(-4deg); } to{ transform:translateY(-150%) translateX(20px) rotate(6deg); } }
+.bubble{ position:absolute; border-radius:50%; background:radial-gradient(circle at 30% 30%, rgba(255,255,255,0.5), rgba(255,255,255,0.05)); border:1px solid rgba(255,255,255,0.25); animation:bubbleUp linear infinite; }
+@keyframes bubbleUp{ from{ transform:translateY(110%); opacity:0.5; } to{ transform:translateY(-140%); opacity:0; } }
+#tfWrap{ position:relative; z-index:2; flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:26px; padding:20px; }
+#statementCard{
+  background:var(--panel); border:1px solid var(--panel-border); border-radius:20px;
+  padding:26px 22px; font-size:19px; font-weight:600; line-height:1.5; text-align:center;
+  max-width:520px; width:100%; transition:background .2s ease, border-color .2s ease;
+}
+#statementCard.flashGood{ background:rgba(74,222,128,0.18); border-color:var(--good); }
+#statementCard.flashBad{ background:rgba(248,113,113,0.18); border-color:var(--bad); }
+#topicTag{ font-size:11px; letter-spacing:2px; text-transform:uppercase; color:var(--accent); margin-bottom:10px; display:block; }
+#tfButtons{ display:flex; gap:16px; width:100%; max-width:440px; }
+.tfBtn{
+  flex:1; font-size:20px; font-weight:800; padding:20px 10px; border-radius:18px; cursor:pointer;
+  touch-action:manipulation; min-height:56px; border:2px solid; transition:transform .1s ease, filter .15s ease;
+}
+.tfBtn:active{ transform:scale(0.94); }
+#trueBtn{ background:rgba(74,222,128,0.14); border-color:var(--good); color:var(--good); }
+#falseBtn{ background:rgba(248,113,113,0.14); border-color:var(--bad); color:var(--bad); }
+.stage.shake{ animation:shakeIt .3s ease; }
+@keyframes shakeIt{
+  10%,90%{ transform:translateX(-3px); }
+  20%,80%{ transform:translateX(6px); }
+  30%,50%,70%{ transform:translateX(-9px); }
+  40%,60%{ transform:translateX(9px); }
+}
+#streakBadge{ font-size:12px; color:var(--gold); font-weight:700; min-height:16px; }
+#explainBox{ background:var(--panel); border:1px solid var(--panel-border); border-radius:12px; padding:10px 14px; font-size:12px; color:var(--sub); max-width:340px; }
+#explainBox b{ color:var(--text); }
+@media (max-width:480px){
+  #statementCard{ font-size:16px; padding:20px 16px; }
+  .tfBtn{ font-size:17px; padding:18px 8px; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <a class="iconBtn" href="../index.html" aria-label="Back to Minigames">←</a>
+    <h1 id="titleText">OCEAN LIFE: TRUE OR FALSE</h1>
+    <button id="musicBtn" class="iconBtn" aria-label="Toggle music">🎵</button>
+    <button id="sfxBtn" class="iconBtn" aria-label="Toggle sound effects">🔊</button>
+    <div id="saveFlash">SAVED</div>
+  </header>
+  <main>
+    <div class="hud">
+      <div class="stat">Streak: <b id="streakVal">0</b></div>
+      <div class="stat">Score: <b id="scoreVal">0</b></div>
+      <div class="stat">Best Streak: <b id="bestVal">0</b></div>
+    </div>
+    <div class="stage" id="stage">
+      <div class="decorLayer" id="decorLayer"></div>
+      <div id="tfWrap">
+        <div id="statementCard">
+          <span id="topicTag">Deep Sea</span>
+          <span id="statementText">Loading…</span>
+        </div>
+        <div id="tfButtons">
+          <button class="tfBtn" id="trueBtn">TRUE</button>
+          <button class="tfBtn" id="falseBtn">FALSE</button>
+        </div>
+        <div id="streakBadge"></div>
+      </div>
+      <div class="overlay" id="startOverlay">
+        <h2>🐠 Ocean Life: True or False</h2>
+        <p>Read the ocean fact and tap TRUE or FALSE. Keep a correct streak going for bonus points — one wrong answer ends the dive and reveals the right answer with a quick explanation.</p>
+        <button class="btn" id="startBtn">Start</button>
+      </div>
+      <div class="overlay hidden" id="overOverlay">
+        <h2 id="overTitle">Dive Over</h2>
+        <div class="bigScore" id="finalScore">0</div>
+        <p id="bestText">Best Streak: 0</p>
+        <div id="explainBox"></div>
+        <button class="btn" id="retryBtn">Play Again</button>
+        <a class="btn secondary" href="../index.html">Home</a>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+const Audio1 = (function(){
+  let ctx = null, master, musicGain, sfxGain;
+  let musicMuted = false, sfxMuted = false;
+  let musicVol = 0.3, sfxVol = 0.6;
+  let musicPlaying = false;
+  let schedulerTimer = null;
+  let nextStepTime = 0, stepCounter = 0;
+  const stepDur = 60 / 100 / 4;
+
+  const chords = [
+    { root: 220.00, notes: [220.00, 261.63, 329.63] },
+    { root: 174.61, notes: [174.61, 220.00, 261.63] },
+    { root: 261.63, notes: [261.63, 329.63, 392.00] },
+    { root: 196.00, notes: [196.00, 246.94, 293.66] },
+  ];
+
+  function ensure(){
+    if(ctx) return;
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain(); master.gain.value = 1; master.connect(ctx.destination);
+    musicGain = ctx.createGain(); musicGain.gain.value = musicMuted ? 0 : musicVol; musicGain.connect(master);
+    sfxGain = ctx.createGain(); sfxGain.gain.value = sfxMuted ? 0 : sfxVol; sfxGain.connect(master);
+  }
+  function resume(){ ensure(); if(ctx.state === 'suspended') ctx.resume(); }
+
+  function playTone(when, freq, dur, type, vol, gainNode, slideTo){
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, when);
+    if(slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), when + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0005, vol), when + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    osc.connect(g); g.connect(gainNode);
+    osc.start(when); osc.stop(when + dur + 0.03);
+  }
+  function playNoise(when, dur, vol, gainNode){
+    const bufferSize = Math.floor(ctx.sampleRate * dur);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for(let i=0;i<bufferSize;i++){ data[i] = (Math.random()*2-1) * (1 - i/bufferSize); }
+    const src = ctx.createBufferSource(); src.buffer = buffer;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, when);
+    g.gain.exponentialRampToValueAtTime(0.0005, when + dur);
+    src.connect(g); g.connect(gainNode);
+    src.start(when);
+  }
+  function tone(opts){
+    ensure();
+    const when = ctx.currentTime + (opts.start || 0);
+    playTone(when, opts.freq, opts.dur !== undefined ? opts.dur : 0.15, opts.type || 'sine', opts.vol !== undefined ? opts.vol : 0.4, sfxGain, opts.slideTo);
+  }
+  function noise(opts){
+    ensure();
+    const when = ctx.currentTime + (opts.start || 0);
+    playNoise(when, opts.dur !== undefined ? opts.dur : 0.2, opts.vol !== undefined ? opts.vol : 0.4, sfxGain);
+  }
+
+  const sfx = {
+    click(){ tone({freq:700, dur:0.05, type:'square', vol:0.22}); },
+    select(){ tone({freq:340, dur:0.06, type:'sine', vol:0.22}); },
+    success(){ [523.25,659.25,783.99].forEach((f,i)=>tone({freq:f, start:i*0.08, dur:0.15, type:'triangle', vol:0.28})); },
+    fail(){ tone({freq:220, slideTo:80, dur:0.25, type:'sawtooth', vol:0.28}); },
+    win(){ [523.25,659.25,783.99,1046.5].forEach((f,i)=>tone({freq:f, start:i*0.1, dur:0.2, type:'triangle', vol:0.32})); },
+    gameOver(){ [392,329.63,261.63,196].forEach((f,i)=>tone({freq:f, start:i*0.12, dur:0.18, type:'sawtooth', vol:0.28})); },
+    countdownGo(){ tone({freq:880, dur:0.2, type:'square', vol:0.32}); },
+    streak(){ tone({freq:988, dur:0.09, type:'triangle', vol:0.3}); },
+    splash(){ noise({dur:0.22, vol:0.3}); tone({freq:300, dur:0.15, type:'sine', vol:0.2, slideTo:180}); },
+    bloop(){ tone({freq:180, dur:0.2, type:'sine', vol:0.28, slideTo:90}); },
+  };
+
+  function scheduleStep(idx, when){
+    const barIndex = Math.floor(idx/16) % chords.length;
+    const chord = chords[barIndex];
+    const pos = idx % 16;
+    if(pos === 0) chord.notes.forEach(f => playTone(when, f, stepDur*15.2, 'sine', 0.05, musicGain));
+    if(pos === 0 || pos === 8) playTone(when, chord.root/2, stepDur*3.4, 'triangle', 0.11, musicGain);
+    if(pos % 2 === 0){
+      const arpIdx = (pos/2) % chord.notes.length;
+      playTone(when, chord.notes[arpIdx]*2, stepDur*0.85, 'triangle', 0.07, musicGain);
+    }
+  }
+  function schedulerTick(){
+    while(nextStepTime < ctx.currentTime + 0.2){
+      scheduleStep(stepCounter, nextStepTime);
+      nextStepTime += stepDur;
+      stepCounter++;
+    }
+  }
+  function startMusic(){
+    ensure(); resume();
+    if(musicPlaying) return;
+    musicPlaying = true;
+    stepCounter = 0;
+    nextStepTime = ctx.currentTime + 0.1;
+    schedulerTick();
+    schedulerTimer = setInterval(schedulerTick, 50);
+  }
+  function stopMusic(){ musicPlaying = false; if(schedulerTimer){ clearInterval(schedulerTimer); schedulerTimer = null; } }
+  function setMusicMuted(m){ musicMuted = m; if(musicGain) musicGain.gain.value = m ? 0 : musicVol; }
+  function setSfxMuted(m){ sfxMuted = m; if(sfxGain) sfxGain.gain.value = m ? 0 : sfxVol; }
+
+  return { ensure, resume, sfx, startMusic, stopMusic, setMusicMuted, setSfxMuted };
+})();
+
+let musicOn = true, sfxOn = true;
+document.getElementById('musicBtn').addEventListener('click', ()=>{
+  Audio1.resume();
+  musicOn = !musicOn;
+  Audio1.setMusicMuted(!musicOn);
+  document.getElementById('musicBtn').classList.toggle('muted', !musicOn);
+  document.getElementById('musicBtn').textContent = musicOn ? '🎵' : '🔇';
+});
+document.getElementById('sfxBtn').addEventListener('click', ()=>{
+  Audio1.resume();
+  sfxOn = !sfxOn;
+  Audio1.setSfxMuted(!sfxOn);
+  document.getElementById('sfxBtn').classList.toggle('muted', !sfxOn);
+  if(sfxOn) Audio1.sfx.click();
+});
+let musicStarted = false;
+function kickstartAudio(){
+  if(musicStarted) return;
+  musicStarted = true;
+  Audio1.resume();
+  Audio1.startMusic();
+  window.removeEventListener('pointerdown', kickstartAudio);
+  window.removeEventListener('keydown', kickstartAudio);
+}
+window.addEventListener('pointerdown', kickstartAudio, {once:true});
+window.addEventListener('keydown', kickstartAudio, {once:true});
+
+const SAVE_KEY = 'minigames-save-v1';
+function loadAll(){ try{ return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; }catch(e){ return {}; } }
+function saveField(field, value){
+  const all = loadAll();
+  all[field] = value;
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(all)); }catch(e){}
+}
+let dirty = false;
+function markDirty(){ dirty = true; }
+function flashSaved(){
+  const el = document.getElementById('saveFlash');
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), 1400);
+}
+setInterval(()=>{ if(dirty){ dirty = false; flashSaved(); } }, 30000);
+
+function burstParticles(container, x, y, color, count){
+  count = count || 10;
+  for(let i=0;i<count;i++){
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = x+'px'; p.style.top = y+'px';
+    p.style.background = color; p.style.boxShadow = '0 0 6px '+color;
+    container.appendChild(p);
+    const angle = Math.random()*Math.PI*2;
+    const dist = 30 + Math.random()*50;
+    const dx = Math.cos(angle)*dist, dy = Math.sin(angle)*dist;
+    const dur = 400 + Math.random()*300;
+    p.animate([
+      { transform:'translate(0,0) scale(1)', opacity:1 },
+      { transform:`translate(${dx}px, ${dy}px) scale(0)`, opacity:0 }
+    ], { duration:dur, easing:'cubic-bezier(.2,.7,.3,1)' });
+    setTimeout(()=>p.remove(), dur+50);
+  }
+}
+
+/* ---------------- decorative background: fish + rising bubbles ---------------- */
+const DECOR_EMOJI = ['🐠','🐙','🦑','🐡','🐬','🦈'];
+(function spawnDecor(){
+  const layer = document.getElementById('decorLayer');
+  for(let i=0;i<6;i++){
+    const s = document.createElement('span');
+    s.className = 'decorItem';
+    s.textContent = DECOR_EMOJI[i % DECOR_EMOJI.length];
+    s.style.left = (Math.random()*90 + 2) + '%';
+    s.style.animationDuration = (16 + Math.random()*10) + 's';
+    s.style.animationDelay = (-Math.random()*22) + 's';
+    layer.appendChild(s);
+  }
+  for(let i=0;i<10;i++){
+    const b = document.createElement('span');
+    b.className = 'bubble';
+    const size = 5 + Math.random()*10;
+    b.style.width = size+'px'; b.style.height = size+'px';
+    b.style.left = (Math.random()*94 + 2) + '%';
+    b.style.animationDuration = (6 + Math.random()*7) + 's';
+    b.style.animationDelay = (-Math.random()*10) + 's';
+    layer.appendChild(b);
+  }
+})();
+
+/* ---------------- Ocean Life True or False content ---------------- */
+
+const STATEMENTS = [
+  { topic:'Octopuses', text:"Octopuses have three hearts.", answer:true, explain:"Two hearts pump blood to the gills and one pumps it to the rest of the body." },
+  { topic:'Octopuses', text:"Octopus blood is blue.", answer:true, explain:"Their blood uses copper-based hemocyanin instead of iron-based hemoglobin, giving it a blue tint." },
+  { topic:'Jellyfish', text:"A group of jellyfish is called a 'smack.'", answer:true, explain:"When jellyfish gather in large numbers, the group is called a smack (or sometimes a bloom)." },
+  { topic:'Jellyfish', text:"Jellyfish have brains.", answer:false, explain:"Jellyfish have no brain — just a simple network of nerves called a nerve net." },
+  { topic:'Sharks', text:"A shark's skeleton is made of cartilage, not bone.", answer:true, explain:"Sharks belong to a group of fish whose skeletons are entirely cartilaginous." },
+  { topic:'Sharks', text:"Great white sharks can enter a trance-like stillness called tonic immobility when flipped upside down.", answer:true, explain:"Many shark species freeze into tonic immobility when inverted, a reflex researchers use safely for study." },
+  { topic:'Whales', text:"The blue whale is considered the loudest animal on Earth.", answer:true, explain:"Blue whale calls can exceed 180 decibels, louder than a jet engine at close range." },
+  { topic:'Dolphins', text:"Dolphins sleep with only one half of their brain active at a time.", answer:true, explain:"This lets them keep swimming and surfacing to breathe while still resting." },
+  { topic:'Seahorses', text:"Female seahorses are the ones that carry and give birth to the young.", answer:false, explain:"It's the male seahorse that carries fertilized eggs in a pouch until they hatch." },
+  { topic:'Jellyfish', text:"The immortal jellyfish can reverse its own aging process.", answer:true, explain:"Turritopsis dohrnii can revert to an earlier life stage instead of dying, effectively resetting its life cycle." },
+  { topic:'Mammals', text:"Sea otters hold hands while sleeping to keep from drifting apart.", answer:true, explain:"Otters often link paws or wrap themselves in kelp so ocean currents don't separate them while they nap." },
+  { topic:'Sharks', text:"Every shark species must keep swimming constantly or it will sink and suffocate.", answer:false, explain:"Some species must swim continuously, but many others can pump water over their gills while resting on the seafloor." },
+  { topic:'Symbiosis', text:"Clownfish and sea anemones have a relationship that benefits both animals.", answer:true, explain:"Clownfish get protection from predators inside the anemone's stinging tentacles, while they help keep it clean and ward off some threats." },
+  { topic:'Geography', text:"The Mariana Trench is the deepest known part of the ocean.", answer:true, explain:"Its deepest point, the Challenger Deep, reaches nearly 11,000 meters below the surface." },
+  { topic:'Starfish', text:"Starfish have eyes located on the tips of their arms.", answer:true, explain:"Each arm typically has a simple light-sensing eyespot at its tip." },
+  { topic:'Fish', text:"A pufferfish can inflate to several times its normal size when threatened.", answer:true, explain:"They rapidly gulp water (or air out of water) to balloon up and deter predators." },
+  { topic:'Sharks', text:"Whale sharks are actually a species of whale.", answer:false, explain:"Despite the name and huge size, whale sharks are fish — the largest shark species, not a whale." },
+  { topic:'Exploration', text:"Humans have fully explored and mapped the entire ocean floor.", answer:false, explain:"More than 80% of the ocean remains unexplored and unmapped in detail." },
+  { topic:'Coral', text:"Coral reefs are made up of colonies of tiny living organisms.", answer:true, explain:"Coral reefs are built by colonies of coral polyps, small soft-bodied marine animals." },
+  { topic:'Reptiles', text:"Sea turtles can hold their breath for several hours while resting.", answer:true, explain:"Resting sea turtles slow their metabolism and can stay submerged for hours between breaths." },
+  { topic:'Invertebrates', text:"The giant squid is the largest known invertebrate on Earth.", answer:true, explain:"Giant squid can reach lengths of over 12 meters, making them the largest invertebrates known." },
+  { topic:'Crustaceans', text:"Some lobsters can live for over 100 years.", answer:true, explain:"Lobsters grow throughout their lives and some individuals are estimated to live past a century." },
+  { topic:'Deep Sea', text:"Anglerfish use a glowing lure to attract prey in the dark ocean depths.", answer:true, explain:"Female anglerfish have a bioluminescent appendage that draws curious prey close enough to catch." },
+  { topic:'Rays', text:"Manta rays use their teeth to bite and feed on large fish.", answer:false, explain:"Manta rays are filter feeders that strain plankton from the water; their small teeth aren't used for biting prey." },
+  { topic:'Fish', text:"Electric eels can generate a shock of several hundred volts.", answer:true, explain:"Electric eels can produce jolts of up to around 600 volts to stun prey or deter predators." },
+  { topic:'Starfish', text:"Starfish are technically classified as fish.", answer:false, explain:"Starfish are echinoderms, a completely different group from fish, and have no gills, scales, or backbone." },
+  { topic:'Ocean Science', text:"Ocean tides are caused mainly by the moon's gravitational pull.", answer:true, explain:"The moon's gravity, along with the sun's to a lesser extent, pulls on Earth's water to create tides." },
+  { topic:'Dolphins', text:"Orcas, or killer whales, are actually the largest species of dolphin.", answer:true, explain:"Despite the name, orcas belong to the dolphin family and are its largest member." },
+  { topic:'Crustaceans', text:"Some species of shrimp can produce their own light through bioluminescence.", answer:true, explain:"Certain deep-sea shrimp emit light, sometimes to startle predators or communicate." },
+  { topic:'Whales', text:"The blue whale is the largest animal known to have ever lived on Earth.", answer:true, explain:"Blue whales are larger than any known dinosaur, reaching lengths over 30 meters." },
+  { topic:'Fish', text:"Flying fish can glide above the water's surface using their fins.", answer:true, explain:"Flying fish use enlarged pectoral fins to glide through the air for distances after leaping from the water." },
+  { topic:'Sharks', text:"Sharks can detect a single drop of blood from miles away in the ocean.", answer:false, explain:"This popular claim is exaggerated — sharks have very sensitive smell, but not literally to a single drop across miles." },
+  { topic:'Coral', text:"Coral reefs cover less than 1% of the ocean floor but support roughly a quarter of marine species.", answer:true, explain:"Reefs are small in area but are extraordinarily biodiverse ecosystems." },
+  { topic:'Octopuses', text:"The mimic octopus can imitate the appearance and movement of other sea animals.", answer:true, explain:"It can impersonate creatures like lionfish, sea snakes, and flatfish to avoid predators." },
+  { topic:'Whales', text:"Krill are a primary food source for many baleen whales, including blue whales.", answer:true, explain:"Baleen whales filter huge amounts of krill and other small organisms from seawater to feed." },
+  { topic:'Jellyfish', text:"Every jellyfish sting is dangerous to humans.", answer:false, explain:"Many jellyfish species have mild or completely harmless stings to humans; only some, like the box jellyfish, are seriously dangerous." },
+  { topic:'Fish', text:"The ocean sunfish (Mola mola) can weigh nearly as much as a small car.", answer:true, explain:"Ocean sunfish are among the heaviest bony fish, with some individuals exceeding 1,000 kg." },
+  { topic:'Invertebrates', text:"Sea cucumbers can expel some of their internal organs as a defense mechanism.", answer:true, explain:"Some sea cucumbers eject sticky internal organs to entangle or deter predators, then regenerate them." },
+  { topic:'Sharks', text:"Great white sharks are the largest predatory fish in the ocean.", answer:true, explain:"Great whites are the largest known predatory fish, though whale sharks (filter feeders) are larger overall." },
+  { topic:'Dolphins', text:"Dolphins use echolocation to navigate and hunt.", answer:true, explain:"Dolphins emit clicks and interpret the returning echoes to sense their surroundings and locate prey." },
+  { topic:'Geography', text:"The Pacific Ocean holds more water than all the other oceans combined.", answer:true, explain:"The Pacific is by far the largest and deepest ocean, holding roughly half of the world's ocean water." },
+  { topic:'Crustaceans', text:"Barnacles attach permanently to a surface and stay in that one spot for their adult lives.", answer:true, explain:"After a mobile larval stage, adult barnacles cement themselves in place and never move again." },
+  { topic:'Cephalopods', text:"Cuttlefish can change both the color and the texture of their skin.", answer:true, explain:"Cuttlefish can raise bumps called papillae on their skin in addition to shifting color, for camouflage or display." },
+  { topic:'Sharks', text:"Hammerhead sharks use their wide heads to help pin down stingrays while hunting.", answer:true, explain:"Their broad heads let them pin prey like stingrays against the seafloor while feeding." },
+];
+
+const statementText = document.getElementById('statementText');
+const topicTag = document.getElementById('topicTag');
+const statementCard = document.getElementById('statementCard');
+const streakVal = document.getElementById('streakVal');
+const scoreVal = document.getElementById('scoreVal');
+const bestVal = document.getElementById('bestVal');
+const streakBadge = document.getElementById('streakBadge');
+const stage = document.getElementById('stage');
+const startOverlay = document.getElementById('startOverlay');
+const overOverlay = document.getElementById('overOverlay');
+const overTitle = document.getElementById('overTitle');
+const finalScore = document.getElementById('finalScore');
+const bestText = document.getElementById('bestText');
+const explainBox = document.getElementById('explainBox');
+const startBtn = document.getElementById('startBtn');
+const retryBtn = document.getElementById('retryBtn');
+const trueBtn = document.getElementById('trueBtn');
+const falseBtn = document.getElementById('falseBtn');
+
+let best = loadAll()['truefalse_ocean'] || 0;
+bestVal.textContent = best;
+
+let streak = 0, score = 0, playing = false, roundLocked = false, currentStatement = null;
+let deck = [], deckPos = 0;
+let roundTimeouts = [];
+function clearRoundTimeouts(){ roundTimeouts.forEach(id=>clearTimeout(id)); roundTimeouts = []; }
+function after(ms, fn){ const id = setTimeout(fn, ms); roundTimeouts.push(id); return id; }
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function refillDeck(){
+  deck = shuffle(STATEMENTS);
+  deckPos = 0;
+}
+
+function updateHud(){
+  streakVal.textContent = streak;
+  scoreVal.textContent = score;
+  streakBadge.textContent = streak >= 3 ? ('🔥 ' + streak + ' in a row!') : '';
+}
+
+function nextStatement(){
+  if(deckPos >= deck.length) refillDeck();
+  currentStatement = deck[deckPos++];
+  topicTag.textContent = currentStatement.topic;
+  statementText.textContent = currentStatement.text;
+  statementCard.classList.remove('flashGood','flashBad');
+  roundLocked = false;
+}
+
+function answer(choice){
+  if(!playing || roundLocked) return;
+  roundLocked = true;
+  const correct = choice === currentStatement.answer;
+  const rect = statementCard.getBoundingClientRect();
+  const stageRect = stage.getBoundingClientRect();
+  const cx = rect.left + rect.width/2 - stageRect.left;
+  const cy = rect.top + rect.height/2 - stageRect.top;
+
+  if(correct){
+    streak += 1;
+    score += 10 + Math.min(streak,15)*3;
+    statementCard.classList.add('flashGood');
+    burstParticles(stage, cx, cy, 'var(--good)', 14);
+    if(sfxOn){ Audio1.sfx.success(); Audio1.sfx.bloop(); if(streak>=3 && streak%3===0) Audio1.sfx.streak(); }
+    updateHud();
+    after(420, ()=>{ if(playing) nextStatement(); });
+  } else {
+    statementCard.classList.add('flashBad');
+    stage.classList.add('shake');
+    burstParticles(stage, cx, cy, 'var(--bad)', 12);
+    if(sfxOn){ Audio1.sfx.fail(); Audio1.sfx.splash(); }
+    after(400, ()=>stage.classList.remove('shake'));
+    after(650, endGame);
+  }
+}
+
+trueBtn.addEventListener('pointerdown', ()=>answer(true));
+falseBtn.addEventListener('pointerdown', ()=>answer(false));
+
+function startGame(){
+  clearRoundTimeouts();
+  streak = 0; score = 0; playing = true;
+  refillDeck();
+  updateHud();
+  startOverlay.classList.add('hidden');
+  overOverlay.classList.add('hidden');
+  nextStatement();
+  if(sfxOn) Audio1.sfx.countdownGo();
+}
+
+function endGame(){
+  playing = false;
+  clearRoundTimeouts();
+  const wasStatement = currentStatement;
+  if(streak > best){
+    best = streak;
+    saveField('truefalse_ocean', best);
+    markDirty();
+    bestVal.textContent = best;
+    overTitle.textContent = '🎉 New Best Streak!';
+  } else {
+    overTitle.textContent = 'Dive Over';
+  }
+  finalScore.textContent = streak;
+  bestText.textContent = 'Best Streak: ' + best;
+  if(wasStatement){
+    explainBox.innerHTML = 'Correct answer: <b>' + (wasStatement.answer ? 'TRUE' : 'FALSE') + '</b><br>' + wasStatement.explain;
+  } else {
+    explainBox.innerHTML = '';
+  }
+  overOverlay.classList.remove('hidden');
+  if(sfxOn) Audio1.sfx.gameOver();
+}
+
+startBtn.addEventListener('click', ()=>{ Audio1.resume(); startGame(); });
+retryBtn.addEventListener('click', ()=>{ Audio1.resume(); startGame(); });
+</script>
+</body>
+</html>

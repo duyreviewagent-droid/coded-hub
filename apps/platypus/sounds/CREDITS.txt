@@ -1,0 +1,6 @@
+Sound recordings used in Platypus In Water — all CC0 (public domain), from OpenGameArt.org:
+- "40 CC0 water / splash / slime SFX" by rubberduck — splash_*, slurp_*, bubble_0, loop_water
+- "7 eating crunches" — crunch_*
+- "Park Ambiences" by Thimras — amb_water
+- "Ambient Bird Sounds" by isaiah658 — amb_birds
+Everything else (underwater ambience, swim strokes, the King's court, the shark, music) is generated live by the game.

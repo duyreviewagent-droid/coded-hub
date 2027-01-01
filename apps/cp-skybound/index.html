@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-skybound", "home": "/coded-hub/", "apps": [{"id": "cp-skybound", "pad": null}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Skybound</title>
+<link rel="icon" href="icon.png">
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #000; }
+  body { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+         -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+  canvas { display: block; position: fixed; left: 0; top: 0; touch-action: none; outline: none; }
+  #hud { z-index: 2; }
+  /* SceneKit camera vignetting (intensity 0.35, power 0.8) */
+  #vig { position: fixed; inset: 0; z-index: 1; pointer-events: none;
+         background: radial-gradient(ellipse 75% 75% at 50% 50%, rgba(0,0,0,0) 35%, rgba(0,0,0,0.12) 70%, rgba(0,0,0,0.35) 120%); }
+  #loading { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center;
+             background: radial-gradient(ellipse at 50% 30%, #1f4f8a 0%, #0b1a33 60%, #000 100%); color: #fff;
+             font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif; transition: opacity .6s; }
+  #loading h1 { font-weight: 800; font-size: 64px; letter-spacing: 0.35em; margin: 0 0 6px 0.35em; }
+  #loading h2 { font-weight: 600; font-size: 18px; color: #ffcc73; margin: 0 0 40px; letter-spacing: 0.1em; }
+  #loading .bar { width: 320px; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.15); overflow: hidden; }
+  #loading .bar div { height: 100%; width: 0; background: #7fe6ff; transition: width .25s; }
+  #loading p { font-size: 14px; color: rgba(255,255,255,0.7); margin-top: 14px; }
+  #err { position: fixed; left: 20px; bottom: 20px; right: 20px; z-index: 9; color: #ff8a7a; font: 13px Menlo, monospace; white-space: pre-wrap; display: none; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="vig"></div>
+<canvas id="hud"></canvas>
+<div id="loading"><h1>SKYBOUND</h1><h2>FLIGHT SIMULATOR</h2><div class="bar"><div id="bar"></div></div><p id="status">loading…</p></div>
+<div id="err"></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

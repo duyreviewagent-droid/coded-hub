@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-minigames", "home": "/coded-hub/", "apps": [{"id": "cp-minigames", "pad": {"left": "arrows", "buttons": [["Space", "SPACE"], ["ShiftLeft", "SHIFT", "hold"], ["Enter", "OK"]]}}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Biology Memory Match</title>
+<style>
+:root{
+  --bg-1:#070912; --bg-2:#0d1224;
+  --panel:rgba(255,255,255,0.05); --panel-border:rgba(255,255,255,0.09);
+  --text:#eef1ff; --sub:#8b93b8;
+  --accent:#5ee7ff; --accent2:#c084fc;
+  --good:#4ade80; --bad:#f87171; --gold:#fbbf24;
+  --shadow:0 10px 30px rgba(0,0,0,0.45);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  margin:0; font-family:'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  background:
+    radial-gradient(circle at 15% 0%, #1a2350 0%, transparent 45%),
+    radial-gradient(circle at 85% 100%, #2a1548 0%, transparent 45%),
+    linear-gradient(180deg, var(--bg-1), var(--bg-2));
+  color:var(--text); overflow:hidden; height:100vh; display:flex; flex-direction:column; user-select:none;
+}
+#app{ display:flex; flex-direction:column; height:100%; max-width:900px; margin:0 auto; width:100%; position:relative; }
+#topbar{ display:flex; align-items:center; gap:10px; padding:12px 14px; background:linear-gradient(180deg, rgba(255,255,255,0.04), transparent); border-bottom:1px solid var(--panel-border); flex-shrink:0; position:relative; z-index:20; }
+#titleText{ font-size:15px; font-weight:800; letter-spacing:3px; margin:0; flex:1; text-align:center; background:linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.iconBtn{ background:var(--panel); border:1px solid var(--panel-border); color:var(--text); width:36px;height:36px; border-radius:10px; font-size:16px; display:flex;align-items:center;justify-content:center; cursor:pointer; text-decoration:none; flex-shrink:0; transition:transform .12s ease; }
+.iconBtn:active{ transform:scale(0.9); }
+.iconBtn.muted{ opacity:0.4; }
+#saveFlash{ position:absolute; top:52px; right:14px; background:rgba(74,222,128,0.15); border:1px solid rgba(74,222,128,0.4); color:var(--good); font-size:11px; font-weight:700; letter-spacing:1px; padding:4px 10px; border-radius:20px; opacity:0; pointer-events:none; transform:translateY(-6px); transition:opacity .3s ease, transform .3s ease; z-index:30; }
+#saveFlash.show{ opacity:1; transform:translateY(0); }
+main{ flex:1; position:relative; padding:16px; overflow-y:auto; display:flex; flex-direction:column; min-height:0; }
+.hud{ display:flex; justify-content:space-between; align-items:center; padding:4px 4px 14px; font-size:13px; color:var(--sub); flex-wrap:wrap; gap:8px; }
+.hud .stat{ background:var(--panel); border:1px solid var(--panel-border); padding:6px 12px; border-radius:10px; }
+.hud .stat b{ color:var(--text); font-size:15px; }
+.stage{ flex:1; position:relative; border-radius:20px; border:1px solid var(--panel-border); background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.15)); overflow:hidden; box-shadow:inset 0 0 40px rgba(0,0,0,0.3); min-height:280px; }
+.overlay{ position:absolute; inset:0; background:rgba(6,8,18,0.72); backdrop-filter:blur(4px); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; padding:20px; z-index:15; }
+.overlay.hidden{ display:none; }
+.overlay h2{ margin:0; font-size:22px; }
+.overlay p{ margin:0; color:var(--sub); font-size:13px; max-width:340px; }
+.overlay .bigScore{ font-size:40px; font-weight:800; color:var(--gold); margin:4px 0; text-shadow:0 0 20px rgba(251,191,36,0.4); }
+.btn{ background:linear-gradient(135deg, var(--accent), var(--accent2)); color:#0a0e1c; border:none; font-weight:800; font-size:14px; padding:12px 26px; border-radius:14px; cursor:pointer; box-shadow:0 6px 18px rgba(94,231,255,0.25); transition:transform .12s ease; letter-spacing:.4px; }
+.btn:active{ transform:scale(0.95); }
+.btn.secondary{ background:var(--panel); color:var(--text); border:1px solid var(--panel-border); box-shadow:none; }
+.particle{ position:absolute; width:6px; height:6px; border-radius:50%; pointer-events:none; }
+::-webkit-scrollbar{ width:0; height:0; }
+
+input, textarea, select { font-size:16px; } /* prevents iOS Safari auto-zoom on focus */
+button, a, .btn, .iconBtn { touch-action: manipulation; } /* kills the 300ms tap delay */
+#topbar { padding-top: calc(12px + env(safe-area-inset-top)); }
+#app { padding-bottom: env(safe-area-inset-bottom); }
+@media (max-width:480px){
+  .overlay h2{ font-size:19px; }
+  .overlay .bigScore{ font-size:32px; }
+  .btn{ padding:13px 22px; font-size:14px; } /* keep tap targets >=44px tall */
+}
+
+:root{ --accent:#34d399; --accent2:#a3e635; --card-radius:16px; }
+.stage{ overflow-y:auto; overflow-x:hidden; }
+.decor{ position:absolute; inset:0; z-index:0; pointer-events:none; overflow:hidden; }
+.decor span{ position:absolute; font-size:54px; opacity:0.12; filter:blur(0.3px); animation:decorFloat 9s ease-in-out infinite; }
+@keyframes decorFloat{ 0%,100%{ transform:translateY(0) rotate(0deg); } 50%{ transform:translateY(-18px) rotate(8deg); } }
+.grid{ position:relative; z-index:1; display:grid; grid-template-columns:repeat(4,1fr); gap:8px; padding:12px; width:100%; height:100%; align-content:center; }
+.card{ background:none; border:none; padding:0; margin:0; cursor:pointer; touch-action:manipulation; perspective:700px; width:100%; aspect-ratio:1/1; }
+.card:disabled{ cursor:default; }
+.cardInner{ position:relative; width:100%; height:100%; transition:transform .4s cubic-bezier(.2,.7,.3,1); transform-style:preserve-3d; }
+.card.flipped .cardInner{ transform:rotateY(180deg); }
+.cardFace{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:clamp(18px,7vw,32px); border-radius:var(--card-radius); backface-visibility:hidden; border:1px solid var(--panel-border); box-shadow:var(--shadow); }
+.cardBack{ background:linear-gradient(135deg, var(--accent), var(--accent2)); color:rgba(10,14,28,0.55); position:relative; overflow:hidden; }
+.cardBack::after{ content:''; position:absolute; inset:0; background:repeating-linear-gradient(45deg, rgba(10,14,28,0.06) 0 6px, transparent 6px 12px); }
+.cardFront{ background:#141a30; transform:rotateY(180deg); }
+.card.matched .cardFront{ background:linear-gradient(135deg, rgba(74,222,128,0.28), rgba(74,222,128,0.08)); border-color:rgba(74,222,128,0.55); }
+.card.matched{ animation:pulseMatch .5s ease; }
+@keyframes pulseMatch{ 0%{ transform:scale(1); } 45%{ transform:scale(1.09); } 100%{ transform:scale(1); } }
+.card.mismatch .cardInner{ animation:shakeCard .3s ease; }
+@keyframes shakeCard{ 0%,100%{ transform:rotateY(180deg) translateX(0); } 25%{ transform:rotateY(180deg) translateX(-5px); } 75%{ transform:rotateY(180deg) translateX(5px); } }
+.helix{ position:absolute; top:0; bottom:0; width:2px; background:linear-gradient(180deg, transparent, rgba(163,230,53,0.35), transparent); animation:helixDrift 6s ease-in-out infinite; z-index:0; pointer-events:none; }
+@keyframes helixDrift{ 0%,100%{ transform:translateX(0); } 50%{ transform:translateX(10px); } }
+@media (max-width:480px){
+  .grid{ gap:6px; padding:8px; }
+  .cardFace{ font-size:clamp(16px,6.5vw,26px); }
+  .decor span{ font-size:38px; }
+}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <a class="iconBtn" href="../index.html" aria-label="Back to Minigames">←</a>
+    <h1 id="titleText">BIOLOGY MEMORY MATCH</h1>
+    <button id="musicBtn" class="iconBtn" aria-label="Toggle music">🎵</button>
+    <button id="sfxBtn" class="iconBtn" aria-label="Toggle sound effects">🔊</button>
+    <div id="saveFlash">SAVED</div>
+  </header>
+  <main>
+    <div class="hud">
+      <div class="stat">Pairs <b id="pairsStat">0/8</b></div>
+      <div class="stat">Moves <b id="movesStat">0</b></div>
+      <div class="stat">Time <b id="timeStat">0:00</b></div>
+      <div class="stat">Best <b id="bestStat">—</b></div>
+    </div>
+    <div class="stage">
+      <div class="decor" aria-hidden="true"><span style="left:10%; top:14%; animation-delay:0.0s;">🧬</span><span style="left:48%; top:50%; animation-delay:1.6s;">🌱</span><span style="left:78%; top:72%; animation-delay:3.0s;">🦠</span></div>
+      <div class="helix" style="left:20%;"></div>
+      <div class="helix" style="left:80%;"></div>
+      <div class="grid" id="grid"></div>
+      <div class="overlay" id="startOverlay">
+        <h2>🧬 Biology Memory Match</h2>
+        <p>Flip two cards to pair up cells, DNA and living things. Find all 8 pairs in as few moves as possible!</p>
+        <button class="btn" id="startBtn">Start</button>
+      </div>
+      <div class="overlay hidden" id="overOverlay">
+        <h2 id="overTitle">🧬 Life Decoded!</h2>
+        <div class="bigScore" id="finalScore">0</div>
+        <p id="timeText">Time: 0:00</p>
+        <p id="bestText">Best: —</p>
+        <button class="btn" id="retryBtn">Play Again</button>
+        <a class="btn secondary" href="../index.html">Home</a>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+const Audio1 = (function(){
+  let ctx = null, master, musicGain, sfxGain;
+  let musicMuted = false, sfxMuted = false;
+  let musicVol = 0.3, sfxVol = 0.6;
+  let musicPlaying = false;
+  let schedulerTimer = null;
+  let nextStepTime = 0, stepCounter = 0;
+  const stepDur = 60 / 100 / 4; // 100bpm 16th notes
+
+  const chords = [
+    { root: 220.00, notes: [220.00, 261.63, 329.63] }, // Am
+    { root: 174.61, notes: [174.61, 220.00, 261.63] }, // F
+    { root: 261.63, notes: [261.63, 329.63, 392.00] }, // C
+    { root: 196.00, notes: [196.00, 246.94, 293.66] }, // G
+  ];
+
+  function ensure(){
+    if(ctx) return;
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain(); master.gain.value = 1; master.connect(ctx.destination);
+    musicGain = ctx.createGain(); musicGain.gain.value = musicMuted ? 0 : musicVol; musicGain.connect(master);
+    sfxGain = ctx.createGain(); sfxGain.gain.value = sfxMuted ? 0 : sfxVol; sfxGain.connect(master);
+  }
+  function resume(){ ensure(); if(ctx.state === 'suspended') ctx.resume(); }
+
+  function playTone(when, freq, dur, type, vol, gainNode, slideTo){
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, when);
+    if(slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), when + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0005, vol), when + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    osc.connect(g); g.connect(gainNode);
+    osc.start(when); osc.stop(when + dur + 0.03);
+  }
+  function playNoise(when, dur, vol, gainNode){
+    const bufferSize = Math.floor(ctx.sampleRate * dur);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for(let i=0;i<bufferSize;i++){ data[i] = (Math.random()*2-1) * (1 - i/bufferSize); }
+    const src = ctx.createBufferSource(); src.buffer = buffer;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, when);
+    g.gain.exponentialRampToValueAtTime(0.0005, when + dur);
+    src.connect(g); g.connect(gainNode);
+    src.start(when);
+  }
+  function tone(opts){
+    ensure();
+    const when = ctx.currentTime + (opts.start || 0);
+    playTone(when, opts.freq, opts.dur !== undefined ? opts.dur : 0.15, opts.type || 'sine', opts.vol !== undefined ? opts.vol : 0.4, sfxGain, opts.slideTo);
+  }
+  function noise(opts){
+    ensure();
+    const when = ctx.currentTime + (opts.start || 0);
+    playNoise(when, opts.dur !== undefined ? opts.dur : 0.2, opts.vol !== undefined ? opts.vol : 0.4, sfxGain);
+  }
+
+  const sfx = {
+    click(){ tone({freq:700, dur:0.05, type:'square', vol:0.22}); },
+    select(){ tone({freq:340, dur:0.06, type:'sine', vol:0.22}); },
+    success(){ [523.25,659.25,783.99].forEach((f,i)=>tone({freq:f, start:i*0.08, dur:0.15, type:'triangle', vol:0.28})); },
+    fail(){ tone({freq:220, slideTo:80, dur:0.25, type:'sawtooth', vol:0.28}); },
+    win(){ [523.25,659.25,783.99,1046.5].forEach((f,i)=>tone({freq:f, start:i*0.1, dur:0.2, type:'triangle', vol:0.32})); },
+    gameOver(){ [392,329.63,261.63,196].forEach((f,i)=>tone({freq:f, start:i*0.12, dur:0.18, type:'sawtooth', vol:0.28})); },
+    countdownGo(){ tone({freq:880, dur:0.2, type:'square', vol:0.32}); },
+    flip(){ tone({freq:500, dur:0.06, type:'sine', vol:0.2}); },
+    match(){ [659.25,987.77].forEach((f,i)=>tone({freq:f, start:i*0.09, dur:0.16, type:'triangle', vol:0.3})); },
+    mismatch(){ tone({freq:180, dur:0.15, type:'sawtooth', vol:0.18}); },
+    pulse(){ tone({freq:220, dur:0.1, type:'sine', vol:0.18}); },
+  };
+
+  function scheduleStep(idx, when){
+    const barIndex = Math.floor(idx/16) % chords.length;
+    const chord = chords[barIndex];
+    const pos = idx % 16;
+    if(pos === 0) chord.notes.forEach(f => playTone(when, f, stepDur*15.2, 'sine', 0.05, musicGain));
+    if(pos === 0 || pos === 8) playTone(when, chord.root/2, stepDur*3.4, 'triangle', 0.11, musicGain);
+    if(pos % 2 === 0){
+      const arpIdx = (pos/2) % chord.notes.length;
+      playTone(when, chord.notes[arpIdx]*2, stepDur*0.85, 'triangle', 0.07, musicGain);
+    }
+  }
+  function schedulerTick(){
+    while(nextStepTime < ctx.currentTime + 0.2){
+      scheduleStep(stepCounter, nextStepTime);
+      nextStepTime += stepDur;
+      stepCounter++;
+    }
+  }
+  function startMusic(){
+    ensure(); resume();
+    if(musicPlaying) return;
+    musicPlaying = true;
+    stepCounter = 0;
+    nextStepTime = ctx.currentTime + 0.1;
+    schedulerTick();
+    schedulerTimer = setInterval(schedulerTick, 50);
+  }
+  function stopMusic(){ musicPlaying = false; if(schedulerTimer){ clearInterval(schedulerTimer); schedulerTimer = null; } }
+  function setMusicMuted(m){ musicMuted = m; if(musicGain) musicGain.gain.value = m ? 0 : musicVol; }
+  function setSfxMuted(m){ sfxMuted = m; if(sfxGain) sfxGain.gain.value = m ? 0 : sfxVol; }
+
+  return { ensure, resume, sfx, startMusic, stopMusic, setMusicMuted, setSfxMuted };
+})();
+
+let musicOn = true, sfxOn = true;
+document.getElementById('musicBtn').addEventListener('click', ()=>{
+  Audio1.resume();
+  musicOn = !musicOn;
+  Audio1.setMusicMuted(!musicOn);
+  document.getElementById('musicBtn').classList.toggle('muted', !musicOn);
+  document.getElementById('musicBtn').textContent = musicOn ? '🎵' : '🔇';
+});
+document.getElementById('sfxBtn').addEventListener('click', ()=>{
+  Audio1.resume();
+  sfxOn = !sfxOn;
+  Audio1.setSfxMuted(!sfxOn);
+  document.getElementById('sfxBtn').classList.toggle('muted', !sfxOn);
+  if(sfxOn) Audio1.sfx.click();
+});
+let musicStarted = false;
+function kickstartAudio(){
+  if(musicStarted) return;
+  musicStarted = true;
+  Audio1.resume();
+  Audio1.startMusic();
+  window.removeEventListener('pointerdown', kickstartAudio);
+  window.removeEventListener('keydown', kickstartAudio);
+}
+window.addEventListener('pointerdown', kickstartAudio, {once:true});
+window.addEventListener('keydown', kickstartAudio, {once:true});
+
+const SAVE_KEY = 'minigames-save-v1';
+function loadAll(){ try{ return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; }catch(e){ return {}; } }
+function saveField(field, value){
+  const all = loadAll();
+  all[field] = value;
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(all)); }catch(e){}
+}
+let dirty = false;
+function markDirty(){ dirty = true; }
+function flashSaved(){
+  const el = document.getElementById('saveFlash');
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), 1400);
+}
+setInterval(()=>{ if(dirty){ dirty = false; flashSaved(); } }, 30000);
+
+function burstParticles(container, x, y, color, count){
+  count = count || 10;
+  for(let i=0;i<count;i++){
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = x+'px'; p.style.top = y+'px';
+    p.style.background = color; p.style.boxShadow = '0 0 6px '+color;
+    container.appendChild(p);
+    const angle = Math.random()*Math.PI*2;
+    const dist = 30 + Math.random()*50;
+    const dx = Math.cos(angle)*dist, dy = Math.sin(angle)*dist;
+    const dur = 400 + Math.random()*300;
+    p.animate([
+      { transform:'translate(0,0) scale(1)', opacity:1 },
+      { transform:`translate(${dx}px, ${dy}px) scale(0)`, opacity:0 }
+    ], { duration:dur, easing:'cubic-bezier(.2,.7,.3,1)' });
+    setTimeout(()=>p.remove(), dur+50);
+  }
+}
+
+const FIELD = 'picmatch_biology';
+const ICONS = ["🧬", "🦠", "🌱", "🫀", "🧠", "🐸", "🌿", "🐝"];
+const BACK_EMOJI = '🧬';
+const PARTICLE_COLOR = '#34d399';
+const WIN_TITLE = '🧬 Life Decoded!';
+
+const grid = document.getElementById('grid');
+const pairsStat = document.getElementById('pairsStat');
+const movesStat = document.getElementById('movesStat');
+const timeStat = document.getElementById('timeStat');
+const bestStat = document.getElementById('bestStat');
+const startOverlay = document.getElementById('startOverlay');
+const overOverlay = document.getElementById('overOverlay');
+const overTitle = document.getElementById('overTitle');
+const finalScore = document.getElementById('finalScore');
+const timeText = document.getElementById('timeText');
+const bestText = document.getElementById('bestText');
+const stage = document.querySelector('.stage');
+
+let best = loadAll()[FIELD];
+if(typeof best !== 'number' || !isFinite(best) || best <= 0) best = null;
+bestStat.textContent = best !== null ? (best + ' mv') : '—';
+
+let cards = [];
+let flipped = [];
+let matchedCount = 0;
+let moves = 0;
+let seconds = 0;
+let timerInt = null;
+let busy = false;
+let gameActive = false;
+
+function formatTime(s){
+  const m = Math.floor(s/60), sec = s%60;
+  return m + ':' + (sec < 10 ? '0' : '') + sec;
+}
+
+function shuffle(arr){
+  for(let i=arr.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+  }
+  return arr;
+}
+
+function buildDeck(){
+  const deck = [];
+  ICONS.forEach((icon, i)=>{ deck.push({icon:icon, pairId:i}); deck.push({icon:icon, pairId:i}); });
+  return shuffle(deck);
+}
+
+function renderGrid(){
+  grid.innerHTML = '';
+  const deck = buildDeck();
+  cards = deck.map((c, idx)=>({ icon:c.icon, pairId:c.pairId, idx:idx, matched:false, flippedState:false, el:null }));
+  cards.forEach(c=>{
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'card';
+    btn.setAttribute('aria-label', 'Memory card');
+    btn.innerHTML = '<div class="cardInner"><div class="cardFace cardBack">' + BACK_EMOJI + '</div><div class="cardFace cardFront">' + c.icon + '</div></div>';
+    btn.addEventListener('click', ()=>onCardClick(c.idx));
+    grid.appendChild(btn);
+    c.el = btn;
+  });
+}
+
+function cardCenter(el){
+  const r = el.getBoundingClientRect();
+  const sr = stage.getBoundingClientRect();
+  return { x: r.left - sr.left + r.width/2, y: r.top - sr.top + r.height/2 };
+}
+
+function onCardClick(idx){
+  if(!gameActive || busy) return;
+  const c = cards[idx];
+  if(c.matched || c.flippedState) return;
+  if(flipped.length >= 2) return;
+  c.flippedState = true;
+  c.el.classList.add('flipped');
+  Audio1.sfx.flip();
+  flipped.push(c);
+  if(flipped.length === 2){
+    moves++;
+    movesStat.textContent = moves;
+    busy = true;
+    const a = flipped[0], b = flipped[1];
+    if(a.pairId === b.pairId){
+      setTimeout(()=>{
+        a.matched = true; b.matched = true;
+        a.el.classList.add('matched'); b.el.classList.add('matched');
+        matchedCount++;
+        pairsStat.textContent = matchedCount + '/8';
+        Audio1.sfx.match();
+        Audio1.sfx.pulse();
+        const pa = cardCenter(a.el), pb = cardCenter(b.el);
+        burstParticles(stage, pa.x, pa.y, PARTICLE_COLOR, 12);
+        burstParticles(stage, pb.x, pb.y, PARTICLE_COLOR, 12);
+        flipped = [];
+        busy = false;
+        if(matchedCount === 8) winGame();
+      }, 260);
+    } else {
+      a.el.classList.add('mismatch'); b.el.classList.add('mismatch');
+      Audio1.sfx.mismatch();
+      setTimeout(()=>{
+        a.flippedState = false; b.flippedState = false;
+        a.el.classList.remove('flipped', 'mismatch');
+        b.el.classList.remove('flipped', 'mismatch');
+        flipped = [];
+        busy = false;
+      }, 750);
+    }
+  }
+}
+
+function tick(){
+  seconds++;
+  timeStat.textContent = formatTime(seconds);
+}
+
+function startGame(){
+  Audio1.resume();
+  if(timerInt) clearInterval(timerInt);
+  matchedCount = 0; moves = 0; seconds = 0; flipped = []; busy = false;
+  pairsStat.textContent = '0/8';
+  movesStat.textContent = '0';
+  timeStat.textContent = '0:00';
+  gameActive = true;
+  startOverlay.classList.add('hidden');
+  overOverlay.classList.add('hidden');
+  renderGrid();
+  timerInt = setInterval(tick, 1000);
+}
+
+function winGame(){
+  gameActive = false;
+  if(timerInt) clearInterval(timerInt);
+  const isNewBest = best === null || moves < best;
+  if(isNewBest){
+    best = moves;
+    saveField(FIELD, best);
+    markDirty();
+  }
+  overTitle.textContent = isNewBest ? '🎉 New Best!' : WIN_TITLE;
+  finalScore.textContent = moves;
+  timeText.textContent = 'Time: ' + formatTime(seconds);
+  bestText.textContent = 'Best: ' + best + ' moves';
+  bestStat.textContent = best + ' mv';
+  Audio1.sfx.win();
+  for(let i=0;i<3;i++){
+    setTimeout(()=>{
+      burstParticles(stage, stage.clientWidth/2 + (Math.random()*200-100), stage.clientHeight/2 + (Math.random()*100-50), PARTICLE_COLOR, 16);
+    }, i*150);
+  }
+  overOverlay.classList.remove('hidden');
+}
+
+document.getElementById('startBtn').addEventListener('click', ()=>{ Audio1.sfx.click(); startGame(); });
+document.getElementById('retryBtn').addEventListener('click', ()=>{ Audio1.sfx.click(); startGame(); });
+
+</script>
+</body>
+</html>

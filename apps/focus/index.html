@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "focus", "home": "/coded-hub/", "apps": [{"id": "focus", "pad": null}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Focus Plant</title>
+<style>
+:root { --ink: #1f2a1f; --soft: #5d6b5c; --green: #34c759; --yellow: #ffcc00; --orange: #ff9500; --gray: #8e8e93; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; color: var(--ink);
+  background: radial-gradient(120% 90% at 30% 10%, rgb(132,152,172) 0%, rgb(107,133,158) 45%, rgb(78,98,122) 100%);
+  -webkit-user-select: none; user-select: none;
+}
+button { font: inherit; color: inherit; border: none; cursor: pointer; touch-action: manipulation; }
+#app { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding: max(10px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
+#title { position: absolute; top: max(14px, env(safe-area-inset-top)); left: 20px; color: rgba(255,255,255,.85); font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px; height: 30px; }
+#statusItem {
+  position: absolute; top: max(8px, env(safe-area-inset-top)); right: 14px; height: 44px; min-width: 44px; padding: 0 12px; border-radius: 12px;
+  background: rgba(255,255,255,.16); color: #fff; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600;
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+#statusItem:active { background: rgba(255,255,255,.3); }
+#statusItem svg { width: 22px; height: 22px; }
+#stage { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding-top: 50px; }
+#card { display: flex; flex-direction: column; align-items: center; gap: 4px; filter: drop-shadow(0 3px 6px rgba(0,0,0,.25)); }
+#plant { display: block; }
+/* Same proportions as the Mac widget (plant 200x250 + caption), scaled by --k. */
+#card { --k: 1.6; gap: calc(4px * var(--k)); }
+#caption {
+  background: rgba(246,246,246,.72); -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6);
+  border-radius: calc(10px * var(--k)); padding: calc(7px * var(--k)) calc(12px * var(--k)); display: flex; flex-direction: column; align-items: center; gap: calc(2px * var(--k));
+  max-width: min(92vw, calc(210px * var(--k)));
+}
+#statusLine { display: flex; align-items: center; gap: calc(6px * var(--k)); font-size: calc(11px * var(--k)); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+#moodDot { flex: none; width: calc(7px * var(--k)); height: calc(7px * var(--k)); border-radius: 50%; background: var(--yellow); transition: background .4s; }
+#today { font-size: calc(10px * var(--k)); color: rgba(60,60,67,.65); white-space: nowrap; }
+#hbar { width: calc(120px * var(--k)); height: calc(4px * var(--k)); border-radius: 99px; background: rgba(0,0,0,.12); overflow: hidden; margin-top: calc(2px * var(--k)); }
+#hbar i { display: block; height: 100%; border-radius: 99px; background: var(--green); transition: width 1.5s ease-in-out, background .6s; }
+#tools { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
+.tb {
+  min-height: 48px; padding: 0 20px; border-radius: 14px; background: rgba(255,255,255,.2); color: #fff; font-weight: 600; font-size: 15px;
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); display: inline-flex; align-items: center; gap: 8px;
+}
+.tb:active { background: rgba(255,255,255,.34); }
+.tb.on { background: rgba(255,255,255,.85); color: #333; }
+#toast {
+  position: absolute; left: 50%; top: calc(max(8px, env(safe-area-inset-top)) + 54px); transform: translate(-50%, -20px); opacity: 0; pointer-events: none;
+  background: rgba(30,30,30,.82); color: #fff; padding: 12px 18px; border-radius: 14px; font-size: 15px; max-width: 90vw; text-align: center;
+  transition: opacity .35s, transform .35s;
+}
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
+/* menu */
+#layer { position: fixed; inset: 0; display: none; z-index: 20; }
+#layer.open { display: block; }
+#layer.dim { background: rgba(0,0,0,.3); }
+.menu {
+  position: absolute; right: 14px; top: calc(max(8px, env(safe-area-inset-top)) + 50px); width: 320px; max-width: calc(100vw - 28px);
+  background: rgba(246,246,246,.86); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6);
+  border-radius: 12px; padding: 6px; box-shadow: 0 10px 40px rgba(0,0,0,.3); color: #222;
+}
+.menu .info { padding: 6px 12px; font-size: 14px; color: rgba(60,60,67,.6); }
+.menu hr { border: none; border-top: 1px solid rgba(0,0,0,.12); margin: 5px 8px; }
+.menu .it { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: none; min-height: 44px; padding: 0 12px; border-radius: 7px; font-size: 15px; }
+.menu .it:hover, .menu .it:active { background: rgb(10,132,255); color: #fff; }
+.menu .it .ck { width: 16px; text-align: center; }
+.menu .it kbd { margin-left: auto; font: inherit; font-size: 13px; opacity: .55; }
+/* sheets */
+.sheet {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); background: rgb(250,250,250); border-radius: 16px;
+  box-shadow: 0 20px 70px rgba(0,0,0,.4); color: #1d1d1f; max-width: calc(100vw - 24px);
+}
+.week { width: 470px; padding: 24px; }
+.week h2 { margin: 0 0 14px; font-size: 22px; }
+.bars { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; height: 230px; }
+.bars .d { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1; }
+.bars .v { font-size: 11px; color: rgba(60,60,67,.6); white-space: nowrap; }
+.bars .b { width: 30px; border-radius: 4px; background: linear-gradient(var(--green), rgb(51,140,64)); transition: height .6s; }
+.bars .l { font-size: 12px; font-weight: 700; }
+.bars .s { font-size: 11px; color: rgba(60,60,67,.6); }
+.week .div { border-top: 1px solid rgba(0,0,0,.1); margin: 16px 0; }
+.stats { display: flex; gap: 22px; flex-wrap: wrap; }
+.stats div span { display: block; font-size: 12px; color: rgba(60,60,67,.6); }
+.stats div b { font-size: 16px; }
+.week .close { margin-top: 18px; width: 100%; min-height: 46px; border-radius: 12px; background: rgba(0,0,0,.07); font-weight: 600; font-size: 15px; }
+.alert { width: 380px; padding: 22px; text-align: center; }
+.alert .ic { width: 64px; height: 64px; margin: 0 auto 8px; }
+.alert h3 { margin: 4px 0 8px; font-size: 17px; }
+.alert p { margin: 0 0 18px; font-size: 14px; color: rgba(60,60,67,.75); line-height: 1.4; }
+.alert .row { display: flex; flex-direction: column; gap: 8px; }
+.alert .row button { min-height: 46px; border-radius: 12px; font-size: 15px; font-weight: 600; background: rgba(0,0,0,.07); }
+.alert .row .pri { background: rgb(10,132,255); color: #fff; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="title"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M5 19C5 10 11 5 20 4c0 9-5 15-13 15" fill="#7fd67a"/><path d="M5 20c3-5 7-9 11-12" stroke="#2d6a2a" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>Focus Plant</div>
+  <button id="statusItem" aria-label="Focus Plant menu"><span id="statusIcon"></span><span id="statusShort"></span></button>
+  <div id="stage">
+    <div id="card">
+      <canvas id="plant"></canvas>
+      <div id="caption">
+        <div id="statusLine"><span id="moodDot"></span><span id="statusText">Settling in…</span></div>
+        <div id="today"></div>
+        <div id="hbar"><i></i></div>
+      </div>
+    </div>
+    <div id="tools">
+      <button class="tb" id="weekBtn">📊 This Week</button>
+      <button class="tb" id="breakBtn">🌙 Take a Break</button>
+      <button class="tb" id="seedBtn">🌱 New Seed</button>
+    </div>
+  </div>
+  <div id="toast"></div>
+</div>
+<div id="layer"></div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+
+// ---------- model (same rules as the Mac app) ----------
+const WINDOW = 120, SCATTER = 6, FOCUS_AFTER = 45;
+const AWAY_GRACE = 15;
+const APP = "Focus Plant";   // on iPad the only "app" we can see is this one
+function dayKey(d) { d = new Date(d); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
+function fmtDuration(s) { const m = Math.floor(s / 60); return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`; }
+function randomSeed() { const a = new Uint32Array(2); (crypto.getRandomValues ? crypto.getRandomValues(a) : a.forEach((_, i) => a[i] = Math.random() * 2 ** 32)); return ((BigInt(a[0]) << 32n) | BigInt(a[1]) | 1n).toString(); }
+const freshState = () => ({ growth: 0, health: 1, number: 1, seed: randomSeed(), born: Date.now(), days: {} });
+const KEY = "focusplant.v1";
+
+const E = {
+  state: freshState(), mood: "settling", streak: 0, recentSwitches: 0,
+  lastSwitch: Date.now(), switchTimes: [], away: false, leftAt: 0, resting: false, lastSeen: Date.now(), ticksSinceSave: 0,
+  get progress() { return 1 - Math.exp(-this.state.growth / 240); },
+  day(now = Date.now()) { const k = dayKey(now); return this.state.days[k] || (this.state.days[k] = { focus: 0, switches: 0, longest: 0 }); },
+  get today() { return this.state.days[dayKey(Date.now())] || { focus: 0, switches: 0, longest: 0 }; },
+  switched(now) { this.switchTimes.push(now); this.day(now).switches++; },
+  /** The page was hidden / lost focus: like switching to another app. */
+  leave(now = Date.now()) {
+    if (this.away) return;
+    this.tick(now);
+    this.away = true; this.leftAt = now;
+    if (!this.resting) this.switched(now);
+    this.streak = 0; if (this.mood === "focused") this.mood = "settling";
+    this.save();
+  },
+  /** Back on the page: count the time away, then start settling in again. */
+  back(now = Date.now()) {
+    if (!this.away) return null;
+    this.away = false;
+    const gone = Math.max(0, (now - this.leftAt) / 1000);
+    // Like the Mac app: time away neither grows nor wilts the plant (it rests); only switching counts.
+    if (!this.resting) this.switched(now);
+    this.lastSwitch = now; this.streak = 0; this.lastSeen = now;
+    if (this.mood === "focused") this.mood = "settling";
+    this.tick(now, 0); this.save();
+    return { gone };
+  },
+  tick(now = Date.now(), dt) {
+    if (dt === undefined) dt = Math.min(5, Math.max(0, (now - this.lastSeen) / 1000));
+    this.lastSeen = now;
+    this.switchTimes = this.switchTimes.filter(t => (now - t) / 1000 <= WINDOW);
+    this.recentSwitches = this.switchTimes.length;
+    this.streak = this.away ? 0 : (now - this.lastSwitch) / 1000;
+    if (++this.ticksSinceSave >= 30) this.save();
+    if (this.resting || this.away) { this.mood = "resting"; return; }
+    if (this.recentSwitches >= SCATTER) {
+      this.mood = "scattered";
+      this.state.health = Math.max(0, this.state.health - 0.003 * dt);
+    } else if (this.streak >= FOCUS_AFTER) {
+      let credit = dt;
+      if (this.mood !== "focused") credit += FOCUS_AFTER;   // the warm-up counts once you're in
+      this.mood = "focused";
+      this.state.health = Math.min(1, this.state.health + 0.0015 * dt);
+      this.state.growth += credit / 60 * (this.state.health > 0.2 ? 1 : 0.25);
+      const d = this.day(now); d.focus += credit; d.longest = Math.max(d.longest, this.streak);
+    } else this.mood = "settling";
+  },
+  setResting(on, now = Date.now()) {
+    this.resting = on;
+    if (!on) { this.lastSwitch = now; this.streak = 0; }
+    this.tick(now, 0); this.save();
+  },
+  replant() {
+    const n = this.state.number + 1, days = this.state.days;
+    this.state = freshState(); this.state.number = n; this.state.days = days;
+    this.save();
+  },
+  get statusLine() {
+    switch (this.mood) {
+      case "focused": return `Growing · ${fmtDuration(this.streak)} in ${APP}`;
+      case "settling": return `Settling into ${APP}…`;
+      case "scattered": return `Wilting · ${this.recentSwitches} switches in 2m`;
+      default: return "Resting";
+    }
+  },
+  save() {
+    this.ticksSinceSave = 0;
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ state: this.state, rt: { lastSwitch: this.lastSwitch, switchTimes: this.switchTimes, lastSeen: this.lastSeen, resting: this.resting, mood: this.mood } }));
+    } catch (e) {}
+  },
+  load() {
+    try {
+      const d = JSON.parse(localStorage.getItem(KEY) || "null");
+      if (!d || !d.state) return false;
+      this.state = Object.assign(freshState(), d.state);
+      const rt = d.rt || {};
+      this.lastSwitch = rt.lastSwitch || Date.now(); this.switchTimes = rt.switchTimes || [];
+      this.lastSeen = rt.lastSeen || Date.now(); this.resting = !!rt.resting; this.mood = rt.mood || "settling";
+      return true;
+    } catch (e) { return false; }
+  },
+};
+
+// ---------- plant drawing (same shape rules as the Mac app) ----------
+function rng(seed) {
+  let s = BigInt.asUintN(64, BigInt(seed));
+  const M = (1n << 64n) - 1n;
+  return () => {
+    s = (s + 0x9E3779B97F4A7C15n) & M;
+    let z = s;
+    z = ((z ^ (z >> 30n)) * 0xBF58476D1CE4E5B9n) & M;
+    z = ((z ^ (z >> 27n)) * 0x94D049BB133111EBn) & M;
+    z ^= z >> 31n;
+    return Number(z >> 11n) / 2 ** 53;
+  };
+}
+const PALETTES = [["#fa8cad", "#db5480"], ["#ffa86b", "#eb6e40"], ["#bd9efa", "#8566db"], ["#ffdb66", "#eda82e"], ["#faf7f2", "#d9d1db"]];
+function makeShape(seed) {
+  const r = rng(seed), segs = [];
+  function chain(parent, angle, count, len, birth, span, depth) {
+    let prev = parent, side = r() < 0.5 ? 1 : -1;
+    const step = span / count;
+    for (let i = 0; i < count; i++) {
+      const b = birth + step * i;
+      const rel = (i === 0 ? angle : 0) + (r() - 0.5) * 0.28;
+      const l = len * (1 - 0.045 * i) * (0.85 + r() * 0.3);
+      segs.push({ parent: prev, rel, len: l, birth: b, depth, index: i, leafSide: side, tip: i === count - 1 });
+      const me = segs.length - 1;
+      side = -side;
+      if (depth < 2 && i >= 1 && i < count - 1 && r() < (depth === 0 ? 0.7 : 0.4)) {
+        const rem = count - i;
+        chain(me, side * (0.5 + r() * 0.4), Math.max(2, rem - 1 - Math.floor(r() * 2)), len * 0.72, b + step * 0.7, span * 0.55, depth + 1);
+      }
+      prev = me;
+    }
+  }
+  chain(-1, 0, 9, 19, 0, 0.6, 0);
+  const lean = r() < 0.5 ? -1 : 1;
+  const pal = PALETTES[Math.floor(r() * PALETTES.length) % PALETTES.length];
+  return { segs, lean, petal: pal[0], petalDark: pal[1] };
+}
+const clamp01 = x => Math.min(1, Math.max(0, x));
+const smooth = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const mix = (a, b, t) => `rgb(${a.map((v, i) => Math.round((v + (b[i] - v) * t) * 255)).join(",")})`;
+function rrect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+
+function drawPlant(cv, shape, p, health, time) {
+  const ctx = cv.getContext("2d"), k = cv.width / 200;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.setTransform(k, 0, 0, k, 0, 0);
+  const base = { x: 100, y: 190 }, droop = Math.pow(1 - health, 1.4);
+  ctx.fillStyle = "rgb(77,54,36)"; ctx.beginPath(); ctx.ellipse(100, 190, 52, 7, 0, 0, Math.PI * 2); ctx.fill();
+  const pos = [], ang = [], vis = [], stems = [], leaves = [], flowers = [];
+  shape.segs.forEach((s, i) => {
+    const pp = s.parent < 0 ? base : pos[s.parent], pa = s.parent < 0 ? 0 : ang[s.parent], pv = s.parent < 0 ? 1 : vis[s.parent];
+    let f = smooth(s.birth, s.birth + 0.07, p); if (pv < 0.5) f = 0;
+    const sway = Math.sin(time * 1.2 + i * 0.37) * 0.02 * (s.depth + 1) * (1 - droop * 0.7);
+    let a = pa + s.rel * (0.55 + 0.45 * f) + sway;
+    const dir = s.depth === 0 ? shape.lean : (s.rel >= 0 ? 1 : -1);
+    a += dir * droop * (0.16 + 0.08 * s.depth) * (s.depth === 0 ? s.index / 3 : 1);
+    a = Math.max(-2.4, Math.min(2.4, a));
+    const l = s.len * f, end = { x: pp.x + Math.sin(a) * l, y: pp.y - Math.cos(a) * l };
+    pos.push(end); ang.push(a); vis.push(f);
+    if (f <= 0) return;
+    const w = s.depth === 0 ? 5.2 - s.index * 0.38 : 3.0 - s.index * 0.3 - s.depth * 0.4;
+    stems.push([pp, end, Math.max(1.1, w) * (0.45 + 0.55 * p)]);
+    const lf = smooth(s.birth + 0.03, s.birth + 0.12, p);
+    if (lf > 0) leaves.push([end, a + s.leafSide * (0.95 + droop), (s.depth === 0 ? 17 : 13) * lf * (1 - 0.25 * droop)]);
+    if (s.tip) {
+      const st = Math.max(s.birth + 0.1, 0.5), bloom = smooth(st, st + 0.12, p) * smooth(0.4, 0.75, health);
+      if (bloom > 0) flowers.push([end, a, bloom]);
+    }
+  });
+  if (p < 0.02) { ctx.fillStyle = "rgb(140,102,56)"; ctx.beginPath(); ctx.ellipse(100, 188.5, 4, 2.5, 0, 0, 7); ctx.fill(); }
+  ctx.strokeStyle = mix([0.28, 0.55, 0.24], [0.52, 0.40, 0.22], droop); ctx.lineCap = "round";
+  for (const [a, b, w] of stems) { ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+  const lA = mix([0.36, 0.72, 0.32], [0.70, 0.60, 0.24], droop), lB = mix([0.20, 0.52, 0.22], [0.50, 0.36, 0.16], droop);
+  for (const [pt, a, size] of leaves) {
+    if (size < 0.5) continue;
+    ctx.save(); ctx.translate(pt.x, pt.y); ctx.rotate(a - Math.PI / 2); ctx.scale(size, size);
+    const g = ctx.createLinearGradient(0, 0, 1, 0); g.addColorStop(0, lB); g.addColorStop(1, lA);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(0.45, -0.48, 1, 0); ctx.quadraticCurveTo(0.45, 0.48, 0, 0); ctx.fill();
+    ctx.strokeStyle = "rgba(0,0,0,.15)"; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.moveTo(0.05, 0); ctx.lineTo(0.85, 0); ctx.stroke();
+    ctx.restore();
+  }
+  for (const [pt, a, bloom] of flowers) {
+    ctx.save(); ctx.translate(pt.x, pt.y); ctx.rotate(a + Math.sin(time * 0.8) * 0.05);
+    const r = 9 * bloom;
+    if (bloom < 0.35) { ctx.fillStyle = shape.petalDark; ctx.beginPath(); ctx.ellipse(0, -2, 3, 4, 0, 0, 7); ctx.fill(); ctx.restore(); continue; }
+    for (let j = 0; j < 5; j++) {
+      ctx.save(); ctx.rotate(j * 2 * Math.PI / 5);
+      const g = ctx.createLinearGradient(0, 0, 0, -r); g.addColorStop(0, shape.petalDark); g.addColorStop(1, shape.petal);
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, -r * 0.525, r * 0.42, r * 0.525, 0, 0, 7); ctx.fill(); ctx.restore();
+    }
+    ctx.fillStyle = "rgb(250,204,64)"; ctx.beginPath(); ctx.arc(0, 0, r * 0.3, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+  let g = ctx.createLinearGradient(60, 0, 145, 0); g.addColorStop(0, "rgb(204,115,77)"); g.addColorStop(1, "rgb(158,79,51)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(52, 196); ctx.lineTo(148, 196); ctx.lineTo(136, 246); ctx.quadraticCurveTo(100, 250, 64, 246); ctx.closePath(); ctx.fill();
+  g = ctx.createLinearGradient(50, 0, 155, 0); g.addColorStop(0, "rgb(219,133,92)"); g.addColorStop(1, "rgb(173,92,61)");
+  ctx.fillStyle = g; rrect(ctx, 45, 186, 110, 15, 4); ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,.18)"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(64, 205); ctx.lineTo(70, 238); ctx.stroke();
+}
+
+// ---------- UI ----------
+const MOOD_COLOR = { focused: "var(--green)", settling: "var(--yellow)", scattered: "var(--orange)", resting: "var(--gray)" };
+const ICONS = {
+  leafFill: '<svg viewBox="0 0 24 24"><path d="M4 20C4 10 10 4 21 3c0 10-6 17-15 17" fill="currentColor"/><path d="M4 21c3-5 7-9 12-13" stroke="rgba(0,0,0,.35)" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>',
+  leaf: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20C4 10 10 4 21 3c0 10-6 17-15 17"/><path d="M4 21c3-5 7-9 12-13"/></svg>',
+  wind: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M3 8h11a3 3 0 1 0-3-3"/><path d="M3 12h16a3 3 0 1 1-3 3"/><path d="M3 16h7"/></svg>',
+  moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/><path d="M15 3h4l-4 4h4" stroke-width="1.5"/></svg>',
+};
+let shape = null, shownP = 0, shownH = 1, lastIcon = "";
+const cv = $("plant");
+function sizePlant() {
+  const st = $("stage"), availH = st.clientHeight - 50 - 130 - 80, availW = st.clientWidth - 20;
+  const h = Math.max(220, Math.min(availH, availW * 1.25, 760)), w = h * 0.8;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cv.style.width = w + "px"; cv.style.height = h + "px";
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  $("card").style.setProperty("--k", Math.min(2, w / 200).toFixed(3));
+}
+function renderUI() {
+  $("moodDot").style.background = MOOD_COLOR[E.mood];
+  $("statusText").textContent = E.statusLine;
+  const t = E.today;
+  $("today").textContent = `Today ${fmtDuration(t.focus)} focused · ${t.switches} switches`;
+  const h = E.state.health, bar = $("hbar").firstChild;
+  bar.style.width = (h * 100) + "%";
+  bar.style.background = h > 0.6 ? "var(--green)" : h > 0.3 ? "var(--yellow)" : "var(--orange)";
+  let icon;
+  switch (E.mood) { case "scattered": icon = "wind"; break; case "resting": icon = "moon"; break; default: icon = h < 0.35 ? "leaf" : "leafFill"; }
+  if (icon !== lastIcon) { $("statusIcon").innerHTML = ICONS[icon]; lastIcon = icon; }
+  $("statusShort").textContent = `${Math.round(h * 100)}%`;
+  $("breakBtn").classList.toggle("on", E.resting);
+  $("breakBtn").textContent = E.resting ? "☀️ Back to Focus" : "🌙 Take a Break";
+}
+function frame(t) {
+  requestAnimationFrame(frame);
+  if (!shape) return;
+  shownP += (E.progress - shownP) * 0.05; shownH += (E.state.health - shownH) * 0.04;
+  drawPlant(cv, shape, shownP, shownH, t / 1000);
+}
+let toastTimer = 0;
+function toast(msg, ms = 4200) { const el = $("toast"); el.textContent = msg; el.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), ms); }
+
+// menu / sheets
+const layer = $("layer");
+function closeLayer() { layer.className = ""; layer.innerHTML = ""; }
+layer.addEventListener("pointerdown", e => { if (e.target === layer) { e.preventDefault(); closeLayer(); } });
+function openMenu() {
+  closeLayer();
+  const m = document.createElement("div"); m.className = "menu";
+  const info = s => { const d = document.createElement("div"); d.className = "info"; d.textContent = s; m.appendChild(d); };
+  const hr = () => m.appendChild(document.createElement("hr"));
+  const item = (label, fn, opts = {}) => {
+    const b = document.createElement("button"); b.className = "it";
+    b.innerHTML = `<span class="ck">${opts.on ? "✓" : ""}</span><span></span>${opts.key ? `<kbd>${opts.key}</kbd>` : ""}`;
+    b.children[1].textContent = label; b.onclick = () => { closeLayer(); fn(); }; m.appendChild(b);
+  };
+  info(E.statusLine);
+  info(`Today: ${fmtDuration(E.today.focus)} focused · ${E.today.switches} switches`);
+  info(`Plant #${E.state.number} · health ${Math.round(E.state.health * 100)}%`);
+  hr();
+  item("Show Plant", togglePlant, { on: showPlant, key: "P" });
+  item("Take a Break", toggleBreak, { on: E.resting, key: "B" });
+  item("This Week…", showWeek, { key: "W" });
+  hr();
+  item("Plant a New Seed…", askReplant, { key: "N" });
+  layer.appendChild(m); layer.className = "open";
+}
+function showWeek() {
+  closeLayer();
+  const days = [];
+  for (let back = 6; back >= 0; back--) {
+    const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - back);
+    days.push([back === 0 ? "Today" : d.toLocaleDateString("en-US", { weekday: "short" }), E.state.days[dayKey(d)] || { focus: 0, switches: 0, longest: 0 }]);
+  }
+  const maxFocus = Math.max(3600, ...days.map(d => d[1].focus));
+  const total = days.reduce((a, d) => a + d[1].focus, 0), best = Math.max(0, ...days.map(d => d[1].longest));
+  const s = document.createElement("div"); s.className = "sheet week";
+  s.innerHTML = `<h2>Last 7 days</h2><div class="bars">${days.map(([l, d]) => `<div class="d"><span class="v">${fmtDuration(d.focus)}</span><span class="b" style="height:${Math.max(3, 150 * d.focus / maxFocus)}px"></span><span class="l">${l}</span><span class="s">${d.switches} sw</span></div>`).join("")}</div>
+    <div class="div"></div>
+    <div class="stats"><div><span>Focused this week</span><b>${fmtDuration(total)}</b></div><div><span>Longest streak</span><b>${fmtDuration(best)}</b></div><div><span>Plant</span><b>#${E.state.number} · ${fmtDuration(E.state.growth * 60)} grown</b></div></div>
+    <button class="close">Done</button>`;
+  s.querySelector(".close").onclick = closeLayer;
+  layer.appendChild(s); layer.className = "open dim";
+}
+function askReplant() {
+  closeLayer();
+  const s = document.createElement("div"); s.className = "sheet alert";
+  s.innerHTML = `<svg class="ic" viewBox="0 0 64 64"><ellipse cx="32" cy="44" rx="18" ry="3" fill="#4d3624"/><path d="M15 45h34l-4 15H19z" fill="#c66f4a"/><rect x="13" y="42" width="38" height="6" rx="2" fill="#d9845b"/><path d="M32 42c0-8 1-14 4-19" stroke="#47993d" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M35 25c4-6 10-7 14-6-2 6-8 9-14 6z" fill="#5cb851"/><path d="M33 31c-4-5-10-6-13-4 2 5 8 7 13 4z" fill="#3f8f3a"/></svg>
+    <h3>Plant a new seed?</h3><p>Your current plant (${fmtDuration(E.state.growth * 60)} of focus) will be replaced with a fresh seed. Your daily stats are kept.</p>
+    <div class="row"><button class="pri">Plant New Seed</button><button>Cancel</button></div>`;
+  const [ok, cancel] = s.querySelectorAll("button");
+  ok.onclick = () => { closeLayer(); E.replant(); shape = makeShape(E.state.seed); shownP = 0; renderUI(); toast("A fresh seed is in the pot. Stay here and it will sprout."); };
+  cancel.onclick = closeLayer;
+  layer.appendChild(s); layer.className = "open dim";
+}
+let showPlant = localStorage.getItem("focusplant.showPlant") !== "0";
+function applyShowPlant() { $("card").style.visibility = showPlant ? "" : "hidden"; }
+function togglePlant() { showPlant = !showPlant; try { localStorage.setItem("focusplant.showPlant", showPlant ? "1" : "0"); } catch (e) {} applyShowPlant(); }
+function toggleBreak() {
+  E.setResting(!E.resting);
+  toast(E.resting ? "On a break. Leave as long as you like, your plant waits." : "Welcome back. Stay on this page and your plant grows.");
+  renderUI();
+}
+
+// ---------- presence: this page stands in for "the app you're working in" ----------
+function onLeave() { E.leave(); renderUI(); }
+function onBack() {
+  const r = E.back(); renderUI();
+  if (!r) return;
+  if (E.resting) return;
+  if (E.recentSwitches >= SCATTER - 2 && E.recentSwitches < SCATTER) toast("Careful, a few more switches and it starts to wilt.");
+  requestWake();
+}
+document.addEventListener("visibilitychange", () => { document.hidden ? onLeave() : onBack(); });
+window.addEventListener("pagehide", onLeave);
+window.addEventListener("pageshow", e => { if (!document.hidden) onBack(); });
+window.addEventListener("blur", onLeave);
+window.addEventListener("focus", () => { if (!document.hidden) onBack(); });
+
+// keep the screen awake while the plant is growing, where supported
+let wakeLock = null;
+async function requestWake() {
+  try { if ("wakeLock" in navigator && !document.hidden && !wakeLock) { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => { wakeLock = null; }); } } catch (e) {}
+}
+
+$("statusItem").onclick = openMenu;
+$("weekBtn").onclick = showWeek;
+$("breakBtn").onclick = toggleBreak;
+$("seedBtn").onclick = askReplant;
+document.addEventListener("pointerdown", requestWake, { capture: true, once: true });
+document.addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === "escape") closeLayer();
+  else if (k === "w") showWeek();
+  else if (k === "b") toggleBreak();
+  else if (k === "n") askReplant();
+  else if (k === "m") openMenu();
+  else if (k === "p") togglePlant();
+});
+
+// ---------- start ----------
+const had = E.load();
+shape = makeShape(E.state.seed);
+shownP = E.progress; shownH = E.state.health;
+{
+  // Coming back to the page after it was closed counts as time away.
+  const now = Date.now(), gone = (now - E.lastSeen) / 1000;
+  if (had && gone > 3) { E.away = true; E.leftAt = E.lastSeen; E.back(now); if (!E.resting && gone >= AWAY_GRACE) toast(`Welcome back. You were away ${gone < 60 ? Math.round(gone) + "s" : fmtDuration(gone)}.`); }
+  else { E.lastSwitch = now; E.lastSeen = now; }
+}
+if (!had) toast("Stay on this page and your plant grows. Keep switching away and it wilts.", 6000);
+E.save();
+sizePlant(); applyShowPlant(); renderUI();
+window.addEventListener("resize", sizePlant);
+setInterval(() => { if (!E.away) E.tick(); renderUI(); }, 1000);
+requestAnimationFrame(frame);
+window.__fp = { E, renderUI, setShown(p, h) { shownP = p; shownH = h; } };
+</script>
+</body>
+</html>

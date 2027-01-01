@@ -1,0 +1,2728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-spacexjourney", "home": "/coded-hub/", "apps": [{"id": "cp-spacexjourney", "pad": {"left": "wasd", "buttons": [["KeyE", "E"], ["Escape", "ESC"]], "right": "arrows"}}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="UTF-8">
+<title>SpaceXJourney</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#000;overflow:hidden;font-family:'Courier New',monospace;user-select:none}
+canvas{display:block;position:fixed;top:0;left:0}
+
+/* ── VIGNETTE (damage flash) ── */
+#vignette{
+  position:fixed;top:0;left:0;width:100%;height:100%;
+  pointer-events:none;z-index:6;opacity:0;
+  transition:opacity .08s;
+  background:radial-gradient(ellipse at center,transparent 35%,rgba(220,0,0,.75) 100%);
+}
+#vignette.blue{background:radial-gradient(ellipse at center,transparent 35%,rgba(0,50,255,.65) 100%)}
+#vignette.breathe{background:radial-gradient(ellipse at center,transparent 40%,rgba(0,0,180,.5) 100%)}
+
+/* ── DAMAGE NUMBERS ── */
+.dmg-num{
+  position:fixed;pointer-events:none;z-index:300;
+  font-size:24px;font-weight:bold;font-family:'Courier New',monospace;
+  transform:translate(-50%,-50%);
+  transition:transform 1.1s ease-out,opacity 1.1s ease-out;
+  text-shadow:0 2px 8px #000;
+}
+
+/* ── MAIN MENU ── */
+#mainMenu{
+  position:fixed;top:0;left:0;width:100%;height:100%;
+  background:rgba(0,0,0,.9);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:200
+}
+#mainMenu h1{
+  font-size:clamp(2.5em,6vw,5em);color:#00c8ff;
+  text-shadow:0 0 20px #00c8ff,0 0 60px #0055ff;
+  letter-spacing:6px;margin-bottom:8px
+}
+#mainMenu .tagline{color:#556;font-size:1em;margin-bottom:50px;letter-spacing:2px}
+.mbtn{
+  background:linear-gradient(135deg,#001a33,#003366);
+  border:1px solid #00aaff;color:#00d4ff;
+  padding:14px 48px;margin:8px;font-size:1.1em;
+  cursor:pointer;letter-spacing:3px;
+  transition:all .25s;font-family:'Courier New',monospace;
+  min-width:240px;text-align:center
+}
+.mbtn:hover{background:linear-gradient(135deg,#003366,#0066aa);box-shadow:0 0 25px #00aaff88}
+.mbtn:disabled{opacity:.4;cursor:default}
+
+/* ── STORY ── */
+#storyPanel{
+  position:fixed;top:0;left:0;width:100%;height:100%;
+  background:rgba(0,0,10,.95);
+  display:none;flex-direction:column;align-items:center;justify-content:center;z-index:190;padding:40px
+}
+.story-box{max-width:700px;border:1px solid #00aaff33;background:rgba(0,10,30,.8);padding:40px}
+.story-box h2{color:#00c8ff;font-size:1.6em;margin-bottom:20px;letter-spacing:3px}
+.story-box p{color:#ccc;line-height:2;font-size:.95em;margin-bottom:14px}
+.red{color:#ff4444}
+
+/* ── HUD ── */
+#hud{
+  position:fixed;top:0;left:0;width:100%;height:100%;
+  pointer-events:none;display:none;z-index:10
+}
+.stat-block{position:absolute;left:20px}
+#sb-player{top:20px}
+#sb-rocket{top:100px}
+#sb-breath{top:180px}
+#sb-hunger{top:260px}
+.stat-label{color:#667;font-size:11px;margin-bottom:3px;letter-spacing:1px}
+.bar-wrap{width:230px;height:15px;background:#00000099;border:1px solid #1a1a2e;border-radius:3px;overflow:hidden;box-shadow:inset 0 1px 3px #000}
+.bar{height:100%;transition:width .25s;border-radius:2px}
+#bar-player{background:linear-gradient(90deg,#880000,#ff3333)}
+#bar-rocket{background:linear-gradient(90deg,#003388,#0088ff)}
+#bar-breath{background:linear-gradient(90deg,#006622,#00ff66)}
+#bar-hunger{background:linear-gradient(90deg,#886600,#ffcc00)}
+.stat-val{color:#889;font-size:11px;margin-top:2px}
+
+#hud-center{position:absolute;top:18px;left:50%;transform:translateX(-50%);text-align:center;min-width:280px}
+#dest-label{color:#00c8ff;font-size:1.1em;letter-spacing:2px}
+#dist-label{color:#556;font-size:.85em;margin-top:4px}
+#food-label{color:#ffaa00;font-size:.85em;margin-top:3px}
+#chapter-label{color:#554422;font-size:.78em;margin-top:3px;letter-spacing:1px}
+
+#hud-tr{position:absolute;top:18px;right:20px;text-align:right}
+#eva-indicator{color:#ff6600;font-size:.9em;display:none;animation:blink 1s infinite}
+#breath-warn{color:#ff2222;font-size:.85em;display:none;animation:blink .5s infinite}
+#surface-indicator{color:#cc8844;font-size:.9em;display:none}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+
+#repair-hint{
+  position:absolute;bottom:60px;left:50%;transform:translateX(-50%);
+  color:#ffcc44;font-size:13px;display:none;text-align:center;letter-spacing:1px;
+  background:rgba(0,0,0,.75);padding:8px 22px;border:1px solid #ff880055;border-radius:4px;
+  text-shadow:0 0 12px #ff8800;animation:blink 1.4s infinite
+}
+#nav-marker{
+  position:fixed;display:none;flex-direction:column;align-items:center;
+  pointer-events:none;z-index:50;transform:translate(-50%,-50%);
+}
+#nav-marker-arrow{color:#00eeff;font-size:26px;text-shadow:0 0 14px #00aaff;line-height:1}
+#nav-marker-text{color:#00ccee;font-size:11px;font-family:'Courier New',monospace;
+  letter-spacing:1px;text-shadow:0 0 8px #00aaff;margin-top:2px;text-align:center}
+
+#crosshair{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:20px;height:20px;pointer-events:none}
+#crosshair::before,#crosshair::after{content:'';position:absolute;background:rgba(255,255,255,.3)}
+
+/* ── COCKPIT OVERLAY ── */
+#cockpit-overlay{
+  position:fixed;inset:0;pointer-events:none;z-index:5;display:none;
+  /* Thick cockpit window frame */
+  box-shadow:
+    inset 80px 0 60px -40px #030508,
+    inset -80px 0 60px -40px #030508,
+    inset 0 60px 50px -30px #030508,
+    inset 0 0 180px 60px rgba(0,3,8,.55);
+  border:8px solid #060c14;
+  border-radius:4px;
+}
+/* Vertical centre post */
+#cockpit-overlay::before{
+  content:'';position:absolute;top:0;bottom:18%;left:50%;width:8px;
+  transform:translateX(-50%);
+  background:linear-gradient(to bottom,#050a12,#0d1a28 15%,#0d1a28 85%,#050a12);
+  box-shadow:0 0 10px rgba(0,100,200,.18);
+}
+/* Window sill bar — sits above instrument panel */
+#cockpit-overlay::after{
+  content:'';position:absolute;left:3%;right:3%;bottom:18%;height:8px;
+  background:#070e1a;
+  border-top:2px solid #1a2e48;
+  box-shadow:0 -4px 24px rgba(0,80,160,.25);
+}
+#cockpit-instruments{
+  position:fixed;bottom:0;left:0;right:0;height:18%;
+  background:linear-gradient(to top,#030508 60%,rgba(3,5,8,.85) 88%,transparent);
+  pointer-events:none;z-index:5;display:none;
+  border-top:1px solid #0d1a28;
+}
+#crosshair::before{width:1px;height:100%;left:50%;transform:translateX(-50%)}
+#crosshair::after{height:1px;width:100%;top:50%;transform:translateY(-50%)}
+#colony-hud{
+  position:fixed;bottom:14px;left:50%;transform:translateX(-50%);
+  background:rgba(0,10,30,.88);border:1px solid #2266aa;border-radius:8px;
+  padding:8px 22px;color:#88ccff;font-family:monospace;font-size:13px;
+  pointer-events:none;z-index:8;display:none;text-align:center;letter-spacing:.04em;
+  white-space:nowrap;
+}
+#colony-hud span{margin:0 14px;}
+#colony-controls{
+  position:fixed;top:50%;right:18px;transform:translateY(-50%);
+  background:rgba(0,10,30,.80);border:1px solid #224466;border-radius:8px;
+  padding:10px 16px;color:#7ab8e8;font-family:monospace;font-size:11px;
+  pointer-events:none;z-index:8;display:none;line-height:1.9;
+}
+
+#proximity-hint{
+  position:fixed;bottom:72px;left:50%;transform:translateX(-50%);
+  background:rgba(0,10,30,.85);border:1px solid #446688;border-radius:6px;
+  padding:5px 18px;color:#aaddff;font-family:monospace;font-size:12px;
+  pointer-events:none;z-index:9;display:none;white-space:nowrap;
+}
+#save-indicator{position:absolute;bottom:20px;left:20px;color:#00ff77;font-size:11px;opacity:0;transition:opacity .5s}
+#controls-hint{position:absolute;bottom:20px;right:20px;color:#2a3040;font-size:11px;line-height:1.7;text-align:right}
+
+/* ── NOTIFICATIONS ── */
+#notification{
+  position:fixed;top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  background:rgba(0,5,20,.92);border:1px solid #00aaff44;
+  color:white;padding:22px 44px;font-size:1.1em;
+  z-index:150;display:none;text-align:center;
+  pointer-events:none;letter-spacing:1px;line-height:1.7;
+  box-shadow:0 0 40px #00aaff22
+}
+
+/* ── GAME OVER ── */
+#gameOverScreen{
+  position:fixed;top:0;left:0;width:100%;height:100%;
+  background:rgba(0,0,0,.92);
+  display:none;flex-direction:column;align-items:center;justify-content:center;z-index:200;color:white
+}
+#gameOverScreen h1{font-size:4em;color:#cc0000;text-shadow:0 0 30px #cc0000;margin-bottom:20px}
+#gameOverScreen p{color:#888;margin-bottom:30px;font-size:1.1em}
+
+/* ── PLANET PANEL ── */
+#planetPanel{
+  position:fixed;top:0;left:0;width:100%;height:100%;
+  background:rgba(0,0,0,.88);
+  display:none;flex-direction:column;align-items:center;justify-content:center;
+  z-index:180;color:white;text-align:center
+}
+#planetPanel h2{font-size:2.5em;color:#00c8ff;text-shadow:0 0 20px #00c8ff;margin-bottom:15px}
+#planetPanel p{color:#aaa;max-width:520px;line-height:1.9;margin-bottom:25px;font-size:.95em}
+#planetPanel .food-reward{color:#ffaa00;font-size:1.3em;margin-bottom:25px}
+</style>
+</head>
+<body>
+
+<!-- VIGNETTE OVERLAY -->
+<div id="vignette"></div>
+
+<!-- MAIN MENU -->
+<div id="mainMenu">
+  <h1>SPACEXJOURNEY</h1>
+  <div class="tagline">EARTH IS GONE. HUMANITY MUST SURVIVE.</div>
+  <button class="mbtn" onclick="initAudio();sfxClick();startNewGame()">NEW MISSION</button>
+  <button class="mbtn" id="continueBtn" onclick="initAudio();sfxClick();continueGame()" disabled>CONTINUE</button>
+  <button class="mbtn" onclick="initAudio();sfxClick();showControls()">CONTROLS</button>
+  <button class="mbtn" style="border-color:#44cc66;color:#88ffaa;margin-top:8px" onclick="initAudio();sfxClick();startColonyDirect()">PROXIMA B COLONY</button>
+  <div id="menu-save-info" style="color:#334;font-size:.8em;margin-top:30px"></div>
+</div>
+
+<!-- STORY -->
+<div id="storyPanel" style="display:none;flex-direction:column;align-items:center;justify-content:center">
+  <div class="story-box">
+    <h2>// MISSION BRIEFING</h2>
+    <p><span class="red">EARTH YEAR 2087.</span> Without warning, an alien armada emerged from deep space. Their gravity implosion device compressed Earth's core until the planet detonated. The explosion was visible from Mars.</p>
+    <p>You are <strong style="color:#fff">Commander Alex Chen</strong>, one of 47 survivors aboard the <strong style="color:#00c8ff">SpaceX Ark I</strong>. Your suit holds 250% oxygen capacity. The hull absorbs 1000 damage before failure.</p>
+    <p><span class="red">Asteroids rise from the debris belt behind you — 80 hull damage each. Alien-launched comets pierce the void ahead — 120 damage.</span> Use food to repair the hull: 5 food = +500 HP.</p>
+    <p>You begin with <strong style="color:#00c8ff">250% oxygen</strong>. Collect food to heal yourself and restore hunger. Press <strong style="color:#ffcc00">G</strong> to eat (1 food = +15 HP +30% hunger). At zero hunger you starve. Hold <strong style="color:#ff6600">F</strong> for afterburner (5× speed, drains hull). Land on planets to find supplies.</p>
+    <p style="color:#00c8ff;letter-spacing:2px">FIRST DESTINATION: MARS</p>
+    <button class="mbtn" style="margin-top:20px;width:100%" onclick="beginPlay()">LAUNCH ▶</button>
+  </div>
+</div>
+
+<!-- HUD -->
+<div id="hud">
+  <div class="stat-block" id="sb-player">
+    <div class="stat-label">COMMANDER HP</div>
+    <div class="bar-wrap"><div class="bar" id="bar-player" style="width:100%"></div></div>
+    <div class="stat-val" id="val-player">100 / 100</div>
+  </div>
+  <div class="stat-block" id="sb-rocket">
+    <div class="stat-label">HULL INTEGRITY</div>
+    <div class="bar-wrap"><div class="bar" id="bar-rocket" style="width:100%"></div></div>
+    <div class="stat-val" id="val-rocket">1000 / 1000</div>
+  </div>
+  <div class="stat-block" id="sb-breath">
+    <div class="stat-label">OXYGEN TANK</div>
+    <div class="bar-wrap"><div class="bar" id="bar-breath" style="width:100%"></div></div>
+    <div class="stat-val" id="val-breath">250% / 250%</div>
+  </div>
+  <div class="stat-block" id="sb-hunger">
+    <div class="stat-label">HUNGER</div>
+    <div class="bar-wrap"><div class="bar" id="bar-hunger" style="width:100%"></div></div>
+    <div class="stat-val" id="val-hunger">100% / 100%</div>
+  </div>
+
+  <div id="hud-center">
+    <div id="dest-label">DESTINATION: MARS</div>
+    <div id="dist-label">DISTANCE: —</div>
+    <div id="food-label">FOOD: 0 UNITS</div>
+    <div id="chapter-label">CHAPTER 1 — ESCAPE FROM EARTH</div>
+  </div>
+
+  <div id="hud-tr">
+    <div id="eva-indicator">⚠ EVA MODE</div>
+    <div id="surface-indicator">▲ ON SURFACE — E to board</div>
+    <div id="breath-warn">⚠ SUFFOCATING</div>
+    <div id="hunger-warn" style="color:#ffaa00;font-size:.85em;display:none;animation:blink .8s infinite">⚠ STARVING</div>
+    <div id="boost-indicator" style="color:#ff6600;font-size:.9em;display:none;animation:blink .4s infinite">🔥 AFTERBURNER — HULL DRAINING</div>
+    <div style="color:#2a3040;font-size:11px;margin-top:8px">HAZARDS: <span id="hazard-label">0</span></div>
+    <div style="margin-top:10px;pointer-events:all">
+      <button id="mute-btn" onclick="toggleMute()"
+        style="background:none;border:1px solid #1a2030;color:#334;font-size:13px;cursor:pointer;padding:3px 8px;font-family:'Courier New',monospace">
+        🔊 AUDIO
+      </button>
+    </div>
+  </div>
+
+  <div id="repair-hint">[ R ] REPAIR HULL — 5 FOOD = +500 HP</div>
+  <div id="nav-marker"><div id="nav-marker-arrow">▶</div><div id="nav-marker-text">MARS</div></div>
+  <div id="crosshair"></div>
+  <div id="save-indicator">✓ SAVED</div>
+  <div id="controls-hint">
+    ARROWS — Dodge / Move<br>
+    WASD — Look around cockpit (springs back)<br>
+    C (hold) — Look backwards<br>
+    J — Jump  (double-tap = super jump)<br>
+    E — Exit cockpit / Enter rocket / Launch<br>
+    Q — Exit rocket interior back outside<br>
+    F (hold) — Afterburner 5× speed<br>
+    G — Eat food (+15 HP)<br>
+    R — Repair hull (5 food)<br>
+    ESC — Pause
+  </div>
+</div>
+
+<!-- COCKPIT -->
+<div id="cockpit-overlay"></div>
+<div id="cockpit-instruments"></div>
+
+<!-- NOTIFICATION -->
+<div id="notification"></div>
+
+<!-- PLANET ARRIVAL -->
+<div id="planetPanel">
+  <h2 id="planet-name">MARS</h2>
+  <p id="planet-story"></p>
+  <div class="food-reward" id="planet-food"></div>
+  <div id="planet-btns" style="display:flex;gap:20px;justify-content:center;margin-top:10px">
+    <button class="mbtn" onclick="explorePlanet()">🪐 EXPLORE PLANET</button>
+    <button class="mbtn" onclick="continuePlanet()">CONTINUE JOURNEY ▶</button>
+  </div>
+  <div id="colony-btns" style="display:none;gap:20px;justify-content:center;margin-top:10px">
+    <button class="mbtn" style="background:linear-gradient(135deg,#1a4d2a,#0d2e18);border-color:#44cc66;color:#88ffaa" onclick="beginColony()">🌿 BEGIN YOUR NEW LIFE</button>
+  </div>
+</div>
+
+<!-- PROXIMITY HINT (colony — separate from main notification) -->
+<div id="proximity-hint"></div>
+
+<!-- COLONY HUD -->
+<div id="colony-hud">
+  <span>👥 POP: <b id="col-pop">2</b></span>
+  <span>🍎 FOOD: <b id="col-food">0</b></span>
+  <span>🪵 WOOD: <b id="col-wood">0</b></span>
+  <span>🏠 SHELTER: <b id="col-shelters">0</b> <span style="color:#88aaff">(cap <b id="col-cap">0</b>)</span></span>
+  <span>👶 KIDS: <b id="col-kids">0</b></span>
+  <span>🌾 FARMS: <b id="col-farms">0</b></span>
+  <span id="col-upgrades-hud" style="display:none">⚙ <b id="col-upgrades">0</b>/3 UPG</span>
+</div>
+
+<!-- COLONY CONTROLS PANEL -->
+<div id="colony-controls">
+  <div style="color:#aaddff;font-weight:bold;margin-bottom:4px">COLONY CONTROLS</div>
+  ARROWS — Move<br>
+  J — Jump<br>
+  T — Chop tree 🪵<br>
+  B — Build shelter (5 wood) 🏠<br>
+  P — Plant farm (2 wood) 🌾<br>
+  H — Harvest farm (+5 food)<br>
+  G — Eat food (+15 HP)<br>
+  <span style="color:#ff88cc">K — Kiss Elena → have baby (10 wood)</span><br>
+  <span style="color:#ffdd88">F — Feed nearby child (1 food)</span><br>
+  U — Upgrade rocket (near rocket)<br>
+  E — Enter rocket<br>
+  <div style="color:#ffaa44;margin-top:4px">👶 Babies need shelter in 3 min<br>Feed kids every 10 min or they die<br>1 shelter = 5 people</div>
+</div>
+
+<!-- GAME OVER -->
+<div id="gameOverScreen">
+  <h1>MISSION FAILED</h1>
+  <p id="gameOverReason">The last hope of humanity was extinguished.</p>
+  <button class="mbtn" onclick="restartGame()">RESTART MISSION</button>
+  <button class="mbtn" onclick="showMain()">MAIN MENU</button>
+</div>
+
+<canvas id="gameCanvas"></canvas>
+<script src="./_vendor/three@0.128.0/build/three.min.js"></script>
+<script>
+// ═══════════════════════════════════════════════
+//  CONSTANTS
+// ═══════════════════════════════════════════════
+const PLAYER_MAX_HP    = 100;
+const PLAYER_MAX_BREATH= 250;
+const ROCKET_MAX_HP    = 1000;
+const ASTEROID_DMG     = 80;
+const COMET_DMG        = 120;
+const BREATH_DRAIN_MS  = 3000;
+const SUFF_DMG         = 5;
+const SUFF_INTERVAL_MS = 500;
+const BREATH_REFILL_MS = 120000;
+const SAVE_INTERVAL_MS = 10000;
+const ROCKET_SPEED     = 200;
+const MOVE_ACCEL       = 600;
+const MOVE_DRAG        = 6;
+const EVA_SPEED        = 80;
+const JUMP_SPEED       = 28;
+const SURFACE_GRAVITY  = 18;
+const ROCKET_RADIUS    = 14;
+const PLAYER_RADIUS    = 2;
+const SAVE_KEY         = 'SpaceXJourney_v2';
+const BABY_BOY_NAMES =['Kai','Leo','Zane','Ryu','Axel','Orion','Jax','Rex','Cian','Blaze','Nox','Dax'];
+const BABY_GIRL_NAMES=['Luna','Lyra','Aria','Zara','Vega','Elara','Sora','Mira','Cora','Iris','Nova','Faye'];
+const PLAYER_MAX_HUNGER  = 100;
+const HUNGER_DRAIN_MS    = 18000;  // 1% per 18 sec
+const STARVE_DMG         = 3;
+const STARVE_INTERVAL_MS = 3000;
+const FOOD_HEAL_HP       = 20;     // HP gained when picking up a food item
+const FOOD_HUNGER_RESTORE= 25;     // hunger % restored on food pickup
+const EAT_HP             = 15;     // HP from pressing F (eat)
+const EAT_HUNGER         = 30;     // hunger restored pressing F
+
+// ═══════════════════════════════════════════════
+//  AUDIO (Web Audio API — no files)
+// ═══════════════════════════════════════════════
+let audioCtx=null,masterGain=null,musicGain=null,sfxGain=null;
+let engineOsc=null,engineGainNode=null,engineLFO=null;
+const musicNodes=[];
+let audioMuted=false;
+
+function initAudio(){
+  if(audioCtx){audioCtx.resume();return;}
+  audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+  masterGain=audioCtx.createGain();masterGain.gain.value=0.7;
+  musicGain=audioCtx.createGain();musicGain.gain.value=0.32;
+  sfxGain=audioCtx.createGain();sfxGain.gain.value=0.85;
+  masterGain.connect(audioCtx.destination);
+  musicGain.connect(masterGain);sfxGain.connect(masterGain);
+}
+function toggleMute(){
+  audioMuted=!audioMuted;
+  if(masterGain)masterGain.gain.value=audioMuted?0:0.7;
+  document.getElementById('mute-btn').textContent=audioMuted?'🔇 MUTED':'🔊 AUDIO';
+}
+function _nb(d){
+  const sr=audioCtx.sampleRate,b=audioCtx.createBuffer(1,sr*d,sr),dd=b.getChannelData(0);
+  for(let i=0;i<dd.length;i++)dd[i]=Math.random()*2-1;return b;
+}
+function _tone(f,d,t='sine',v=0.3,dl=0,out=null){
+  if(!audioCtx)return;
+  const ts=audioCtx.currentTime+dl,o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,ts);g.gain.exponentialRampToValueAtTime(0.0001,ts+d);
+  o.connect(g);g.connect(out||sfxGain);o.start(ts);o.stop(ts+d+0.02);
+}
+function _noise(d,v=0.3,lo=100,hi=1000,dl=0){
+  if(!audioCtx)return;
+  const ts=audioCtx.currentTime+dl,s=audioCtx.createBufferSource();
+  s.buffer=_nb(d+0.05);
+  const f=audioCtx.createBiquadFilter();f.type='bandpass';f.frequency.value=(lo+hi)/2;f.Q.value=0.7;
+  const g=audioCtx.createGain();g.gain.setValueAtTime(v,ts);g.gain.exponentialRampToValueAtTime(0.0001,ts+d);
+  s.connect(f);f.connect(g);g.connect(sfxGain);s.start(ts);s.stop(ts+d+0.05);
+}
+function sfxAsteroidHit(){if(!audioCtx)return;_noise(.55,.6,40,400);_tone(55,.5,'sine',.4);_tone(40,.7,'sine',.2,.06);_noise(.2,.25,400,2000,.05);}
+function sfxCometHit(){if(!audioCtx)return;_noise(.35,.7,1000,6000);_noise(.4,.4,60,500,.1);_tone(200,.3,'sawtooth',.25);_tone(140,.5,'sine',.2,.12);}
+function sfxFoodCollect(){if(!audioCtx)return;[523,659,784,1047].forEach((f,i)=>_tone(f,.18,'sine',.18,i*.075));}
+function sfxPlanetArrive(){if(!audioCtx)return;[261,329,392,523,659,784].forEach((f,i)=>{_tone(f,1.8,'sine',.12,i*.06);_tone(f*2,.9,'sine',.05,i*.06+.25);_tone(f*.5,2,'triangle',.07,i*.06);});}
+function sfxOxygenBeep(){if(!audioCtx)return;_tone(880,.08,'square',.14);_tone(880,.08,'square',.14,.18);}
+function sfxEVAStart(){if(!audioCtx)return;_noise(.9,.45,150,2500);_tone(330,.3,'sine',.08,.1);}
+function sfxEVAEnd(){if(!audioCtx)return;_noise(.6,.3,80,700);_tone(220,.4,'sine',.12);_tone(330,.3,'sine',.08,.22);}
+function sfxGameOver(){if(!audioCtx)return;[440,415,392,370,349,330,311,294,277].forEach((f,i)=>_tone(f,.7,'sawtooth',.18,i*.16));}
+function sfxClick(){if(!audioCtx)return;_tone(1100,.06,'sine',.12);_tone(880,.06,'sine',.08,.04);}
+function sfxRepair(){if(!audioCtx)return;[440,550,660,880].forEach((f,i)=>_tone(f,.2,'sine',.2,i*.05));_noise(.3,.2,200,2000,.1);}
+function sfxLand(){if(!audioCtx)return;_noise(.8,.5,40,300);_tone(80,.6,'sine',.3);_tone(60,.8,'sine',.2,.1);}
+function sfxEat(){if(!audioCtx)return;_tone(440,.08,'sine',.18);_tone(550,.1,'sine',.14,.06);_tone(660,.12,'sine',.1,.12);}
+function sfxHungerWarn(){if(!audioCtx)return;_tone(220,.15,'square',.12);_tone(180,.15,'square',.1,.2);}
+
+function startEngineHum(){
+  if(!audioCtx||engineOsc)return;
+  engineOsc=audioCtx.createOscillator();engineGainNode=audioCtx.createGain();
+  engineLFO=audioCtx.createOscillator();
+  const lg=audioCtx.createGain(),fl=audioCtx.createBiquadFilter();
+  engineLFO.frequency.value=9;lg.gain.value=8;
+  engineLFO.connect(lg);lg.connect(engineOsc.frequency);engineLFO.start();
+  fl.type='lowpass';fl.frequency.value=220;
+  engineOsc.type='sawtooth';engineOsc.frequency.value=62;
+  engineGainNode.gain.setValueAtTime(0,audioCtx.currentTime);
+  engineGainNode.gain.linearRampToValueAtTime(0.09,audioCtx.currentTime+1.5);
+  engineOsc.connect(fl);fl.connect(engineGainNode);engineGainNode.connect(masterGain);engineOsc.start();
+}
+function stopEngineHum(){
+  if(!engineOsc)return;
+  engineGainNode.gain.linearRampToValueAtTime(0.0001,audioCtx.currentTime+.8);
+  setTimeout(()=>{try{engineOsc.stop();engineLFO.stop();}catch(e){}engineOsc=null;engineLFO=null;},900);
+}
+function startSpaceMusic(){
+  if(!audioCtx)return;stopSpaceMusic();
+  [{f:55,t:'sine',v:.10},{f:55.4,t:'sine',v:.08},{f:82.4,t:'sine',v:.06},
+   {f:110,t:'sine',v:.04},{f:27.5,t:'triangle',v:.07},{f:164.8,t:'sine',v:.03}]
+  .forEach(dd=>{
+    const o=audioCtx.createOscillator(),g=audioCtx.createGain(),l=audioCtx.createOscillator(),lg=audioCtx.createGain();
+    l.frequency.value=.04+Math.random()*.12;lg.gain.value=dd.f*.008;l.connect(lg);lg.connect(o.frequency);l.start();
+    o.type=dd.t;o.frequency.value=dd.f;
+    g.gain.setValueAtTime(0,audioCtx.currentTime);g.gain.linearRampToValueAtTime(dd.v,audioCtx.currentTime+4);
+    o.connect(g);g.connect(musicGain);o.start();musicNodes.push(o,g,l,lg);
+  });
+  const sc=[110,123.5,138.6,164.8,185,220,246.9,277.2,329.6,370];
+  function pad(){
+    if(!audioCtx||musicNodes.length===0)return;
+    const f=sc[Math.floor(Math.random()*sc.length)],o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.type='sine';o.frequency.value=f;const n=audioCtx.currentTime;
+    g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(.038,n+1);g.gain.exponentialRampToValueAtTime(.0001,n+5.5);
+    o.connect(g);g.connect(musicGain);o.start(n);o.stop(n+6);musicNodes.push(o,g);
+    setTimeout(pad,2500+Math.random()*4000);
+  }
+  pad();
+}
+function stopSpaceMusic(){
+  if(!audioCtx)return;const t=audioCtx.currentTime;
+  musicNodes.forEach(n=>{try{if(n.gain){n.gain.setValueAtTime(n.gain.value||.01,t);n.gain.linearRampToValueAtTime(.0001,t+1.2);}if(n.stop)n.stop(t+1.5);}catch(e){}});
+  musicNodes.length=0;
+}
+
+// ═══════════════════════════════════════════════
+//  PLANET DATA
+// ═══════════════════════════════════════════════
+const PLANETS=[
+  {name:'Mars',color:0xbb3300,emissive:0x1a0400,radius:380,distance:29000,
+   story:'The red planet stands desolate — the alien armada passed through hours ago. Martian Colony Alpha is rubble. But in the greenhouse domes, hydroponic crops still grow, untouched. You land and harvest what you can.',
+   food:25,chapter:'Chapter 2 — The Red Wasteland',surfaceColor:0xaa3300,skyColor:0x331100},
+  {name:"Jupiter's Moons",color:0xcc9944,emissive:0x221100,radius:900,distance:80000,
+   story:"Europa's ocean-vents harbor alien kelp forests beneath kilometers of ice. Your EVA team melts an entry shaft. The bioluminescent harvest feeds the crew for weeks.",
+   food:40,chapter:'Chapter 3 — Ocean Beneath the Ice',surfaceColor:0x88ccff,skyColor:0x66bbff},
+  {name:'Saturn',color:0xddcc88,emissive:0x111100,radius:750,distance:145000,
+   story:"Titan's methane lakes are lifeless, but orbiting the rings you intercept an alien cargo pod packed with protein synthesizers. A lucky find.",
+   food:35,chapter:'Chapter 4 — Rings of Saturn',surfaceColor:0xccaa66,skyColor:0x221100},
+  {name:'Uranus',color:0x44aacc,emissive:0x001122,radius:600,distance:218000,
+   story:'A derelict alien harvester drifts in the upper atmosphere, trailing frozen organic matter. You grapple it and extract a cache of nutrient packs.',
+   food:50,chapter:'Chapter 5 — Blue Silence',surfaceColor:0x336688,skyColor:0x001122},
+  {name:'Neptune',color:0x2244ff,emissive:0x000033,radius:550,distance:290000,
+   story:'The storm-wracked atmosphere conceals vast floating ecosystems — gas-bag creatures the size of cities. Their shed membranes are rich in proteins.',
+   food:60,chapter:'Chapter 6 — The Dark Giant',surfaceColor:0x112266,skyColor:0x000033},
+  {name:'Proxima b',color:0x2266dd,emissive:0x081833,radius:420,distance:545000,
+   story:'After years in the void, you reach Proxima Centauri b — an alien ocean world glowing blue beneath twin moons. Strange silver-barked trees and luminous flowers cover the highlands. Humanity has found its new home.',
+   food:100,chapter:'Chapter 7 — A New Home',surfaceColor:0x1a5588,skyColor:0x2266dd}
+];
+
+// ═══════════════════════════════════════════════
+//  GAME STATE
+// ═══════════════════════════════════════════════
+const gs={
+  screen:'menu',
+  playerHP:PLAYER_MAX_HP,playerBreath:PLAYER_MAX_BREATH,rocketHP:ROCKET_MAX_HP,
+  hunger:PLAYER_MAX_HUNGER,
+  inRocket:true,onSurface:false,
+  food:0,score:0,travelDist:0,
+  planetIdx:0,chapter:'Chapter 1 — Escape from Earth',
+  paused:false,breathRefilling:false,breathRefillStart:0,boosting:false,hyperBoost:false,rocketInterior:false,
+  colony:false,wood:0,population:2,shelters:0,
+  upgrades:{engine:0,hull:0,hyper:0},upgradeMenuOpen:false,
+  babies:[]
+};
+
+// ═══════════════════════════════════════════════
+//  THREE.JS RENDERER
+// ═══════════════════════════════════════════════
+const canvas=document.getElementById('gameCanvas');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+renderer.setSize(window.innerWidth,window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.setClearColor(0x000015);
+
+const scene=new THREE.Scene();
+scene.fog=new THREE.FogExp2(0x000008,.000003);
+const camera=new THREE.PerspectiveCamera(85,window.innerWidth/window.innerHeight,.12,300000);
+scene.add(camera);
+
+const _navCanvas=document.createElement('canvas');_navCanvas.width=256;_navCanvas.height=128;
+const _navCtx=_navCanvas.getContext('2d');
+const _navTex=new THREE.CanvasTexture(_navCanvas);
+const _statCanvas=document.createElement('canvas');_statCanvas.width=256;_statCanvas.height=128;
+const _statCtx=_statCanvas.getContext('2d');
+const _statTex=new THREE.CanvasTexture(_statCanvas);
+
+// ═══════════════════════════════════════════════
+//  INPUT
+// ═══════════════════════════════════════════════
+const keys={};
+window.addEventListener('keydown',e=>{keys[e.code]=true;e.preventDefault();});
+window.addEventListener('keyup',e=>{keys[e.code]=false;});
+
+// ═══════════════════════════════════════════════
+//  CAMERA / SCREEN SHAKE
+// ═══════════════════════════════════════════════
+let camYaw=0,camPitch=.22;
+let rocketYaw=0,rocketPitch=0;
+let lookYawOff=0,lookPitchOff=0;
+const CAM_DIST=50,CAM_H=14,CAM_SPEED=4.5;
+let shakeAmt=0;
+
+function addShake(s){shakeAmt=Math.max(shakeAmt,s);}
+
+// ═══════════════════════════════════════════════
+//  PHYSICS STATE
+// ═══════════════════════════════════════════════
+const rocketVel=new THREE.Vector3(0,0,-ROCKET_SPEED);
+const playerVel=new THREE.Vector3();
+
+// ═══════════════════════════════════════════════
+//  SCENE OBJECTS
+// ═══════════════════════════════════════════════
+let rocket,playerMesh,engineLight,engineGlow,enginePlumeParticles,warpLines,navArrow3D;
+let cockpitShell=null;
+const asteroids=[],comets=[],foodItems=[],particleSystems=[];
+const planetMeshes=[];
+let surfaceMesh=null,surfaceGroup=null;
+let companionMesh=null;
+const proximaTrees=[];
+const proximaFarmPlots=[];
+let currentSurfacePlanetIdx=-1;
+let lastBreathDrain=0,lastSuffDmg=0,lastAsteroidSpawn=0,lastCometSpawn=0;
+let lastSave=0,lastOxyBeep=0,lastHungerDrain=0,lastStarveDmg=0,lastBoostDmg=0;
+let playerGrounded=false,lastJPress=0;
+let rocketInteriorGroup=null;
+let prevTime=0,notifTimeout=null,flashTimeout=null;
+
+// ═══════════════════════════════════════════════
+//  PROCEDURAL PLANET TEXTURE
+// ═══════════════════════════════════════════════
+function makePlanetTexture(baseColor,size=256){
+  const c=document.createElement('canvas');c.width=c.height=size;
+  const ctx=c.getContext('2d');
+  const r=(baseColor>>16)&255,g=(baseColor>>8)&255,b=baseColor&255;
+  ctx.fillStyle=`rgb(${r},${g},${b})`;ctx.fillRect(0,0,size,size);
+  for(let i=0;i<2000;i++){
+    const x=Math.random()*size,y=Math.random()*size,rad=1+Math.random()*8;
+    const bright=Math.random()>.5?1.3:.7;
+    ctx.beginPath();ctx.arc(x,y,rad,0,Math.PI*2);
+    ctx.fillStyle=`rgba(${Math.min(255,r*bright)|0},${Math.min(255,g*bright)|0},${Math.min(255,b*bright)|0},.4)`;
+    ctx.fill();
+  }
+  // Bands
+  for(let i=0;i<6;i++){
+    const y=Math.random()*size,h=4+Math.random()*20;
+    ctx.fillStyle=`rgba(${(r*.7)|0},${(g*.7)|0},${(b*.7)|0},.25)`;
+    ctx.fillRect(0,y,size,h);
+  }
+  return new THREE.CanvasTexture(c);
+}
+
+// ═══════════════════════════════════════════════
+//  LIGHTING
+// ═══════════════════════════════════════════════
+function buildLighting(){
+  scene.add(new THREE.AmbientLight(0xffffff,1.0));
+  const sun=new THREE.DirectionalLight(0xfff5cc,2.0);
+  sun.position.set(0,100,200);
+  sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+  sun.shadow.camera.near=1;sun.shadow.camera.far=50000;
+  sun.shadow.camera.left=-5000;sun.shadow.camera.right=5000;
+  sun.shadow.camera.top=5000;sun.shadow.camera.bottom=-5000;
+  scene.add(sun);
+  const fill=new THREE.DirectionalLight(0x8899cc,0.5);
+  fill.position.set(0,0,1);scene.add(fill);
+}
+
+// ═══════════════════════════════════════════════
+//  ROCKET INTERIOR
+// ═══════════════════════════════════════════════
+function buildRocketInterior(){
+  const g=new THREE.Group();
+  const wallM =new THREE.MeshPhongMaterial({color:0x0d1117,shininess:15});
+  const floorM=new THREE.MeshPhongMaterial({color:0x1a1a2e,shininess:40});
+  const metalM=new THREE.MeshPhongMaterial({color:0x223344,shininess:80,specular:0x335566});
+  const panelM=new THREE.MeshPhongMaterial({color:0x001133,shininess:60});
+  const screenM=new THREE.MeshPhongMaterial({color:0x0055ff,emissive:0x002288,emissiveIntensity:1,shininess:100});
+  const seatM =new THREE.MeshPhongMaterial({color:0x181828,shininess:30});
+  const crateM=new THREE.MeshPhongMaterial({color:0x443322,shininess:10});
+  const repairM=new THREE.MeshPhongMaterial({color:0x224400,emissive:0x112200,shininess:40});
+  const warnM =new THREE.MeshPhongMaterial({color:0xff6600,emissive:0x441100,shininess:30});
+
+  function msh(geo,mat,x,y,z){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);g.add(m);return m;}
+  // Floor / ceiling / walls
+  msh(new THREE.BoxGeometry(18,0.5,22),floorM,0,-.25,0);
+  msh(new THREE.BoxGeometry(18,0.4,22),wallM,0,8.2,0);
+  msh(new THREE.BoxGeometry(.4,8.5,22),wallM,-9,4,0);
+  msh(new THREE.BoxGeometry(.4,8.5,22),wallM,9,4,0);
+  msh(new THREE.BoxGeometry(18,8.5,.4),wallM,0,4,-11);
+  // Door arch (front open — represented by two narrow pillars)
+  [-7.5,7.5].forEach(x=>{
+    const p=new THREE.Mesh(new THREE.BoxGeometry(3,.4,22),wallM);p.position.set(x,8,0);g.add(p);
+    const pp=new THREE.Mesh(new THREE.BoxGeometry(3,8.5,.4),wallM);pp.position.set(x,4,11);g.add(pp);
+  });
+
+  // Cockpit instrument panel
+  const panel=new THREE.Mesh(new THREE.BoxGeometry(14,4,.35),panelM);
+  panel.position.set(0,3,-10.8);g.add(panel);
+  // Main screen
+  const scr=new THREE.Mesh(new THREE.BoxGeometry(9,2.6,.1),screenM);
+  scr.position.set(0,3.3,-10.6);g.add(scr);
+  scr.add(new THREE.PointLight(0x0055ff,2,20));
+  // Side screens
+  [-4,4].forEach(x=>{
+    const ss=new THREE.Mesh(new THREE.BoxGeometry(3,1.6,.1),
+      new THREE.MeshPhongMaterial({color:0x00ff88,emissive:0x004422,emissiveIntensity:1}));
+    ss.position.set(x,2,-10.6);g.add(ss);
+    ss.add(new THREE.PointLight(0x00ff44,.8,12));
+  });
+  // Button row
+  for(let i=0;i<8;i++){
+    const col=new THREE.MeshPhongMaterial({color:[0xff2200,0x00ff44,0xffcc00,0x0088ff][i%4],emissive:[0x440000,0x004400,0x443300,0x002244][i%4],emissiveIntensity:.8,shininess:80});
+    const btn=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.18,12),col);
+    btn.position.set(-4.9+i*1.4,1.2,-10.65);btn.rotation.x=Math.PI/2;g.add(btn);
+  }
+
+  // Pilot seat
+  const seat=new THREE.Mesh(new THREE.BoxGeometry(3,.55,3),seatM);seat.position.set(0,1.1,-8);g.add(seat);
+  const back=new THREE.Mesh(new THREE.BoxGeometry(3,3,.45),seatM);back.position.set(0,2.9,-9.2);g.add(back);
+  const hr=new THREE.Mesh(new THREE.BoxGeometry(3.2,.45,.45),metalM);hr.position.set(0,4.5,-9.2);g.add(hr);
+  // Armrests
+  [-1.6,1.6].forEach(x=>{const ar=new THREE.Mesh(new THREE.BoxGeometry(.4,.25,2.2),metalM);ar.position.set(x,1.55,-8);g.add(ar);});
+
+  // Storage crates on both sides
+  [-6.5,6.5].forEach(x=>{
+    for(let zi=0;zi<3;zi++){
+      const cr=new THREE.Mesh(new THREE.BoxGeometry(2.8,2.2,2.8),crateM);
+      cr.position.set(x,1.1,4-zi*3.8);g.add(cr);
+      // Yellow hazard stripe
+      const str=new THREE.Mesh(new THREE.BoxGeometry(2.85,.3,.1),warnM);
+      str.position.set(0,.8,1.4);cr.add(str);
+    }
+  });
+
+  // Repair console (left back)
+  const rc=new THREE.Mesh(new THREE.BoxGeometry(3.5,3,1.8),repairM);rc.position.set(-6,1.5,-7);g.add(rc);
+  rc.add(new THREE.PointLight(0x44ff00,1.2,12));
+  const rcScr=new THREE.Mesh(new THREE.BoxGeometry(2.6,1.6,.1),
+    new THREE.MeshPhongMaterial({color:0x44ff00,emissive:0x22aa00,emissiveIntensity:1}));
+  rcScr.position.set(0,.9,.95);rc.add(rcScr);
+  // Repair console label
+  rc.userData={type:'repair'};
+
+  // Food locker (right back)
+  const fl=new THREE.Mesh(new THREE.BoxGeometry(3.5,5,1.8),metalM);fl.position.set(6,2.5,-7);g.add(fl);
+  fl.add(new THREE.PointLight(0xffaa00,.8,10));
+  const flScr=new THREE.Mesh(new THREE.BoxGeometry(2,.8,.1),
+    new THREE.MeshPhongMaterial({color:0xffaa00,emissive:0x884400,emissiveIntensity:1}));
+  flScr.position.set(0,1.2,.95);fl.add(flScr);
+  fl.userData={type:'foodlocker'};
+
+  // Ceiling lights
+  [-4,0,4].forEach(x=>{
+    const lf=new THREE.Mesh(new THREE.BoxGeometry(3,.15,1.2),
+      new THREE.MeshPhongMaterial({color:0xaabbff,emissive:0x4455aa,emissiveIntensity:.6}));
+    lf.position.set(x,8,-1);g.add(lf);
+    lf.add(new THREE.PointLight(0x8899cc,.8,18));
+  });
+
+  // Ambient fill
+  g.add(new THREE.AmbientLight(0x223355,1.2));
+
+  g.visible=false;
+  scene.add(g);
+  rocketInteriorGroup=g;
+}
+
+// ═══════════════════════════════════════════════
+//  COCKPIT SHELL (camera child — always in front)
+// ═══════════════════════════════════════════════
+function buildCockpitShell(){
+  cockpitShell=new THREE.Group();
+
+  const frameMat=new THREE.MeshPhongMaterial({color:0x141e28,shininess:90,specular:0x2a3d52});
+  const darkMat =new THREE.MeshPhongMaterial({color:0x07090c,shininess:8});
+  const metalMat=new THREE.MeshPhongMaterial({color:0x1c2a38,shininess:60,specular:0x334455});
+
+  function add(geo,mat,x,y,z,rx,ry,rz){
+    const m=new THREE.Mesh(geo,mat);
+    m.position.set(x,y,z);
+    if(rx)m.rotation.x=rx;if(ry)m.rotation.y=ry;if(rz)m.rotation.z=rz;
+    cockpitShell.add(m);return m;
+  }
+
+  // ── WINDOW FRAME ──
+  add(new THREE.BoxGeometry(2.2,0.09,0.06),frameMat,  0, 0.46,-0.52);   // top bar
+  add(new THREE.BoxGeometry(2.2,0.07,0.06),frameMat,  0,-0.46,-0.52);   // bottom sill
+  add(new THREE.BoxGeometry(0.08,1.0, 0.06),frameMat,-1.1, 0, -0.52);   // left pillar
+  add(new THREE.BoxGeometry(0.08,1.0, 0.06),frameMat, 1.1, 0, -0.52);   // right pillar
+  add(new THREE.BoxGeometry(0.06,0.94,0.06),frameMat,  0,  0.02,-0.52); // centre post
+  // Corner gussets
+  [[-1.06,0.42],[ 1.06,0.42],[- 1.06,-0.42],[1.06,-0.42]].forEach(([cx2,cy2])=>{
+    const g=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.14,0.06),frameMat);
+    g.position.set(cx2,cy2,-0.52);cockpitShell.add(g);
+  });
+
+
+  // ── DASHBOARD ──
+  // Main console body
+  const dash=add(new THREE.BoxGeometry(2.2,0.52,0.5),new THREE.MeshPhongMaterial({color:0x0d1520,shininess:35}),0,-0.64,-0.85,-0.28);
+  // Screen bezel indents
+  [-0.62,0,0.62].forEach(sx2=>{
+    add(new THREE.BoxGeometry(0.48,0.3,0.03),new THREE.MeshPhongMaterial({color:0x050a0e,shininess:5}),sx2,-0.49,-0.74,-0.28);
+  });
+
+  // ── LIVE SCREENS (canvas texture) ──
+  // Nav screen (centre)
+  const navScr=add(new THREE.PlaneGeometry(0.44,0.28),new THREE.MeshPhongMaterial({map:_navTex,emissive:0x001133,emissiveIntensity:0.3}),0,-0.485,-0.735,-0.28);
+  {const l=new THREE.PointLight(0x0055ff,0.55,0.9);l.position.set(0,0,0.05);navScr.add(l);}
+
+  // Stat screen (left)
+  const statScr=add(new THREE.PlaneGeometry(0.44,0.28),new THREE.MeshPhongMaterial({map:_statTex,emissive:0x001100,emissiveIntensity:0.3}),-0.62,-0.485,-0.735,-0.28);
+  {const l=new THREE.PointLight(0x00aa44,0.45,0.8);l.position.set(0,0,0.05);statScr.add(l);}
+
+  // Warning screen (right) — red
+  const warnScr=add(new THREE.PlaneGeometry(0.44,0.28),new THREE.MeshPhongMaterial({color:0x220000,emissive:0x440000,emissiveIntensity:0.8}),0.62,-0.485,-0.735,-0.28);
+  warnScr.name='warnScr';
+  {const l=new THREE.PointLight(0xff2200,0.35,0.7);l.position.set(0,0,0.05);warnScr.add(l);}
+
+  // ── BUTTONS row ──
+  const btnCols=[0xff2200,0x00ff44,0xffcc00,0x0088ff,0xff6600,0x00ccff];
+  for(let i=0;i<6;i++){
+    const bm=new THREE.MeshPhongMaterial({color:btnCols[i],emissive:btnCols[i],emissiveIntensity:0.6,shininess:120});
+    const btn=new THREE.Mesh(new THREE.CylinderGeometry(0.019,0.019,0.01,10),bm);
+    btn.position.set(-0.55+i*0.22,-0.56,-0.725);btn.rotation.x=-0.28;cockpitShell.add(btn);
+  }
+  // Toggle switches
+  for(let i=0;i<4;i++){
+    const sm=new THREE.MeshPhongMaterial({color:0xaabbcc,shininess:100,specular:0xffffff});
+    const sw=new THREE.Mesh(new THREE.BoxGeometry(0.012,0.04,0.012),sm);
+    sw.position.set(-0.88+i*0.18,-0.545,-0.725);sw.rotation.x=-0.28+(Math.random()>.5?.12:0);cockpitShell.add(sw);
+  }
+
+  // ── CONTROL STICK ──
+  const stickMat=new THREE.MeshPhongMaterial({color:0x111111,shininess:150,specular:0x444444});
+  // Base
+  const sb=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.04,0.06,12),stickMat);
+  sb.position.set(0.26,-0.675,-0.84);cockpitShell.add(sb);
+  // Shaft
+  const ss=new THREE.Mesh(new THREE.CylinderGeometry(0.018,0.022,0.19,12),stickMat);
+  ss.position.set(0.26,-0.545,-0.84);ss.rotation.z=-0.12;cockpitShell.add(ss);
+  // Grip ball
+  const sg=new THREE.Mesh(new THREE.SphereGeometry(0.032,14,14),
+    new THREE.MeshPhongMaterial({color:0xcc0000,shininess:130,specular:0xff6666}));
+  sg.position.set(0.27,-0.44,-0.84);cockpitShell.add(sg);
+  // Grip trigger bump
+  const st=new THREE.Mesh(new THREE.BoxGeometry(0.022,0.022,0.018),stickMat);
+  st.position.set(0.27,-0.44,-0.825);cockpitShell.add(st);
+
+  // ── THROTTLE ──
+  const thrMat=new THREE.MeshPhongMaterial({color:0x222222,shininess:60,specular:0x333333});
+  const tShaft=new THREE.Mesh(new THREE.BoxGeometry(0.028,0.2,0.028),thrMat);
+  tShaft.position.set(-0.28,-0.59,-0.84);tShaft.rotation.z=0.18;cockpitShell.add(tShaft);
+  const tGrip=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.04,0.055),thrMat);
+  tGrip.position.set(-0.305,-0.48,-0.84);cockpitShell.add(tGrip);
+  // Throttle indicator stripe (orange = power level)
+  const thrInd=new THREE.Mesh(new THREE.BoxGeometry(0.01,0.12,0.01),
+    new THREE.MeshPhongMaterial({color:0xff6600,emissive:0xff3300,emissiveIntensity:0.8}));
+  thrInd.position.set(-0.265,-0.555,-0.835);thrInd.rotation.z=0.18;thrInd.name='thrInd';cockpitShell.add(thrInd);
+
+  // ── INTERIOR AMBIENT ──
+  const amb=new THREE.PointLight(0x2a3d52,0.45,1.6);amb.position.set(0,0.3,-0.8);cockpitShell.add(amb);
+  // Dash glow wash
+  const dashGlow=new THREE.PointLight(0x002255,0.3,1.0);dashGlow.position.set(0,-0.3,-0.75);cockpitShell.add(dashGlow);
+
+  cockpitShell.visible=false;
+  camera.add(cockpitShell); // moves with camera automatically
+}
+
+// ═══════════════════════════════════════════════
+//  NAVIGATION ARROW (3D world marker)
+// ═══════════════════════════════════════════════
+function buildNavArrow(){
+  navArrow3D=new THREE.Group();
+  const mat=new THREE.MeshPhongMaterial({color:0x00eeff,emissive:0x00aacc,emissiveIntensity:.9,transparent:true,opacity:.75});
+  const head=new THREE.Mesh(new THREE.ConeGeometry(9,22,8),mat);head.position.y=20;navArrow3D.add(head);
+  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(3.5,3.5,28,8),mat);navArrow3D.add(shaft);
+  navArrow3D.add(new THREE.PointLight(0x00eeff,2,80));
+  navArrow3D.visible=false;
+  scene.add(navArrow3D);
+}
+
+// ═══════════════════════════════════════════════
+//  WARP SPEED STREAKS
+// ═══════════════════════════════════════════════
+function buildWarpLines(){
+  const COUNT=600;
+  const pos=new Float32Array(COUNT*6);
+  for(let i=0;i<COUNT;i++){
+    const a=Math.random()*Math.PI*2;
+    const r=40+Math.random()*700;
+    const z=-(Math.random()*3000);
+    const len=40+Math.random()*160;
+    pos[i*6  ]=Math.cos(a)*r; pos[i*6+1]=Math.sin(a)*r; pos[i*6+2]=z;
+    pos[i*6+3]=Math.cos(a)*r; pos[i*6+4]=Math.sin(a)*r; pos[i*6+5]=z-len;
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  warpLines=new THREE.LineSegments(geo,
+    new THREE.LineBasicMaterial({color:0x99bbff,transparent:true,opacity:.22}));
+  warpLines.visible=false;
+  scene.add(warpLines);
+}
+
+// ═══════════════════════════════════════════════
+//  STARFIELD
+// ═══════════════════════════════════════════════
+function buildStarfield(){
+  const count=25000,geo=new THREE.BufferGeometry();
+  const pos=new Float32Array(count*3),col=new Float32Array(count*3),sizes=new Float32Array(count);
+  for(let i=0;i<count;i++){
+    const r=60000+Math.random()*160000,th=Math.random()*Math.PI*2,ph=Math.acos(2*Math.random()-1);
+    pos[i*3]=r*Math.sin(ph)*Math.cos(th);pos[i*3+1]=r*Math.sin(ph)*Math.sin(th);pos[i*3+2]=r*Math.cos(ph);
+    const bri=.3+Math.random()*.7,hue=Math.random();
+    if(hue<.7){col[i*3]=bri;col[i*3+1]=bri;col[i*3+2]=bri;}
+    else if(hue<.85){col[i*3]=bri;col[i*3+1]=bri*.85;col[i*3+2]=bri*.6;}
+    else{col[i*3]=bri*.7;col[i*3+1]=bri*.8;col[i*3+2]=bri;}
+    sizes[i]=Math.random()<.02?4:Math.random()<.1?2.5:1.5;
+  }
+  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  geo.setAttribute('color',new THREE.BufferAttribute(col,3));
+  const mat=new THREE.PointsMaterial({size:1.8,vertexColors:true,sizeAttenuation:false});
+  scene.add(new THREE.Points(geo,mat));
+}
+
+// ═══════════════════════════════════════════════
+//  SUN SPHERE
+// ═══════════════════════════════════════════════
+function buildSun(){
+  const geo=new THREE.SphereGeometry(2000,32,32);
+  const mat=new THREE.MeshBasicMaterial({color:0xffee88});
+  const s=new THREE.Mesh(geo,mat);s.position.set(-80000,5000,80000);scene.add(s);
+  const corona=new THREE.Mesh(new THREE.SphereGeometry(3800,16,16),
+    new THREE.MeshBasicMaterial({color:0xff8800,transparent:true,opacity:.08,side:THREE.BackSide}));
+  s.add(corona);
+  s.add(new THREE.PointLight(0xfff5cc,2,250000));
+}
+
+// ═══════════════════════════════════════════════
+//  NEBULA
+// ═══════════════════════════════════════════════
+function buildNebula(){
+  [[0x002244,30000,5000,-40000,25000],[0x220033,-20000,-3000,-70000,30000],
+   [0x001133,10000,-8000,-120000,40000]].forEach(([c,x,y,z,r])=>{
+    const m=new THREE.Mesh(new THREE.SphereGeometry(r,8,8),
+      new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.05,side:THREE.BackSide}));
+    m.position.set(x,y,z);scene.add(m);
+  });
+}
+
+// ═══════════════════════════════════════════════
+//  EARTH DEBRIS
+// ═══════════════════════════════════════════════
+function buildEarthDebris(){
+  const g=new THREE.Group();
+  const oceanMat=new THREE.MeshPhongMaterial({color:0x1144aa,emissive:0x001122,shininess:10});
+  const rockMat =new THREE.MeshPhongMaterial({color:0x443322,shininess:5});
+  for(let i=0;i<35;i++){
+    const sz=40+Math.random()*250,geo=new THREE.IcosahedronGeometry(sz,2);
+    const pos=geo.attributes.position;
+    for(let v=0;v<pos.count;v++){
+      pos.setXYZ(v,pos.getX(v)*(1+(Math.random()-.5)*.35),
+        pos.getY(v)*(1+(Math.random()-.5)*.35),pos.getZ(v)*(1+(Math.random()-.5)*.35));
+    }
+    geo.computeVertexNormals();
+    const m=new THREE.Mesh(geo,Math.random()>.4?oceanMat:rockMat);
+    m.position.set((Math.random()-.5)*5000,(Math.random()-.5)*5000,2000+Math.random()*10000);
+    m.rotation.set(Math.random()*Math.PI*2,Math.random()*Math.PI*2,0);
+    m.userData.rot=new THREE.Vector3((Math.random()-.5)*.004,(Math.random()-.5)*.004,0);
+    m.castShadow=true;g.add(m);
+  }
+  scene.add(g);
+  return g;
+}
+
+// ═══════════════════════════════════════════════
+//  PLANETS
+// ═══════════════════════════════════════════════
+function buildPlanets(){
+  PLANETS.forEach((pd,i)=>{
+    const tex=makePlanetTexture(pd.color);
+    const geo=new THREE.SphereGeometry(pd.radius,48,48);
+    const mat=new THREE.MeshPhongMaterial({
+      map:tex,emissive:new THREE.Color(pd.color),emissiveIntensity:3.0,shininess:20
+    });
+    const mesh=new THREE.Mesh(geo,mat);
+    mesh.position.set(0,0,-pd.distance);
+    mesh.castShadow=true;mesh.receiveShadow=true;
+
+    if(pd.name==='Saturn'){
+      const ring=new THREE.Mesh(
+        new THREE.TorusGeometry(pd.radius*2.4,pd.radius*.38,3,80),
+        new THREE.MeshPhongMaterial({color:0xddbb88,shininess:5,transparent:true,opacity:.55,side:THREE.DoubleSide})
+      );ring.rotation.x=Math.PI/2.3;mesh.add(ring);
+    }
+    // Atmosphere glow — inner halo
+    mesh.add(new THREE.Mesh(
+      new THREE.SphereGeometry(pd.radius*1.15,16,16),
+      new THREE.MeshBasicMaterial({color:pd.color,transparent:true,opacity:.30,side:THREE.BackSide})
+    ));
+    // Far glow sphere
+    mesh.add(new THREE.Mesh(
+      new THREE.SphereGeometry(pd.radius*7,16,16),
+      new THREE.MeshBasicMaterial({color:pd.color,transparent:true,opacity:.15,side:THREE.BackSide})
+    ));
+    mesh.add(new THREE.PointLight(pd.color,4,pd.radius*80));
+    scene.add(mesh);planetMeshes.push(mesh);
+  });
+}
+
+// ═══════════════════════════════════════════════
+//  ROCKET MODEL (improved PBR)
+// ═══════════════════════════════════════════════
+function buildRocket(){
+  rocket=new THREE.Group();
+  const metal =new THREE.MeshPhongMaterial({color:0xe0e4ee,shininess:80,specular:0x888899});
+  const dark  =new THREE.MeshPhongMaterial({color:0x2a2c34,shininess:40,specular:0x333344});
+  const glass =new THREE.MeshPhongMaterial({color:0xaaddff,shininess:200,specular:0xffffff,transparent:true,opacity:.8,emissive:0x336688,emissiveIntensity:1.0});
+  const nozzle=new THREE.MeshPhongMaterial({color:0x555566,shininess:60,specular:0x555566});
+  const tile  =new THREE.MeshPhongMaterial({color:0xdddddd,shininess:20,specular:0x444444});
+  const stripe=new THREE.MeshBasicMaterial({color:0x1155ff});
+
+  // Main body sections (3 cylinders to mimic Starship paneling)
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(1.3,1.5,7,24),metal);
+  rocket.add(body);
+  const mid=new THREE.Mesh(new THREE.CylinderGeometry(1.3,1.3,3.5,24),tile);
+  mid.position.y=5.2;rocket.add(mid);
+  // Nose fairing
+  const nose=new THREE.Mesh(new THREE.ConeGeometry(1.3,5,24),metal);
+  nose.position.y=9.75;rocket.add(nose);
+  const tip=new THREE.Mesh(new THREE.SphereGeometry(.18,12,12),dark);
+  tip.position.y=12.2;rocket.add(tip);
+
+  // Windows (3 — porthole style)
+  for(let i=0;i<3;i++){
+    const win=new THREE.Mesh(new THREE.CircleGeometry(.32,20),glass);
+    win.position.set(1.32,3.5-i*2.2,0);win.rotation.y=Math.PI/2;rocket.add(win);
+    const rim=new THREE.Mesh(new THREE.TorusGeometry(.32,.06,8,20),dark);
+    rim.position.copy(win.position);rim.rotation.copy(win.rotation);rocket.add(rim);
+    // Interior glow
+    const glow=new THREE.PointLight(0x88ccff,.8,6);glow.position.copy(win.position);rocket.add(glow);
+  }
+
+  // SpaceX stripe band
+  const band=new THREE.Mesh(new THREE.CylinderGeometry(1.32,1.32,.6,24,1,true),stripe);
+  band.position.y=6.5;rocket.add(band);
+
+  // Fins (4 grid fins at top + 4 landing legs at bottom)
+  for(let i=0;i<4;i++){
+    const angle=i*Math.PI/2+Math.PI/4;
+    // Grid fin (top)
+    const gf=new THREE.Mesh(new THREE.BoxGeometry(.12,2.2,1.6),metal);
+    gf.position.set(Math.cos(angle)*1.4,8,Math.sin(angle)*1.4);
+    gf.rotation.y=angle;rocket.add(gf);
+    // Landing leg (bottom)
+    const leg=new THREE.Mesh(new THREE.BoxGeometry(.1,4,.8),dark);
+    leg.position.set(Math.cos(angle)*1.8,-5,Math.sin(angle)*1.8);
+    leg.rotation.y=angle;leg.rotation.z=Math.cos(angle)*.35;rocket.add(leg);
+    // Leg foot
+    const foot=new THREE.Mesh(new THREE.BoxGeometry(.6,.15,1.2),dark);
+    foot.position.set(Math.cos(angle)*3.2,-7,Math.sin(angle)*3.2);rocket.add(foot);
+  }
+
+  // Raptor engine cluster (9 nozzles)
+  const noffsets=[[0,0],[1.1,0],[-1.1,0],[0,1.1],[0,-1.1],[.78,.78],[-.78,.78],[.78,-.78],[-.78,-.78]];
+  noffsets.forEach(([nx,nz])=>{
+    const n=new THREE.Mesh(new THREE.CylinderGeometry(.3,.18,1.2,12),nozzle);
+    n.position.set(nx,-6.6,nz);rocket.add(n);
+  });
+  // Nozzle heat shield ring
+  const shield=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.4,.4,24,1,true),dark);
+  shield.position.y=-5.9;rocket.add(shield);
+
+  // Engine light
+  engineLight=new THREE.PointLight(0xff6600,5,80);engineLight.position.y=-9;rocket.add(engineLight);
+
+  // Exhaust plume (cone)
+  const plumeGeo=new THREE.ConeGeometry(3,18,16,1,true);
+  const plumeMat=new THREE.MeshBasicMaterial({color:0xff5500,transparent:true,opacity:.22,side:THREE.BackSide,depthWrite:false});
+  engineGlow=new THREE.Mesh(plumeGeo,plumeMat);engineGlow.position.y=-17;rocket.add(engineGlow);
+
+  // Inner bright core
+  const core=new THREE.Mesh(new THREE.ConeGeometry(1,8,12,1,true),
+    new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.15,side:THREE.BackSide,depthWrite:false}));
+  core.position.y=-11;rocket.add(core);
+
+  rocket.rotation.x=-Math.PI/2;
+  rocket.castShadow=true;rocket.receiveShadow=true;
+  scene.add(rocket);
+}
+
+// ═══════════════════════════════════════════════
+//  PLAYER (astronaut)
+// ═══════════════════════════════════════════════
+function buildPlayerMesh(){
+  playerMesh=new THREE.Group();
+  const suit  =new THREE.MeshPhongMaterial({color:0xffffff,shininess:30,specular:0x333333});
+  const helmet=new THREE.MeshPhongMaterial({color:0xaaddff,shininess:200,specular:0xffffff,transparent:true,opacity:.7,emissive:0x335577,emissiveIntensity:1.5});
+  const dark  =new THREE.MeshPhongMaterial({color:0x333344,shininess:40,specular:0x333344});
+  const orange=new THREE.MeshPhongMaterial({color:0xff6600,shininess:30,specular:0x331100,emissive:0x441100,emissiveIntensity:.4});
+
+  // Torso
+  const torso=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,1.1,12),suit);
+  playerMesh.add(torso);
+  // Helmet sphere
+  const helm=new THREE.Mesh(new THREE.SphereGeometry(.42,20,20),helmet);
+  helm.position.y=1.0;playerMesh.add(helm);
+  // Helmet glow interior
+  const helmGlow=new THREE.PointLight(0x88ccff,.8,5);helmGlow.position.y=1.0;playerMesh.add(helmGlow);
+  const suitLight=new THREE.PointLight(0xffffff,0,18);suitLight.name='suitLight';suitLight.position.y=0.5;playerMesh.add(suitLight);
+  // Neck ring
+  const neck=new THREE.Mesh(new THREE.TorusGeometry(.36,.06,8,16),dark);neck.position.y=.56;playerMesh.add(neck);
+  // Backpack (life support)
+  const pack=new THREE.Mesh(new THREE.BoxGeometry(.4,.7,.25),dark);
+  pack.position.set(0,.1,-.42);playerMesh.add(pack);
+  // Arms
+  [-1,1].forEach(s=>{
+    const arm=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.9,8),suit);
+    arm.position.set(s*.55,.15,0);arm.rotation.z=s*.3;playerMesh.add(arm);
+    // Orange stripe on arm
+    const stripe=new THREE.Mesh(new THREE.CylinderGeometry(.135,.135,.15,8,1,true),orange);
+    stripe.position.set(s*.55,.4,0);stripe.rotation.z=s*.3;playerMesh.add(stripe);
+  });
+  // Legs
+  [-1,1].forEach(s=>{
+    const leg=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.8,8),suit);
+    leg.position.set(s*.22,-.95,0);playerMesh.add(leg);
+    // Boot
+    const boot=new THREE.Mesh(new THREE.BoxGeometry(.28,.2,.38),dark);
+    boot.position.set(s*.22,-1.4,.05);playerMesh.add(boot);
+  });
+  // USA flag patch (decorative box)
+  const flag=new THREE.Mesh(new THREE.BoxGeometry(.01,.18,.25),
+    new THREE.MeshPhongMaterial({color:0x3344ff,shininess:10}));
+  flag.position.set(.4,.35,0);flag.rotation.z=.3;playerMesh.add(flag);
+
+  playerMesh.visible=false;
+  scene.add(playerMesh);
+}
+
+// ═══════════════════════════════════════════════
+//  COMPANION (Elena) — Proxima B colony
+// ═══════════════════════════════════════════════
+function buildCompanion(){
+  if(companionMesh){scene.remove(companionMesh);companionMesh=null;}
+  companionMesh=new THREE.Group();
+  // Bright pink suit so she stands out against blue terrain
+  const suit  =new THREE.MeshPhongMaterial({color:0xff44aa,emissive:0x661133,emissiveIntensity:.4,shininess:40});
+  // Yellow visor — easy to spot
+  const helmet=new THREE.MeshPhongMaterial({color:0xffee44,emissive:0xffbb00,emissiveIntensity:.8,shininess:200,specular:0xffffff,transparent:true,opacity:.85});
+  const dark  =new THREE.MeshPhongMaterial({color:0x221133,shininess:40});
+  // Torso
+  companionMesh.add(new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,1.0,12),suit));
+  // Helmet
+  const helm=new THREE.Mesh(new THREE.SphereGeometry(.44,20,20),helmet);
+  helm.position.y=.98;companionMesh.add(helm);
+  const cneck=new THREE.Mesh(new THREE.TorusGeometry(.36,.06,8,16),dark);cneck.position.y=.54;companionMesh.add(cneck);
+  // Arms
+  [-1,1].forEach(s=>{
+    const arm=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.85,8),suit);
+    arm.position.set(s*.54,.12,0);arm.rotation.z=s*.28;companionMesh.add(arm);
+  });
+  // Legs
+  [-1,1].forEach(s=>{
+    const leg=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,.8,8),suit);
+    leg.position.set(s*.2,-.9,0);companionMesh.add(leg);
+    const boot=new THREE.Mesh(new THREE.BoxGeometry(.27,.2,.38),dark);
+    boot.position.set(s*.2,-1.35,.04);companionMesh.add(boot);
+  });
+  // ELENA label floating above head
+  const labelGeo=new THREE.SphereGeometry(.12,8,8);
+  const labelMat=new THREE.MeshPhongMaterial({color:0xffee44,emissive:0xffcc00,emissiveIntensity:1.5});
+  const beacon=new THREE.Mesh(labelGeo,labelMat);beacon.position.y=2.0;companionMesh.add(beacon);
+  // Strong glow so she's always visible
+  const glow=new THREE.PointLight(0xff88cc,4.0,30);glow.position.y=1.0;companionMesh.add(glow);
+  // Scale up so she's clearly visible in the world
+  companionMesh.scale.set(3,3,3);
+  companionMesh.visible=false;
+  scene.add(companionMesh);
+}
+
+// ═══════════════════════════════════════════════
+//  BABY SYSTEM
+// ═══════════════════════════════════════════════
+function buildBabyMesh(gender){
+  const g=new THREE.Group();
+  const col=gender==='boy'?0x55aaff:0xff66cc;
+  const mat=new THREE.MeshPhongMaterial({color:col,emissive:col,emissiveIntensity:.5,shininess:30});
+  const darkMat=new THREE.MeshPhongMaterial({color:0x222233,shininess:20});
+  // Head
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.55,10,10),mat);
+  head.position.y=.55;g.add(head);
+  // Body
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.65,8),mat);
+  body.position.y=-.18;g.add(body);
+  // Arms
+  [-1,1].forEach(s=>{const arm=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,.45,6),mat);arm.position.set(s*.42,-.05,0);arm.rotation.z=s*.4;g.add(arm);});
+  // Legs
+  [-1,1].forEach(s=>{const leg=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.4,6),mat);leg.position.set(s*.16,-.7,0);g.add(leg);});
+  // Strong glow so baby is always visible
+  const glow=new THREE.PointLight(col,3.5,22);glow.position.y=.5;g.add(glow);
+  g.scale.set(2.2,2.2,2.2);
+  return g;
+}
+
+function worldToScreen(worldPos){
+  const v=worldPos.clone().project(camera);
+  const inFront=v.z<1;
+  return {
+    x:(v.x*.5+.5)*window.innerWidth,
+    y:((-v.y)*.5+.5)*window.innerHeight,
+    inFront
+  };
+}
+
+function spawnBaby(nameOverride,genderOverride,bornAtOverride,lastFedOverride){
+  const isBoy=genderOverride?genderOverride==='boy':Math.random()<.5;
+  const gender=isBoy?'boy':'girl';
+  const pool=isBoy?BABY_BOY_NAMES:BABY_GIRL_NAMES;
+  const name=nameOverride||pool[Math.floor(Math.random()*pool.length)];
+  const mesh=buildBabyMesh(gender);
+  // Position near player on the surface
+  const angle=Math.random()*Math.PI*2;
+  mesh.position.copy(playerMesh.position).add(new THREE.Vector3(Math.cos(angle)*7,0,Math.sin(angle)*7));
+  mesh.position.y=getSurfaceY()+3.3;
+  scene.add(mesh);
+  // DOM name label above head
+  const label=document.createElement('div');
+  label.style.cssText='position:fixed;color:#fff;font:bold 12px monospace;pointer-events:none;z-index:20;transform:translateX(-50%);background:rgba(0,0,20,.7);padding:2px 7px;border-radius:4px;border:1px solid rgba(255,255,255,.3);white-space:nowrap';
+  label.textContent=(gender==='boy'?'♂ ':'♀ ')+name;
+  document.body.appendChild(label);
+  const bornAt=bornAtOverride||performance.now();
+  const lastFed=lastFedOverride||performance.now();
+  const cap=gs.shelters*5;
+  const needsShelterBy=(gs.babies.length<cap)?null:bornAt+180000;
+  const baby={name,gender,bornAt,lastFed,needsShelterBy,mesh,labelEl:label};
+  gs.babies.push(baby);
+  gs.population=2+gs.babies.length;
+  return baby;
+}
+
+function removeBaby(idx){
+  const b=gs.babies[idx];
+  if(b.mesh)scene.remove(b.mesh);
+  if(b.labelEl&&b.labelEl.parentNode)b.labelEl.parentNode.removeChild(b.labelEl);
+  gs.babies.splice(idx,1);
+  gs.population=2+gs.babies.length;
+}
+
+function clearBabies(){
+  while(gs.babies.length)removeBaby(0);
+  gs.population=2;
+}
+
+function beginColony(){
+  // Hide every overlay that could be showing
+  ['planetPanel','mainMenu','cockpit-overlay','cockpit-instruments','gameOverScreen'].forEach(id=>{
+    const el=document.getElementById(id);if(el)el.style.display='none';
+  });
+  if(cockpitShell)cockpitShell.visible=false;
+  rocket.visible=true;
+
+  gs.screen='playing';gs.paused=false;gs.colony=true;
+  clearBabies();gs.wood=0;gs.shelters=0;
+  gs.onSurface=true;gs.inRocket=false;
+  gs.planetIdx=PLANETS.length; // past the end — stops arriveAtPlanet re-triggering
+  // Proxima B is a fresh start — full health and breathable air
+  gs.playerHP=PLAYER_MAX_HP;gs.playerBreath=PLAYER_MAX_BREATH;gs.hunger=PLAYER_MAX_HUNGER;
+
+  buildProximaSurface();
+  playerMesh.visible=true;playerGrounded=false;
+  playerMesh.position.copy(rocket.position).add(new THREE.Vector3(0,-20,10));
+  playerVel.set(0,0,0);
+
+  if(companionMesh){
+    companionMesh.visible=true;
+    companionMesh.position.copy(playerMesh.position).add(new THREE.Vector3(5,0,4));
+  }
+  document.getElementById('hud').style.display='block';
+  document.getElementById('hud-center').style.display='none';
+  document.getElementById('colony-hud').style.display='block';
+  document.getElementById('colony-controls').style.display='block';
+  saveGame();
+  showNotif('Welcome to Proxima b! — Elena is right beside you',4000);
+}
+
+function buildProximaSurface(){
+  if(surfaceGroup)removePlanetSurface();
+  currentSurfacePlanetIdx=PLANETS.length-1;
+  const pd=PLANETS[currentSurfacePlanetIdx];
+  surfaceGroup=new THREE.Group();
+  proximaTrees.length=0;
+  proximaFarmPlots.length=0;
+
+  // Blue alien terrain
+  const terrGeo=new THREE.PlaneGeometry(3000,3000,60,60);
+  const tpos=terrGeo.attributes.position;
+  for(let v=0;v<tpos.count;v++){
+    tpos.setZ(v,(Math.random()-.5)*4+(Math.sin(tpos.getX(v)*.025)*Math.cos(tpos.getY(v)*.025))*6);
+  }
+  terrGeo.computeVertexNormals();
+  const terrMat=new THREE.MeshPhongMaterial({color:0x1a5588,emissive:0x0a1a33,emissiveIntensity:.15,shininess:12});
+  surfaceMesh=new THREE.Mesh(terrGeo,terrMat);
+  surfaceMesh.rotation.x=-Math.PI/2;surfaceMesh.receiveShadow=true;
+  surfaceGroup.add(surfaceMesh);
+
+  // Glowing cyan river
+  const river=new THREE.Mesh(new THREE.PlaneGeometry(22,600),
+    new THREE.MeshPhongMaterial({color:0x00ccff,emissive:0x0066aa,emissiveIntensity:.6,shininess:200,specular:0xaaeeff,transparent:true,opacity:.9}));
+  river.rotation.x=-Math.PI/2;river.position.set(50,0.5,0);surfaceGroup.add(river);
+  river.add(new THREE.PointLight(0x00ccff,1.5,80));
+
+  // Blue alien trees — silver trunks, blue-purple canopy
+  const trunkMat=new THREE.MeshPhongMaterial({color:0x556677,emissive:0x112233,emissiveIntensity:.1,shininess:20});
+  const leafMat =new THREE.MeshPhongMaterial({color:0x2266cc,emissive:0x112255,emissiveIntensity:.2,shininess:15});
+  const leafMat2=new THREE.MeshPhongMaterial({color:0x7744cc,emissive:0x221144,emissiveIntensity:.2,shininess:15});
+  for(let i=0;i<28;i++){
+    const tree=new THREE.Group();
+    const h=12+Math.random()*14;
+    const trunk=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.6,h,8),trunkMat);
+    trunk.position.y=h/2;tree.add(trunk);
+    const lm=i%2===0?leafMat:leafMat2;
+    const canopy=new THREE.Mesh(new THREE.ConeGeometry(5+Math.random()*4,10+Math.random()*5,8),lm);
+    canopy.position.y=h+5;tree.add(canopy);
+    const canopy2=new THREE.Mesh(new THREE.ConeGeometry(3+Math.random()*2,6,8),lm);
+    canopy2.position.y=h+12;tree.add(canopy2);
+    const angle=Math.random()*Math.PI*2;
+    const dist=i<14?80+Math.random()*100:200+Math.random()*300;
+    tree.position.set(Math.cos(angle)*dist,0,Math.sin(angle)*dist);
+    tree.userData.isTree=true;tree.userData.treeIdx=i;
+    surfaceGroup.add(tree);
+    proximaTrees.push(tree);
+  }
+
+  // Glowing alien flowers — bright so they pop against blue ground
+  const flowerCols=[0xff55ff,0xff3366,0xffee00,0x00ffee,0xff6600,0xaaffcc,0xff99ff];
+  for(let i=0;i<60;i++){
+    const col=flowerCols[Math.floor(Math.random()*flowerCols.length)];
+    const stem=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,2.2,6),
+      new THREE.MeshPhongMaterial({color:0x224466,emissive:0x112233,emissiveIntensity:.2}));
+    stem.position.y=1.1;
+    const bloom=new THREE.Mesh(new THREE.SphereGeometry(.6+Math.random()*.4,8,8),
+      new THREE.MeshPhongMaterial({color:col,emissive:col,emissiveIntensity:.9,shininess:60}));
+    bloom.position.y=2.5;
+    const f=new THREE.Group();f.add(stem);f.add(bloom);
+    const a=Math.random()*Math.PI*2,d=10+Math.random()*250;
+    f.position.set(Math.cos(a)*d,0,Math.sin(a)*d);
+    surfaceGroup.add(f);
+  }
+
+  // Blue atmosphere lighting — hemisphere top blue, ground dark navy
+  const skyLight=new THREE.HemisphereLight(0x66aaff,0x112244,1.8);
+  surfaceGroup.add(skyLight);
+  const sunLight=new THREE.DirectionalLight(0xaaccff,1.2);
+  sunLight.position.set(0,600,0); // straight above
+  const sunTarget=new THREE.Object3D();sunTarget.position.set(0,0,0);
+  surfaceGroup.add(sunTarget);sunLight.target=sunTarget;
+  surfaceGroup.add(sunLight);
+
+  surfaceGroup.position.copy(rocket.position).add(new THREE.Vector3(0,-25,0));
+  scene.add(surfaceGroup);
+
+  // Food scattered around
+  for(let i=0;i<6;i++){
+    const a=Math.random()*Math.PI*2,d=40+Math.random()*120;
+    spawnFoodItem(surfaceGroup.position.clone().add(new THREE.Vector3(Math.cos(a)*d,8,Math.sin(a)*d)));
+  }
+  spawnLandingParticles(rocket.position.clone(),0x226633);
+}
+
+// ═══════════════════════════════════════════════
+//  ASTEROID SPAWN
+// ═══════════════════════════════════════════════
+const rockColors=[0x8b7355,0x6b5a4a,0x9c8b72,0x5c4a38,0x7a6b55];
+
+function spawnAsteroid(){
+  const sz=8+Math.random()*22;
+  const detail=sz>15?2:1;
+  const geo=new THREE.IcosahedronGeometry(sz,detail);
+  const pos=geo.attributes.position;
+  for(let v=0;v<pos.count;v++){
+    const f=.25+Math.random()*.4;
+    pos.setXYZ(v,pos.getX(v)*(1+(Math.random()-.5)*f),
+      pos.getY(v)*(1+(Math.random()-.5)*f),pos.getZ(v)*(1+(Math.random()-.5)*f));
+  }
+  geo.computeVertexNormals();
+  const col=rockColors[Math.floor(Math.random()*rockColors.length)];
+  const mat=new THREE.MeshPhongMaterial({color:col,shininess:5});
+  const mesh=new THREE.Mesh(geo,mat);
+
+  // Spawn BEHIND rocket (+Z side)
+  const spread=200+Math.random()*200;
+  mesh.position.set(
+    rocket.position.x+(Math.random()-.5)*spread,
+    rocket.position.y+(Math.random()-.5)*spread,
+    rocket.position.z+500+Math.random()*400
+  );
+  mesh.rotation.set(Math.random()*Math.PI*2,Math.random()*Math.PI*2,0);
+  mesh.castShadow=true;
+
+  const spd=70+Math.random()*90;
+  // Aim at rocket position with slight spread
+  const aim=rocket.position.clone().add(new THREE.Vector3((Math.random()-.5)*30,(Math.random()-.5)*30,0));
+  const vel=aim.clone().sub(mesh.position).normalize().multiplyScalar(spd);
+
+  mesh.userData={vel,rot:new THREE.Vector3((Math.random()-.5)*.025,(Math.random()-.5)*.025,0),
+    type:'asteroid',alive:true,radius:sz,justHit:false};
+  scene.add(mesh);asteroids.push(mesh);
+}
+
+// ═══════════════════════════════════════════════
+//  COMET SPAWN
+// ═══════════════════════════════════════════════
+function spawnComet(){
+  const g=new THREE.Group();
+  // Nucleus
+  const nuc=new THREE.Mesh(new THREE.IcosahedronGeometry(10,1),
+    new THREE.MeshPhongMaterial({color:0xaaddff,shininess:80,emissive:0x224466,emissiveIntensity:.8}));
+  g.add(nuc);
+  // Coma (outer glow)
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(18,12,12),
+    new THREE.MeshBasicMaterial({color:0x66aaff,transparent:true,opacity:.08,side:THREE.BackSide,depthWrite:false})));
+  // Ion tail (elongated cone)
+  const tail=new THREE.Mesh(new THREE.ConeGeometry(9,100,12,1,true),
+    new THREE.MeshBasicMaterial({color:0x88ccff,transparent:true,opacity:.18,side:THREE.DoubleSide,depthWrite:false}));
+  tail.rotation.z=Math.PI;tail.position.y=55;g.add(tail);
+  // Dust tail (wider, shorter)
+  const dtail=new THREE.Mesh(new THREE.ConeGeometry(14,60,12,1,true),
+    new THREE.MeshBasicMaterial({color:0xddddaa,transparent:true,opacity:.08,side:THREE.DoubleSide,depthWrite:false}));
+  dtail.rotation.z=Math.PI;dtail.position.y=35;g.add(dtail);
+  g.add(new THREE.PointLight(0x4488ff,3,350));
+
+  // Spawn in FRONT (-Z)
+  const spread=180+Math.random()*180;
+  g.position.set(
+    rocket.position.x+(Math.random()-.5)*spread,
+    rocket.position.y+(Math.random()-.5)*spread,
+    rocket.position.z-700-Math.random()*400
+  );
+
+  const spd=110+Math.random()*90;
+  const aim=rocket.position.clone().add(new THREE.Vector3((Math.random()-.5)*20,(Math.random()-.5)*20,0));
+  const dir=aim.clone().sub(g.position).normalize();
+  g.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.clone().negate());
+  g.userData={vel:dir.multiplyScalar(spd),type:'comet',alive:true,radius:12,justHit:false};
+  scene.add(g);comets.push(g);
+}
+
+// ═══════════════════════════════════════════════
+//  FOOD ITEM
+// ═══════════════════════════════════════════════
+function spawnFoodItem(basePos){
+  const g=new THREE.Group();
+  const metalMat=new THREE.MeshPhongMaterial({color:0xcc8800,shininess:80,specular:0xaa6600});
+  const labelMat=new THREE.MeshPhongMaterial({color:0xdd2200,shininess:40});
+  const capMat  =new THREE.MeshPhongMaterial({color:0x996600,shininess:100,specular:0xcc9900});
+  const crossMat=new THREE.MeshPhongMaterial({color:0xffffff,shininess:20});
+  // Can body
+  g.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(5,5,14,16),metalMat)));
+  // Red label band
+  g.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(5.1,5.1,6,16,1,true),labelMat)));
+  // Top / bottom caps
+  [-7.4,7.4].forEach(y=>{
+    const cap=new THREE.Mesh(new THREE.CylinderGeometry(4.8,4.8,1,16),capMat);
+    cap.position.y=y;g.add(cap);
+  });
+  // White cross (+) on label — vertical bar
+  const cv=new THREE.Mesh(new THREE.BoxGeometry(.6,3.5,.2),crossMat);
+  cv.position.set(0,0,5.2);g.add(cv);
+  // White cross (+) — horizontal bar
+  const ch=new THREE.Mesh(new THREE.BoxGeometry(3.5,.6,.2),crossMat);
+  ch.position.set(0,0,5.2);g.add(ch);
+
+  g.position.copy(basePos);
+  g.userData={type:'food',alive:true,radius:8};
+  g.add(new THREE.PointLight(0xffaa00,1.8,100));
+  scene.add(g);foodItems.push(g);
+}
+
+// ═══════════════════════════════════════════════
+//  PHYSICS — elastic sphere collision
+// ═══════════════════════════════════════════════
+const RESTITUTION=0.4;
+function resolveCollision(posA,rA,velA,massA,posB,rB,velB,massB){
+  const d=posA.clone().sub(posB);
+  const dist=d.length();
+  const minD=rA+rB;
+  if(dist>=minD||dist<.001)return false;
+  const n=d.divideScalar(dist);
+  const overlap=minD-dist;
+  const tm=massA+massB;
+  posA.addScaledVector(n,overlap*massB/tm);
+  posB.addScaledVector(n,-overlap*massA/tm);
+  if(velA&&velB){
+    const rv=velA.clone().sub(velB);
+    const vaN=rv.dot(n);
+    if(vaN>0)return true;
+    const j=-(1+RESTITUTION)*vaN/(1/massA+1/massB);
+    velA.addScaledVector(n,j/massA);
+    velB.addScaledVector(n,-j/massB);
+  }
+  return true;
+}
+
+// ═══════════════════════════════════════════════
+//  SCREEN EFFECTS
+// ═══════════════════════════════════════════════
+const vig=document.getElementById('vignette');
+function flashVignette(cls=''){
+  vig.className=cls;vig.style.opacity='.85';
+  if(flashTimeout)clearTimeout(flashTimeout);
+  flashTimeout=setTimeout(()=>vig.style.opacity='0',200);
+}
+
+function spawnDmgNumber(amount,worldPos,color='#ff3333'){
+  const v=worldPos.clone().project(camera);
+  const x=(v.x*.5+.5)*window.innerWidth;
+  const y=(-v.y*.5+.5)*window.innerHeight;
+  if(x<0||x>window.innerWidth||y<0||y>window.innerHeight)return;
+  const d=document.createElement('div');
+  d.className='dmg-num';d.textContent=`-${amount}`;
+  d.style.cssText=`position:fixed;left:${x}px;top:${y}px;color:${color};
+    font-size:26px;font-weight:bold;font-family:'Courier New',monospace;
+    text-shadow:0 2px 10px #000,0 0 20px ${color};
+    pointer-events:none;z-index:300;transform:translate(-50%,-50%);
+    transition:transform 1.1s ease-out,opacity 1.1s ease-out;`;
+  document.body.appendChild(d);
+  requestAnimationFrame(()=>{d.style.transform='translate(-50%,-130px)';d.style.opacity='0';});
+  setTimeout(()=>d.remove(),1200);
+}
+
+function showNotif(msg,dur=3000){
+  const el=document.getElementById('notification');
+  el.innerHTML=msg;el.style.display='block';
+  if(notifTimeout)clearTimeout(notifTimeout);
+  notifTimeout=setTimeout(()=>el.style.display='none',dur);
+}
+
+// ═══════════════════════════════════════════════
+//  LANDING PARTICLE BURST
+// ═══════════════════════════════════════════════
+function spawnLandingParticles(pos,color=0xcc5533){
+  const count=300;
+  const geo=new THREE.BufferGeometry();
+  const positions=new Float32Array(count*3);
+  const velocities=[];
+  for(let i=0;i<count;i++){
+    positions[i*3]=pos.x;positions[i*3+1]=pos.y;positions[i*3+2]=pos.z;
+    const theta=Math.random()*Math.PI*2,phi=Math.random()*Math.PI*.5;
+    const spd=15+Math.random()*55;
+    velocities.push(new THREE.Vector3(
+      Math.sin(phi)*Math.cos(theta)*spd,
+      Math.cos(phi)*spd*.8,
+      Math.sin(phi)*Math.sin(theta)*spd
+    ));
+  }
+  geo.setAttribute('position',new THREE.BufferAttribute(positions,3));
+  const mat=new THREE.PointsMaterial({color,size:4,transparent:true,opacity:.9,sizeAttenuation:true,depthWrite:false});
+  const pts=new THREE.Points(geo,mat);
+  scene.add(pts);
+  const ps={pts,velocities,geo,life:0,maxLife:3.5};
+  particleSystems.push(ps);
+  sfxLand();
+}
+
+// ═══════════════════════════════════════════════
+//  MARS SURFACE MODE
+// ═══════════════════════════════════════════════
+function buildPlanetSurface(planetIdx){
+  if(surfaceGroup)removePlanetSurface();
+  currentSurfacePlanetIdx=planetIdx;
+  const pd=PLANETS[planetIdx];
+  surfaceGroup=new THREE.Group();
+
+  // Flat terrain (with vertex displacement)
+  const terrGeo=new THREE.PlaneGeometry(3000,3000,60,60);
+  const tpos=terrGeo.attributes.position;
+  for(let v=0;v<tpos.count;v++){
+    tpos.setZ(v,tpos.getZ(v)+(Math.random()-.5)*8+(Math.sin(tpos.getX(v)*.02)*Math.cos(tpos.getY(v)*.02))*15);
+  }
+  terrGeo.computeVertexNormals();
+  const tex=makePlanetTexture(pd.surfaceColor,512);
+  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(8,8);
+  const terrMat=new THREE.MeshPhongMaterial({map:tex,shininess:5});
+  surfaceMesh=new THREE.Mesh(terrGeo,terrMat);
+  surfaceMesh.rotation.x=-Math.PI/2;surfaceMesh.receiveShadow=true;
+  surfaceGroup.add(surfaceMesh);
+
+  // Scatter rocks
+  const rockMat=new THREE.MeshPhongMaterial({color:pd.surfaceColor,shininess:3});
+  for(let i=0;i<60;i++){
+    const sz=2+Math.random()*20;
+    const geo=new THREE.IcosahedronGeometry(sz,1);
+    const pos2=geo.attributes.position;
+    for(let v=0;v<pos2.count;v++){
+      pos2.setXYZ(v,pos2.getX(v)*(1+(Math.random()-.5)*.4),
+        pos2.getY(v)*(1+(Math.random()-.5)*.4),pos2.getZ(v)*(1+(Math.random()-.5)*.4));
+    }
+    geo.computeVertexNormals();
+    const r=new THREE.Mesh(geo,rockMat);
+    r.position.set((Math.random()-.5)*2000,sz*.5,(Math.random()-.5)*2000);
+    r.rotation.set(Math.random()*Math.PI,Math.random()*Math.PI,0);
+    r.castShadow=true;r.receiveShadow=true;surfaceGroup.add(r);
+  }
+
+  // Ambient surface light (fake sky)
+  const skyLightIntensity=pd.skyColor===0x66bbff?5:2;
+  const skyLight=new THREE.HemisphereLight(new THREE.Color(pd.skyColor),new THREE.Color(pd.surfaceColor),skyLightIntensity);
+  surfaceGroup.add(skyLight);
+
+  // Place surface group near rocket landing position
+  surfaceGroup.position.copy(rocket.position).add(new THREE.Vector3(0,-25,0));
+  scene.add(surfaceGroup);
+
+  // Spawn food items on surface
+  for(let i=0;i<8;i++){
+    const angle=Math.random()*Math.PI*2;
+    const dist=60+Math.random()*180;
+    const fp=surfaceGroup.position.clone().add(
+      new THREE.Vector3(Math.cos(angle)*dist,8,Math.sin(angle)*dist)
+    );
+    spawnFoodItem(fp);
+  }
+
+  // Land particles
+  spawnLandingParticles(rocket.position.clone(),pd.surfaceColor);
+}
+
+function removePlanetSurface(){
+  if(!surfaceGroup)return;
+  scene.remove(surfaceGroup);surfaceGroup=null;surfaceMesh=null;
+  currentSurfacePlanetIdx=-1;
+}
+
+function getSurfaceY(){
+  if(!surfaceMesh)return null;
+  // Surface Y in world coords
+  return surfaceGroup.position.y+2;
+}
+
+// ═══════════════════════════════════════════════
+//  HUD UPDATE
+// ═══════════════════════════════════════════════
+function updateCockpitScreens(){
+  if(!gs.inRocket)return;
+  // NAV SCREEN
+  _navCtx.fillStyle='#000d1a';_navCtx.fillRect(0,0,256,128);
+  _navCtx.strokeStyle='#0044aa';_navCtx.lineWidth=1;_navCtx.strokeRect(2,2,252,124);
+  _navCtx.fillStyle='#0066ff';_navCtx.font='bold 11px monospace';_navCtx.fillText('NAVIGATION',8,16);
+  const dp=PLANETS[gs.planetIdx]||PLANETS[PLANETS.length-1];
+  const distLeft=Math.max(0,dp.distance-gs.travelDist);
+  _navCtx.fillStyle='#00aaff';_navCtx.font='10px monospace';
+  _navCtx.fillText('DEST: '+dp.name.toUpperCase(),8,34);
+  _navCtx.fillText('DIST: '+(Math.round(distLeft*150/1000))+'k km',8,50);
+  _navCtx.fillText('HDG:  '+Math.round(((rocketYaw%(Math.PI*2))+Math.PI*2)%(Math.PI*2)*180/Math.PI)+'°',8,66);
+  _navCtx.fillText('PITCH:'+Math.round(rocketPitch*180/Math.PI)+'°',8,82);
+  // Mini compass
+  _navCtx.beginPath();_navCtx.arc(210,70,28,0,Math.PI*2);_navCtx.strokeStyle='#003366';_navCtx.stroke();
+  // Planet target dot (orange) — shows bearing to planet relative to heading
+  if(planetMeshes[gs.planetIdx]){
+    const pm=planetMeshes[gs.planetIdx];
+    const dx=pm.position.x-rocket.position.x;const dz=pm.position.z-rocket.position.z;
+    const tYaw=Math.atan2(-dx,-dz);const rel=tYaw-rocketYaw;
+    const tx=210+Math.sin(rel)*22;const ty=70-Math.cos(rel)*22;
+    _navCtx.beginPath();_navCtx.arc(tx,ty,5,0,Math.PI*2);_navCtx.fillStyle='#ff8800';_navCtx.fill();
+    _navCtx.fillStyle='#ff6600';_navCtx.font='bold 9px monospace';_navCtx.fillText('TGT',196,122);
+  }
+  // Heading needle (blue)
+  _navCtx.beginPath();_navCtx.moveTo(210,70);
+  const ha=(rocketYaw%(Math.PI*2));
+  _navCtx.lineTo(210+Math.sin(ha)*22,70-Math.cos(ha)*22);
+  _navCtx.strokeStyle='#00aaff';_navCtx.lineWidth=2;_navCtx.stroke();
+  _navCtx.fillStyle='#00aaff';_navCtx.font='9px monospace';_navCtx.fillText('N',207,48);
+  _navTex.needsUpdate=true;
+
+  // STAT SCREEN
+  _statCtx.fillStyle='#000d08';_statCtx.fillRect(0,0,256,128);
+  _statCtx.strokeStyle='#004422';_statCtx.lineWidth=1;_statCtx.strokeRect(2,2,252,124);
+  _statCtx.fillStyle='#00cc44';_statCtx.font='bold 11px monospace';_statCtx.fillText('SYSTEMS',8,16);
+  const bars=[['HULL',gs.rocketHP/ROCKET_MAX_HP,'#0088ff'],['O2  ',gs.playerBreath/PLAYER_MAX_BREATH,'#00ff88'],['HP  ',gs.playerHP/PLAYER_MAX_HP,'#ff4444'],['FOOD',Math.min(1,gs.food/20),'#ffaa00']];
+  bars.forEach(([lbl,pct,col],i)=>{
+    const y=32+i*22;
+    _statCtx.fillStyle='#334433';_statCtx.fillRect(8,y,160,13);
+    _statCtx.fillStyle=col;_statCtx.fillRect(8,y,Math.round(160*pct),13);
+    _statCtx.fillStyle='#ffffff';_statCtx.font='9px monospace';
+    _statCtx.fillText(lbl+' '+Math.round(pct*100)+'%',172,y+10);
+  });
+  _statTex.needsUpdate=true;
+}
+
+function updateHUD(){
+  updateCockpitScreens();
+  const rktMaxHP=ROCKET_MAX_HP+(gs.upgrades.hull?500:0);
+  const pp=(gs.playerHP/PLAYER_MAX_HP*100).toFixed(0);
+  const rp=(gs.rocketHP/rktMaxHP*100).toFixed(0);
+  const bp=(gs.playerBreath/PLAYER_MAX_BREATH*100).toFixed(0);
+  const hp=(gs.hunger/PLAYER_MAX_HUNGER*100).toFixed(0);
+
+  document.getElementById('bar-player').style.width=pp+'%';
+  document.getElementById('bar-rocket').style.width=rp+'%';
+  document.getElementById('bar-breath').style.width=bp+'%';
+  document.getElementById('bar-hunger').style.width=hp+'%';
+
+  document.getElementById('val-player').textContent=`${Math.max(0,Math.round(gs.playerHP))} / ${PLAYER_MAX_HP}`;
+  document.getElementById('val-rocket').textContent=`${Math.max(0,Math.round(gs.rocketHP))} / ${rktMaxHP}`;
+  document.getElementById('val-breath').textContent=`${Math.max(0,gs.playerBreath.toFixed(1))}% / ${PLAYER_MAX_BREATH}%`;
+  document.getElementById('val-hunger').textContent=`${Math.max(0,Math.round(gs.hunger))}% / ${PLAYER_MAX_HUNGER}%`;
+
+  document.getElementById('bar-player').style.background=
+    gs.playerHP<30?'linear-gradient(90deg,#550000,#ff0000)':'linear-gradient(90deg,#880000,#ff3333)';
+  document.getElementById('bar-rocket').style.background=
+    gs.rocketHP<200?'linear-gradient(90deg,#882200,#ff4400)':'linear-gradient(90deg,#003388,#0088ff)';
+  document.getElementById('bar-breath').style.background=
+    gs.playerBreath<30?'linear-gradient(90deg,#884400,#ff8800)':'linear-gradient(90deg,#006622,#00ff66)';
+  document.getElementById('bar-hunger').style.background=
+    gs.hunger<20?'linear-gradient(90deg,#662200,#ff4400)':
+    gs.hunger<50?'linear-gradient(90deg,#886600,#ffcc00)':
+    'linear-gradient(90deg,#556600,#aadd00)';
+
+  const dp=PLANETS[gs.planetIdx]||PLANETS[PLANETS.length-1];
+  const distLeft=Math.max(0,dp.distance-gs.travelDist);
+  document.getElementById('dest-label').textContent=`DESTINATION: ${dp.name.toUpperCase()}`;
+  document.getElementById('dist-label').textContent=`DISTANCE: ${Math.round(distLeft*150).toLocaleString()} km`;
+  document.getElementById('food-label').textContent=`FOOD: ${gs.food} UNITS  [ G=EAT ]`;
+  document.getElementById('chapter-label').textContent=gs.chapter.toUpperCase();
+  document.getElementById('hazard-label').textContent=asteroids.length+comets.length;
+  document.getElementById('boost-indicator').style.display=gs.boosting?'block':'none';
+  document.getElementById('eva-indicator').style.display=(!gs.inRocket&&!gs.onSurface)?'block':'none';
+  document.getElementById('surface-indicator').style.display=gs.onSurface?'block':'none';
+  document.getElementById('breath-warn').style.display=gs.playerBreath<=0?'block':'none';
+  document.getElementById('hunger-warn').style.display=gs.hunger<=20?'block':'none';
+  if(gs.inRocket&&gs.rocketHP<ROCKET_MAX_HP){
+    const rh=document.getElementById('repair-hint');
+    rh.style.display='block';
+    rh.textContent=gs.food>=5
+      ?'[ R ] REPAIR HULL  —  5 FOOD = +500 HP'
+      :'⚠ HULL DAMAGED — Need 5 food to repair [ R ]';
+    rh.style.color=gs.food>=5?'#ffcc44':'#ff6644';
+  } else {
+    document.getElementById('repair-hint').style.display='none';
+  }
+
+  // ── NAVIGATION MARKER (screen-space)
+  const pm=planetMeshes[gs.planetIdx];
+  const navEl=document.getElementById('nav-marker');
+  if(pm&&gs.screen==='playing'){
+    const proj=pm.position.clone().project(camera);
+    const sx=(proj.x*.5+.5)*window.innerWidth;
+    const sy=(-proj.y*.5+.5)*window.innerHeight;
+    const pad=55,cx=window.innerWidth/2,cy=window.innerHeight/2;
+    const onScreen=proj.z<1&&sx>pad&&sx<window.innerWidth-pad&&sy>pad&&sy<window.innerHeight-pad;
+    const arrowEl=document.getElementById('nav-marker-arrow');
+    const textEl=document.getElementById('nav-marker-text');
+    const pd=PLANETS[gs.planetIdx]||PLANETS[PLANETS.length-1];
+    textEl.textContent=pd.name.toUpperCase();
+    if(onScreen){
+      navEl.style.left=sx+'px';navEl.style.top=sy+'px';
+      arrowEl.textContent='⊕';arrowEl.style.transform='';
+    } else {
+      let dx=sx-cx,dy=sy-cy;
+      if(proj.z>=1){dx=-dx;dy=-dy;}
+      const angle=Math.atan2(dy,dx);
+      const sc=Math.min(Math.abs((cx-pad)/Math.cos(angle))||1e9,Math.abs((cy-pad)/Math.sin(angle))||1e9);
+      navEl.style.left=(cx+Math.cos(angle)*sc)+'px';navEl.style.top=(cy+Math.sin(angle)*sc)+'px';
+      arrowEl.textContent='▶';arrowEl.style.transform=`rotate(${angle}rad)`;
+    }
+    navEl.style.display='flex';
+  } else {
+    navEl.style.display='none';
+  }
+}
+
+// ═══════════════════════════════════════════════
+//  SAVE / LOAD
+// ═══════════════════════════════════════════════
+function saveGame(){
+  const d={playerHP:gs.playerHP,playerBreath:gs.playerBreath,rocketHP:gs.rocketHP,
+    hunger:gs.hunger,food:gs.food,score:gs.score,travelDist:gs.travelDist,planetIdx:gs.planetIdx,
+    chapter:gs.chapter,inRocket:gs.inRocket,onSurface:gs.onSurface,
+    colony:gs.colony,population:gs.population,wood:gs.wood,shelters:gs.shelters,
+    upgrades:gs.upgrades,
+    babySaveData:gs.babies.map(b=>({name:b.name,gender:b.gender,bornAt:b.bornAt,lastFed:b.lastFed,needsShelterBy:b.needsShelterBy})),
+    rocketPos:{x:rocket.position.x,y:rocket.position.y,z:rocket.position.z},
+    playerPos:{x:playerMesh.position.x,y:playerMesh.position.y,z:playerMesh.position.z},
+    ts:Date.now()};
+  localStorage.setItem(SAVE_KEY,JSON.stringify(d));
+  const si=document.getElementById('save-indicator');
+  si.style.opacity='1';setTimeout(()=>si.style.opacity='0',2000);
+}
+function loadSave(){try{const r=localStorage.getItem(SAVE_KEY);return r?JSON.parse(r):null;}catch(e){return null;}}
+function applySave(data){
+  gs.playerHP=data.playerHP;gs.playerBreath=data.playerBreath;gs.rocketHP=data.rocketHP;
+  gs.hunger=data.hunger??PLAYER_MAX_HUNGER;
+  gs.food=data.food;gs.score=data.score;gs.travelDist=data.travelDist;
+  gs.planetIdx=data.planetIdx;gs.chapter=data.chapter;
+  gs.colony=!!data.colony;
+  gs.population=data.population||2;
+  gs.wood=data.wood||0;
+  gs.shelters=data.shelters||0;
+  gs.upgrades=data.upgrades||{engine:0,hull:0,hyper:0};
+  gs._babySaveData=data.babySaveData||[];
+  gs.inRocket=gs.colony?false:(data.inRocket!==false)||!data.onSurface;
+  gs.onSurface=gs.colony?true:(data.onSurface&&!gs.inRocket);
+  if(data.rocketPos)rocket.position.set(data.rocketPos.x,data.rocketPos.y,data.rocketPos.z);
+  if(data.playerPos)playerMesh.position.set(data.playerPos.x,data.playerPos.y,data.playerPos.z);
+}
+
+// ═══════════════════════════════════════════════
+//  CLEAR HAZARDS
+// ═══════════════════════════════════════════════
+function clearHazards(){
+  [...asteroids,...comets,...foodItems].forEach(m=>scene.remove(m));
+  asteroids.length=0;comets.length=0;foodItems.length=0;
+  particleSystems.forEach(ps=>scene.remove(ps.pts));particleSystems.length=0;
+}
+
+// ═══════════════════════════════════════════════
+//  DEATH / GAME OVER
+// ═══════════════════════════════════════════════
+function gameOver(reason){
+  gs.screen='gameover';sfxGameOver();stopEngineHum();stopSpaceMusic();
+  document.getElementById('gameOverReason').textContent=reason;
+  document.getElementById('gameOverScreen').style.display='flex';
+  document.getElementById('hud').style.display='none';
+}
+function checkDeath(){
+  if(gs.playerHP<=0){
+    if(gs.colony){
+      // Respawn at colony — Elena revives you
+      gs.playerHP=PLAYER_MAX_HP;gs.playerBreath=PLAYER_MAX_BREATH;
+      playerMesh.position.copy(rocket.position).add(new THREE.Vector3(0,-20,10));
+      playerVel.set(0,0,0);
+      showNotif('Elena revived you.  Welcome back.', 4000);
+      return true;
+    }
+    gameOver('Commander Chen perished in the void. The last hope of humanity faded with them.');return true;
+  }
+  if(gs.rocketHP<=0&&!gs.colony){gameOver('The Ark I hull collapsed. Her crew never reached Mars.');return true;}
+  return false;
+}
+
+// ═══════════════════════════════════════════════
+//  PLANET ARRIVAL
+// ═══════════════════════════════════════════════
+function arriveAtPlanet(idx){
+  gs.food+=PLANETS[idx].food;gs.score+=PLANETS[idx].food*10;
+  gs.chapter=PLANETS[idx].chapter;gs.screen='planet';gs.paused=true;
+  sfxPlanetArrive();
+  const isProxima=idx===PLANETS.length-1;
+  document.getElementById('planet-name').textContent=isProxima?'YOU HAVE ARRIVED — PROXIMA B':PLANETS[idx].name.toUpperCase();
+  document.getElementById('planet-story').textContent=PLANETS[idx].story;
+  document.getElementById('planet-food').textContent=`+${PLANETS[idx].food} FOOD UNITS COLLECTED`;
+  document.getElementById('planet-btns').style.display=isProxima?'none':'flex';
+  document.getElementById('colony-btns').style.display=isProxima?'flex':'none';
+  document.getElementById('planetPanel').style.display='flex';
+  saveGame();
+}
+
+function explorePlanet(){
+  document.getElementById('planetPanel').style.display='none';
+  gs.screen='playing';gs.paused=false;
+  const idx=gs.planetIdx;
+  gs.planetIdx=Math.min(gs.planetIdx+1,PLANETS.length-1);
+  gs.onSurface=true;
+  buildPlanetSurface(idx);
+  gs.inRocket=false;playerMesh.visible=true;playerGrounded=false;
+  playerMesh.position.copy(rocket.position).add(new THREE.Vector3(0,-20,10));
+  playerVel.set(0,0,0);
+  showNotif('On the surface — ARROWS=walk  J=jump  E=board rocket',5000);
+}
+
+function continuePlanet(){
+  document.getElementById('planetPanel').style.display='none';
+  gs.screen='playing';gs.paused=false;
+  gs.onSurface=false;
+  gs.planetIdx=Math.min(gs.planetIdx+1,PLANETS.length-1);
+  showNotif('Continuing journey...',2000);
+}
+
+// ═══════════════════════════════════════════════
+//  MAIN UPDATE LOOP
+// ═══════════════════════════════════════════════
+let earthDebrisRef=null;
+
+function update(time){
+  if(gs.screen!=='playing'||gs.paused)return;
+  const dt=Math.min((time-prevTime)/1000,.1);prevTime=time;const now=time;
+
+  // ── SCREEN SHAKE DECAY
+  shakeAmt=Math.max(0,shakeAmt-8*dt);
+
+  // ── CAMERA
+  if(gs.inRocket){
+    // ── FIRST-PERSON COCKPIT — WASD = head look, springs back to centre
+    if(keys['KeyA'])lookYawOff=Math.min(.7,lookYawOff+CAM_SPEED*dt*.55);
+    if(keys['KeyD'])lookYawOff=Math.max(-.7,lookYawOff-CAM_SPEED*dt*.55);
+    if(keys['KeyW'])lookPitchOff=Math.max(-.45,lookPitchOff-CAM_SPEED*dt*.4);
+    if(keys['KeyS'])lookPitchOff=Math.min(.45,lookPitchOff+CAM_SPEED*dt*.4);
+    if(!keys['KeyA']&&!keys['KeyD'])lookYawOff*=Math.pow(.015,dt);
+    if(!keys['KeyW']&&!keys['KeyS'])lookPitchOff*=Math.pow(.015,dt);
+
+    // Cockpit seat position: inside rocket at window height
+    const cPos=new THREE.Vector3(0,3.5,0.5);
+    rocket.localToWorld(cPos);
+    if(shakeAmt>.01){cPos.x+=(Math.random()-.5)*shakeAmt*.25;cPos.y+=(Math.random()-.5)*shakeAmt*.18;}
+    camera.position.copy(cPos);
+
+    // Look direction: rocket heading + head offset; C = look behind
+    const vy=rocketYaw+lookYawOff+(keys['KeyC']?Math.PI:0);
+    const vp=rocketPitch+lookPitchOff*(keys['KeyC']?-1:1);
+    camera.lookAt(cPos.x-Math.sin(vy)*Math.cos(vp)*2000,cPos.y+Math.sin(vp)*2000,cPos.z-Math.cos(vy)*Math.cos(vp)*2000);
+
+    rocket.visible=false;
+    if(playerMesh)playerMesh.visible=false;
+    if(cockpitShell)cockpitShell.visible=true;
+    document.getElementById('cockpit-overlay').style.display='block';
+    document.getElementById('cockpit-instruments').style.display='block';
+  } else {
+    // ── THIRD-PERSON — surface / EVA
+    if(keys['KeyA'])camYaw+=CAM_SPEED*dt;
+    if(keys['KeyD'])camYaw-=CAM_SPEED*dt;
+    if(keys['KeyW'])camPitch-=CAM_SPEED*dt;
+    if(keys['KeyS'])camPitch+=CAM_SPEED*dt;
+    camPitch=Math.max(-.9,Math.min(1.0,camPitch));
+    const lookTarget=playerMesh.position;
+    const viewYaw=keys['KeyC']?camYaw+Math.PI:camYaw;
+    const sinY=Math.sin(viewYaw),cosY=Math.cos(viewYaw),cosP=Math.cos(camPitch),sinP=Math.sin(camPitch);
+    camera.position.set(lookTarget.x+CAM_DIST*sinY*cosP,lookTarget.y+CAM_DIST*sinP+CAM_H,lookTarget.z+CAM_DIST*cosY*cosP);
+    if(shakeAmt>.01){camera.position.x+=(Math.random()-.5)*shakeAmt;camera.position.y+=(Math.random()-.5)*shakeAmt*.6;}
+    camera.lookAt(lookTarget);
+
+    rocket.visible=true;
+    if(cockpitShell)cockpitShell.visible=false;
+    document.getElementById('cockpit-overlay').style.display='none';
+    document.getElementById('cockpit-instruments').style.display='none';
+  }
+
+  // ── EAT (G key) — 1 food unit restores hunger + heals HP
+  if(keys['KeyG']&&gs.food>=1){
+    keys['KeyG']=false;
+    gs.food-=1;
+    gs.playerHP=Math.min(PLAYER_MAX_HP,gs.playerHP+EAT_HP);
+    gs.hunger=Math.min(PLAYER_MAX_HUNGER,gs.hunger+EAT_HUNGER);
+    sfxEat();
+    showNotif(`FOOD EATEN  +${EAT_HP} HP  +${EAT_HUNGER}% HUNGER`,1500);
+  }
+
+  // ── AFTERBURNER — F=5× speed, F+Y=20× speed; both drain hull 1 HP/sec
+  gs.boosting=!!(keys['KeyF']&&gs.inRocket);
+  gs.hyperBoost=!!(keys['KeyF']&&keys['KeyY']&&gs.inRocket);
+  if(gs.boosting&&now-lastBoostDmg>=1000){
+    gs.rocketHP=Math.max(0,gs.rocketHP-1);lastBoostDmg=now;
+    if(gs.rocketHP<=0){checkDeath();return;}
+  }
+
+  // ── REPAIR (R key)
+  if(keys['KeyR']&&gs.inRocket&&gs.food>=5&&gs.rocketHP<ROCKET_MAX_HP+(gs.upgrades.hull?500:0)){
+    keys['KeyR']=false;
+    gs.food-=5;gs.rocketHP=Math.min(ROCKET_MAX_HP+(gs.upgrades.hull?500:0),gs.rocketHP+500);
+    sfxRepair();addShake(1.5);
+    showNotif('HULL REPAIRED  +500 HP',2000);
+  }
+
+  // ── E KEY
+  if(keys['KeyE']){
+    keys['KeyE']=false;
+    if(gs.inRocket&&!gs.onSurface){
+      // Flying in space — can't exit
+      showNotif('⚠ Cannot exit in open space — land on a planet first.',3000);
+    } else if(gs.inRocket&&gs.onSurface){
+      // Step out of cockpit onto surface
+      gs.inRocket=false;
+      playerMesh.position.copy(rocket.position).add(new THREE.Vector3(8,0,0));
+      playerMesh.visible=true;gs.breathRefilling=false;playerVel.set(0,0,0);
+      sfxEVAStart();showNotif('Stepped out. E near rocket=enter interior, use Q to launch.',4000);
+    } else if(gs.rocketInterior){
+      // Inside interior — sit in pilot seat = launch
+      gs.rocketInterior=false;rocketInteriorGroup.visible=false;
+      gs.inRocket=true;gs.onSurface=false;playerMesh.visible=false;
+      removePlanetSurface();sfxEVAEnd();
+      showNotif('Launching from surface!',2000);
+    } else if(gs.onSurface&&!gs.inRocket&&playerMesh.position.distanceTo(rocket.position)<35){
+      // Walk into rocket interior
+      gs.rocketInterior=true;
+      rocketInteriorGroup.position.set(rocket.position.x,rocket.position.y-2,rocket.position.z);
+      rocketInteriorGroup.visible=true;
+      playerMesh.position.set(rocket.position.x,rocket.position.y+1.5,rocket.position.z+8);
+      playerVel.set(0,0,0);playerGrounded=true;
+      showNotif('Inside the rocket — explore. E=launch  Q=exit outside',4000);
+    } else if(gs.onSurface&&!gs.inRocket){
+      showNotif('Get closer to the rocket to enter.',2000);
+    }
+  }
+  // ── Q KEY — exit interior back to surface
+  if(keys['KeyQ']&&gs.rocketInterior){
+    keys['KeyQ']=false;
+    gs.rocketInterior=false;rocketInteriorGroup.visible=false;
+    playerMesh.position.copy(rocket.position).add(new THREE.Vector3(8,0,0));
+    playerVel.set(0,0,0);
+    showNotif('Stepped outside.',2000);
+  }
+
+  // ── ROCKET MOVEMENT — free steering
+  if(gs.inRocket){
+    const STEER=2.2;
+    if(keys['ArrowLeft']) rocketYaw+=STEER*dt;
+    if(keys['ArrowRight'])rocketYaw-=STEER*dt;
+    if(keys['ArrowUp'])   rocketPitch=Math.min( Math.PI/2.1,rocketPitch+STEER*dt);
+    if(keys['ArrowDown']) rocketPitch=Math.max(-Math.PI/2.1,rocketPitch-STEER*dt);
+
+    // Forward direction from heading
+    const fwdX=-Math.sin(rocketYaw)*Math.cos(rocketPitch);
+    const fwdY= Math.sin(rocketPitch);
+    const fwdZ=-Math.cos(rocketYaw)*Math.cos(rocketPitch);
+
+    const eMult=1+gs.upgrades.engine*.5;
+    const hMult=gs.upgrades.hyper?35:20;
+    const spd=gs.hyperBoost?ROCKET_SPEED*hMult*eMult:gs.boosting?ROCKET_SPEED*5*eMult:ROCKET_SPEED*eMult;
+    rocketVel.set(fwdX*spd,fwdY*spd,fwdZ*spd);
+    rocket.position.addScaledVector(rocketVel,dt);
+    gs.travelDist+=spd*dt;
+
+    // Align rocket mesh to heading + visual bank
+    rocket.rotation.order='YXZ';
+    rocket.rotation.y=rocketYaw;
+    rocket.rotation.x=-Math.PI/2+rocketPitch;
+    const bank=keys['ArrowLeft']?.45:keys['ArrowRight']?-.45:0;
+    rocket.rotation.z+=(bank-rocket.rotation.z)*10*dt;
+
+    // Boost visuals
+    if(engineGlow){const s=gs.hyperBoost?5.5:gs.boosting?2.8:1;engineGlow.scale.set(s,s,s);engineGlow.material.opacity=gs.hyperBoost?.85:gs.boosting?.55:.22;}
+    if(engineLight)engineLight.intensity=gs.hyperBoost?45:gs.boosting?18:5;
+
+    // 3D nav arrow — floats 120u ahead in heading direction
+    if(navArrow3D&&planetMeshes[gs.planetIdx]){
+      const ahead=new THREE.Vector3(rocket.position.x+fwdX*120,rocket.position.y+fwdY*120,rocket.position.z+fwdZ*120);
+      navArrow3D.position.copy(ahead);
+      const dir=planetMeshes[gs.planetIdx].position.clone().sub(ahead).normalize();
+      navArrow3D.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);
+      navArrow3D.visible=true;
+    }
+
+    // Warp streaks — recycle by dot product with heading (behind = positive dot)
+    if(warpLines){
+      warpLines.visible=true;
+      const pa=warpLines.geometry.attributes.position;
+      const rx=rocket.position.x,ry=rocket.position.y,rz=rocket.position.z;
+      for(let i=0;i<600;i++){
+        const lx=pa.getX(i*2)-rx,ly=pa.getY(i*2)-ry,lz=pa.getZ(i*2)-rz;
+        if(lx*fwdX+ly*fwdY+lz*fwdZ>100){
+          const a=Math.random()*Math.PI*2,r=40+Math.random()*700,dist=300+Math.random()*2500,len=40+Math.random()*160;
+          const ox=Math.cos(a)*r,oy=Math.sin(a)*r;
+          pa.setXYZ(i*2,  rx+fwdX*dist+ox,ry+fwdY*dist+oy,rz+fwdZ*dist);
+          pa.setXYZ(i*2+1,rx+fwdX*(dist-len)+ox,ry+fwdY*(dist-len)+oy,rz+fwdZ*(dist-len));
+        }
+      }
+      pa.needsUpdate=true;
+    }
+
+  } else if(gs.rocketInterior&&rocketInteriorGroup){
+    if(warpLines)warpLines.visible=false;
+    if(navArrow3D)navArrow3D.visible=false;
+    // ── WALK INSIDE ROCKET INTERIOR
+    const right=new THREE.Vector3(Math.cos(camYaw),0,-Math.sin(camYaw));
+    const fwd=new THREE.Vector3(-Math.sin(camYaw),0,-Math.cos(camYaw));
+    const inp=new THREE.Vector3();
+    if(keys['ArrowUp'])   inp.addScaledVector(fwd, EVA_SPEED);
+    if(keys['ArrowDown']) inp.addScaledVector(fwd,-EVA_SPEED);
+    if(keys['ArrowLeft']) inp.addScaledVector(right,-EVA_SPEED);
+    if(keys['ArrowRight'])inp.addScaledVector(right, EVA_SPEED);
+    playerMesh.position.addScaledVector(inp,dt);
+    // Clamp inside room bounds
+    const base=rocketInteriorGroup.position;
+    playerMesh.position.x=Math.max(base.x-8,Math.min(base.x+8,playerMesh.position.x));
+    playerMesh.position.z=Math.max(base.z-10,Math.min(base.z+10,playerMesh.position.z));
+    // Floor gravity
+    const floorY=base.y+2;
+    playerVel.y-=SURFACE_GRAVITY*dt;
+    playerMesh.position.y+=playerVel.y*dt;
+    if(playerMesh.position.y<floorY){playerMesh.position.y=floorY;playerVel.y=0;playerGrounded=true;}
+    else playerGrounded=false;
+    // Jump inside
+    if(keys['KeyJ']&&playerGrounded){
+      keys['KeyJ']=false;
+      const superJump=now-lastJPress<350;
+      playerVel.y=superJump?JUMP_SPEED*1.8:JUMP_SPEED;
+      lastJPress=now;playerGrounded=false;
+    }
+    playerMesh.rotation.y=Math.PI+camYaw;
+    // Repair console proximity hint
+    const repairPos=new THREE.Vector3(base.x-6,base.y+1.5,base.z-7);
+    if(playerMesh.position.distanceTo(repairPos)<6&&gs.rocketHP<ROCKET_MAX_HP+(gs.upgrades.hull?500:0)&&gs.food>=5){
+      showNotif('[ R ] Repair hull at console  (5 food = +500 HP)',1500);
+    }
+    const foodPos=new THREE.Vector3(base.x+6,base.y+2.5,base.z-7);
+    if(playerMesh.position.distanceTo(foodPos)<6){
+      showNotif('[ G ] Eat from food locker',1500);
+    }
+
+  } else if(gs.onSurface&&surfaceMesh){
+    if(warpLines)warpLines.visible=false;
+    if(navArrow3D)navArrow3D.visible=false;
+    // ── HUMAN MOVEMENT ON SURFACE
+    const right=new THREE.Vector3(Math.cos(camYaw),0,-Math.sin(camYaw));
+    const fwd=new THREE.Vector3(-Math.sin(camYaw),0,-Math.cos(camYaw));
+    const inp=new THREE.Vector3();
+    if(keys['ArrowUp'])   inp.addScaledVector(fwd, EVA_SPEED);
+    if(keys['ArrowDown']) inp.addScaledVector(fwd,-EVA_SPEED);
+    if(keys['ArrowLeft']) inp.addScaledVector(right,-EVA_SPEED);
+    if(keys['ArrowRight'])inp.addScaledVector(right, EVA_SPEED);
+    playerMesh.position.addScaledVector(inp,dt);
+
+    // Gravity toward surface
+    const surfY=getSurfaceY();
+    if(surfY!==null){
+      playerVel.y-=SURFACE_GRAVITY*dt;
+      playerMesh.position.y+=playerVel.y*dt;
+      if(playerMesh.position.y<surfY+2){
+        playerMesh.position.y=surfY+2;playerVel.y=0;playerGrounded=true;
+      } else {
+        playerGrounded=false;
+      }
+    }
+    // Jump (J key) — double-tap within 350ms = 2.5× super-jump
+    if(keys['KeyJ']&&playerGrounded){
+      keys['KeyJ']=false;
+      const superJump=now-lastJPress<350;
+      playerVel.y=superJump?JUMP_SPEED*2.5:JUMP_SPEED;
+      lastJPress=now;playerGrounded=false;
+      if(superJump)showNotif('SUPER JUMP!',800);
+    }
+    // Orient player upright
+    playerMesh.rotation.y=Math.PI+camYaw;
+
+    // Suit light — brighter on dark/blue planets so player is visible
+    const sl=playerMesh.getObjectByName('suitLight');
+    if(sl){const pd=PLANETS[currentSurfacePlanetIdx];sl.intensity=pd&&pd.skyColor===0x66bbff?2.5:0;}
+
+    // Footstep dust when moving
+    if((inp.length()>.1)&&(now%500<20)){
+      const dp={x:playerMesh.position.x,y:playerMesh.position.y-1,z:playerMesh.position.z};
+      const dg=new THREE.Group();const cnt=8;
+      const dGeo=new THREE.BufferGeometry();const dpos=new Float32Array(cnt*3);
+      const pd=PLANETS[currentSurfacePlanetIdx]||PLANETS[0];
+      for(let i=0;i<cnt;i++){dpos[i*3]=dp.x+(Math.random()-.5)*3;dpos[i*3+1]=dp.y;dpos[i*3+2]=dp.z+(Math.random()-.5)*3;}
+      dGeo.setAttribute('position',new THREE.BufferAttribute(dpos,3));
+      const dpts=new THREE.Points(dGeo,new THREE.PointsMaterial({color:pd.surfaceColor,size:2.5,transparent:true,opacity:.5,depthWrite:false}));
+      scene.add(dpts);setTimeout(()=>scene.remove(dpts),400);
+    }
+
+    // Rocket auto-travels; keep rocket near player so they can re-board
+    rocket.position.x+=(playerMesh.position.x-rocket.position.x)*.005;
+
+    // ── COLONY LOOP (Proxima B) ──────────────────────────────────────
+    if(gs.colony){
+      // Elena follows player
+      if(companionMesh&&companionMesh.visible){
+        const target=playerMesh.position.clone().add(new THREE.Vector3(5,0,4));
+        companionMesh.position.lerp(target,.15);
+        companionMesh.position.y=getSurfaceY()+4;
+        companionMesh.rotation.y=playerMesh.rotation.y+0.3;
+      }
+      // ── K — Kiss Elena → have baby (costs 10 wood)
+      if(keys['KeyK']){
+        keys['KeyK']=false;
+        const elenaDist=companionMesh&&companionMesh.visible?playerMesh.position.distanceTo(companionMesh.position):999;
+        if(elenaDist>20){showNotif('Walk up to Elena first to kiss her.',2000);}
+        else if(gs.wood<10){showNotif(`Need 10 wood for baby supplies.  Have: ${gs.wood}`,2000);}
+        else{
+          gs.wood-=10;
+          const baby=spawnBaby();
+          const cap=gs.shelters*5;
+          const shelterMsg=gs.babies.length>cap?`  ⚠ BUILD SHELTER IN 3 MIN OR ${baby.name.toUpperCase()} DIES!`:'';
+          showNotif(`👶 ${baby.gender==='boy'?'Boy':'Girl'} born!  Name: ${baby.name}${shelterMsg}`,6000);
+        }
+      }
+      // ── F — Feed nearest baby (1 food)
+      if(keys['KeyF']&&!gs.inRocket){
+        let nearest=null,nearDist=Infinity;
+        gs.babies.forEach(b=>{const d=playerMesh.position.distanceTo(b.mesh.position);if(d<nearDist){nearDist=d;nearest=b;}});
+        if(nearest&&nearDist<18){
+          keys['KeyF']=false;
+          if(gs.food>=1){gs.food--;nearest.lastFed=now;showNotif(`🍼 Fed ${nearest.name}!`,2000);}
+          else showNotif(`No food! Harvest farms to feed ${nearest.name}.`,2000);
+        }
+      }
+      // ── Baby update loop — labels, shelter timer, starvation
+      for(let bi=gs.babies.length-1;bi>=0;bi--){
+        const baby=gs.babies[bi];
+        // Auto-shelter if capacity opened up (new shelter built)
+        if(baby.needsShelterBy&&bi<gs.shelters*5)baby.needsShelterBy=null;
+        // Die: no shelter after 3 min
+        if(baby.needsShelterBy&&now>baby.needsShelterBy){
+          showNotif(`💔 ${baby.name} died from exposure — build shelters!`,5000);
+          removeBaby(bi);continue;
+        }
+        // Warn: 1 min left for shelter
+        if(baby.needsShelterBy&&baby.needsShelterBy-now<60000&&Math.floor(now/4000)%2===0){
+          showNotif(`⚠ 1 min to shelter ${baby.name}! Press B to build!`,1800);
+        }
+        // Die: starved (10 min without food)
+        if(now-baby.lastFed>600000){
+          showNotif(`💔 ${baby.name} starved — feed children with F key!`,5000);
+          removeBaby(bi);continue;
+        }
+        // Warn: hungry (9 min)
+        if(now-baby.lastFed>540000&&Math.floor(now/5000)%2===0){
+          showNotif(`⚠ ${baby.name} is hungry! Walk to them and press F!`,1800);
+        }
+        // DOM label — project to screen
+        const labelWorldPos=baby.mesh.position.clone();labelWorldPos.y+=6;
+        const sc=worldToScreen(labelWorldPos);
+        if(sc.inFront&&sc.x>0&&sc.x<window.innerWidth&&sc.y>0&&sc.y<window.innerHeight){
+          baby.labelEl.style.left=sc.x+'px';baby.labelEl.style.top=sc.y+'px';baby.labelEl.style.display='block';
+        } else {baby.labelEl.style.display='none';}
+        // Keep baby grounded
+        baby.mesh.position.y=getSurfaceY()+3.3;
+      }
+      // Update colony HUD
+      const shelterCap=gs.shelters*5;
+      document.getElementById('col-food').textContent=gs.food;
+      document.getElementById('col-wood').textContent=gs.wood;
+      document.getElementById('col-pop').textContent=gs.population;
+      document.getElementById('col-shelters').textContent=gs.shelters;
+      document.getElementById('col-cap').textContent=shelterCap;
+      document.getElementById('col-kids').textContent=gs.babies.length;
+      document.getElementById('col-farms').textContent=proximaFarmPlots.length;
+
+      // Proximity hint for nearest tree
+      let nearestTree=null,nearestTreeDist=Infinity;
+      proximaTrees.forEach(tr=>{
+        if(!tr.visible)return;
+        const d=playerMesh.position.distanceTo(surfaceGroup.position.clone().add(tr.position));
+        if(d<nearestTreeDist){nearestTreeDist=d;nearestTree=tr;}
+      });
+      // Rocket proximity check (used below too)
+      const rktDist=playerMesh.position.distanceTo(rocket.position);
+      // Show one proximity hint at a time in dedicated element (doesn't block main notification)
+      {
+        const ph=document.getElementById('proximity-hint');
+        const elenaDist2=companionMesh&&companionMesh.visible?playerMesh.position.distanceTo(companionMesh.position):999;
+        const nearestHungryBaby=gs.babies.find(b=>playerMesh.position.distanceTo(b.mesh.position)<18&&now-b.lastFed>480000);
+        if(ph){
+          if(rktDist<40){
+            const upgTotal=gs.upgrades.engine+gs.upgrades.hull+gs.upgrades.hyper;
+            ph.textContent=`[ U ] Upgrade Rocket — ${upgTotal}/3  (Wood: ${gs.wood})`;
+            ph.style.display='block';
+          } else if(elenaDist2<20){
+            ph.textContent=`[ K ] Kiss Elena — have a baby  (costs 10 wood, have ${gs.wood})`;
+            ph.style.display='block';
+          } else if(nearestHungryBaby){
+            ph.textContent=`[ F ] Feed ${nearestHungryBaby.name} — hungry!  (1 food)`;
+            ph.style.display='block';
+          } else if(nearestTree&&nearestTreeDist<25){
+            ph.textContent=`[ T ] Chop tree  (Wood: ${gs.wood})`;
+            ph.style.display='block';
+          } else {
+            ph.style.display='none';
+          }
+        }
+      }
+
+      // T — chop nearest tree
+      if(keys['KeyT']){
+        keys['KeyT']=false;
+        if(nearestTree&&nearestTreeDist<25){
+          nearestTree.visible=false;gs.wood++;
+          showNotif(`🪵 Tree chopped!  Wood: ${gs.wood}`,2000);
+        } else {
+          showNotif('Walk up to a tree first.',1500);
+        }
+      }
+
+      // B — build shelter
+      if(keys['KeyB']){
+        keys['KeyB']=false;
+        if(gs.wood>=5){
+          gs.wood-=5;gs.shelters++;
+          const shelterMat=new THREE.MeshPhongMaterial({color:0xaa7744,emissive:0x331100,emissiveIntensity:.2,shininess:12});
+          const roofMat=new THREE.MeshPhongMaterial({color:0x884422,emissive:0x221100,emissiveIntensity:.2,shininess:8});
+          const shelter=new THREE.Group();
+          const walls=new THREE.Mesh(new THREE.BoxGeometry(14,8,12),shelterMat);
+          walls.position.y=4;shelter.add(walls);
+          const roof=new THREE.Mesh(new THREE.ConeGeometry(10,5,4),roofMat);
+          roof.position.y=10.5;roof.rotation.y=Math.PI/4;shelter.add(roof);
+          // Window glow so it's visible at night
+          const winMat=new THREE.MeshPhongMaterial({color:0xffdd88,emissive:0xffaa00,emissiveIntensity:1.5});
+          const win=new THREE.Mesh(new THREE.BoxGeometry(2.5,2,.1),winMat);
+          win.position.set(0,4.5,6.1);shelter.add(win);
+          shelter.add(new THREE.PointLight(0xffcc66,2.5,30));
+          shelter.position.copy(playerMesh.position).sub(surfaceGroup.position).add(new THREE.Vector3(18,0,0));
+          surfaceGroup.add(shelter);
+          showNotif(`🏠 Shelter built!  Shelters: ${gs.shelters}  Wood left: ${gs.wood}`,3000);
+        } else {
+          showNotif(`Need 5 wood to build a shelter.  You have: ${gs.wood}`,2000);
+        }
+      }
+
+      // P — plant farm
+      if(keys['KeyP']){
+        keys['KeyP']=false;
+        if(gs.wood>=2){
+          gs.wood-=2;
+          const farmMat=new THREE.MeshPhongMaterial({color:0xaa6622,emissive:0x331100,emissiveIntensity:.25,shininess:4});
+          const cropMat=new THREE.MeshPhongMaterial({color:0x44ee22,emissive:0x226611,emissiveIntensity:.5,shininess:10});
+          const farm=new THREE.Group();
+          // Fix: set rotation via .rotation.x — NOT Object.assign (which breaks quaternion sync)
+          const farmFloor=new THREE.Mesh(new THREE.PlaneGeometry(14,10),farmMat);
+          farmFloor.rotation.x=-Math.PI/2;
+          farm.add(farmFloor);
+          for(let ci=0;ci<8;ci++){
+            const crop=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,2.5,6),cropMat);
+            crop.position.set(-4.9+ci*1.4,1.25,0);farm.add(crop);
+          }
+          // Glowing marker post so the farm is easy to find
+          const postMat=new THREE.MeshPhongMaterial({color:0xffdd00,emissive:0xffaa00,emissiveIntensity:1.2});
+          const post=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,5,6),postMat);
+          post.position.set(0,2.5,0);farm.add(post);
+          farm.add(new THREE.PointLight(0xffcc00,2,20));
+          farm.position.copy(playerMesh.position).sub(surfaceGroup.position).add(new THREE.Vector3(0,.1,12));
+          farm.userData.plantedAt=now;
+          surfaceGroup.add(farm);
+          proximaFarmPlots.push(farm);
+          showNotif(`🌾 Farm planted!  Walk to the yellow post and press H in 30s to harvest`,3500);
+        } else {
+          showNotif(`Need 2 wood to plant a farm.  You have: ${gs.wood}`,2000);
+        }
+      }
+
+      // H — harvest farm
+      if(keys['KeyH']){
+        keys['KeyH']=false;
+        let harvested=false;
+        for(let fi=proximaFarmPlots.length-1;fi>=0;fi--){
+          const farm=proximaFarmPlots[fi];
+          const wpos=surfaceGroup.position.clone().add(farm.position);
+          if(playerMesh.position.distanceTo(wpos)<14){
+            const age=now-farm.userData.plantedAt;
+            if(age>30000){
+              gs.food+=5;surfaceGroup.remove(farm);proximaFarmPlots.splice(fi,1);
+              showNotif(`🌾 Harvested! +5 food  (Food: ${gs.food})`,2500);harvested=true;
+            } else {
+              showNotif(`Crops still growing... ${Math.ceil((30000-age)/1000)}s left`,1500);harvested=true;
+            }
+            break;
+          }
+        }
+        if(!harvested)showNotif('No farm nearby to harvest.',1500);
+      }
+
+      // Rocket upgrade menu
+      if(keys['KeyU']){
+        keys['KeyU']=false;
+        if(rktDist<40){
+          gs.upgradeMenuOpen=!gs.upgradeMenuOpen;
+          if(gs.upgradeMenuOpen){
+            const e=gs.upgrades.engine?'<span style="color:#44ff88">✓ OWNED</span>':'<span style="color:#ffcc44">10 wood</span>';
+            const h=gs.upgrades.hull?'<span style="color:#44ff88">✓ OWNED</span>':'<span style="color:#ffcc44">15 wood</span>';
+            const y=gs.upgrades.hyper?'<span style="color:#44ff88">✓ OWNED</span>':'<span style="color:#ffcc44">20 wood</span>';
+            showNotif(
+              `<strong style="color:#00c8ff">ROCKET UPGRADES</strong>  Wood: ${gs.wood}<br><br>`+
+              `[1] Engine Mk2 — +50% all speeds — ${e}<br>`+
+              `[2] Hull Plating — +500 max HP — ${h}<br>`+
+              `[3] HyperCore — F+Y = 35× — ${y}<br><br>`+
+              `<span style="color:#888">Press 1/2/3 to buy  •  U to close</span>`,
+              12000
+            );
+          }
+        } else {
+          showNotif('Get close to the rocket to upgrade it.',2000);
+        }
+      }
+      if(gs.upgradeMenuOpen){
+        if(keys['Digit1']){keys['Digit1']=false;
+          if(gs.upgrades.engine){showNotif('Engine Mk2 already installed.',2000);}
+          else if(gs.wood<10){showNotif(`Need 10 wood — have ${gs.wood}.`,2000);}
+          else{gs.wood-=10;gs.upgrades.engine=1;gs.upgradeMenuOpen=false;saveGame();showNotif('Engine Mk2 installed!  All speeds +50%',3000);}
+        }
+        if(keys['Digit2']){keys['Digit2']=false;
+          if(gs.upgrades.hull){showNotif('Hull Plating already installed.',2000);}
+          else if(gs.wood<15){showNotif(`Need 15 wood — have ${gs.wood}.`,2000);}
+          else{gs.wood-=15;gs.upgrades.hull=1;gs.rocketHP=Math.min(gs.rocketHP+500,ROCKET_MAX_HP+500);gs.upgradeMenuOpen=false;saveGame();showNotif('Hull Plating installed!  +500 max HP  Rocket repaired.',3000);}
+        }
+        if(keys['Digit3']){keys['Digit3']=false;
+          if(gs.upgrades.hyper){showNotif('HyperCore already installed.',2000);}
+          else if(gs.wood<20){showNotif(`Need 20 wood — have ${gs.wood}.`,2000);}
+          else{gs.wood-=20;gs.upgrades.hyper=1;gs.upgradeMenuOpen=false;saveGame();showNotif('HyperCore installed!  F+Y hyperdrive = 35×',3000);}
+        }
+      }
+      // Update upgrade HUD
+      const upgTotal=gs.upgrades.engine+gs.upgrades.hull+gs.upgrades.hyper;
+      const upgEl=document.getElementById('col-upgrades-hud');
+      const upgVal=document.getElementById('col-upgrades');
+      if(upgEl){upgEl.style.display=upgTotal>0?'inline':'none';}
+      if(upgVal)upgVal.textContent=upgTotal;
+    }
+    // ────────────────────────────────────────────────────────────────
+
+  } else {
+    if(warpLines)warpLines.visible=false;
+    if(navArrow3D)navArrow3D.visible=false;
+    // ── EVA (zero-G space walk)
+    const right=new THREE.Vector3(Math.cos(camYaw),0,-Math.sin(camYaw));
+    const fwd=new THREE.Vector3(-Math.sin(camYaw),0,-Math.cos(camYaw));
+    if(keys['ArrowUp'])   playerVel.addScaledVector(fwd,  EVA_SPEED*3*dt);
+    if(keys['ArrowDown']) playerVel.addScaledVector(fwd, -EVA_SPEED*3*dt);
+    if(keys['ArrowLeft']) playerVel.addScaledVector(right,-EVA_SPEED*3*dt);
+    if(keys['ArrowRight'])playerVel.addScaledVector(right, EVA_SPEED*3*dt);
+    playerVel.multiplyScalar(1-2*dt); // drag
+    playerMesh.position.addScaledVector(playerVel,dt);
+    rocket.position.z-=ROCKET_SPEED*dt;gs.travelDist+=ROCKET_SPEED*dt;
+  }
+
+  // ── BREATH SYSTEM (Proxima B has breathable air — no drain or damage)
+  if(!gs.inRocket&&!gs.colony){
+    if(now-lastBreathDrain>BREATH_DRAIN_MS){gs.playerBreath=Math.max(0,gs.playerBreath-1);lastBreathDrain=now;}
+    if(gs.playerBreath<50&&now-lastOxyBeep>3000){sfxOxygenBeep();lastOxyBeep=now;}
+    if(gs.playerBreath<=0&&now-lastSuffDmg>SUFF_INTERVAL_MS){
+      gs.playerHP-=SUFF_DMG;lastSuffDmg=now;flashVignette('breathe');
+    }
+  } else if(gs.breathRefilling){
+    gs.playerBreath=Math.min(PLAYER_MAX_BREATH,
+      (now-gs.breathRefillStart)/BREATH_REFILL_MS*PLAYER_MAX_BREATH);
+    if(gs.playerBreath>=PLAYER_MAX_BREATH)gs.breathRefilling=false;
+  }
+
+  // ── HUNGER SYSTEM
+  if(now-lastHungerDrain>HUNGER_DRAIN_MS){
+    gs.hunger=Math.max(0,gs.hunger-1);lastHungerDrain=now;
+    if(gs.hunger<=20&&gs.food>=1){
+      // Auto-eat when critically hungry and has food
+      gs.food-=1;gs.playerHP=Math.min(PLAYER_MAX_HP,gs.playerHP+EAT_HP);
+      gs.hunger=Math.min(PLAYER_MAX_HUNGER,gs.hunger+EAT_HUNGER);
+      sfxEat();showNotif('AUTO-ATE RATION  +15 HP',1200);
+    } else if(gs.hunger<=20){
+      sfxHungerWarn();
+    }
+  }
+  if(gs.hunger<=0&&now-lastStarveDmg>STARVE_INTERVAL_MS){
+    gs.playerHP-=STARVE_DMG;lastStarveDmg=now;
+    flashVignette('breathe');
+  }
+
+  // ── ASTEROID SPAWNING (not on surface)
+  if(!gs.onSurface){
+    const ai=Math.max(600,2200-gs.travelDist*.04);
+    if(now-lastAsteroidSpawn>ai){spawnAsteroid();lastAsteroidSpawn=now;}
+    const ci=Math.max(1200,5500-gs.travelDist*.04);
+    if(now-lastCometSpawn>ci){spawnComet();lastCometSpawn=now;}
+  }
+
+  // ── MOVE & COLLIDE ASTEROIDS
+  for(let i=asteroids.length-1;i>=0;i--){
+    const a=asteroids[i];
+    if(!a.userData.alive){scene.remove(a);asteroids.splice(i,1);continue;}
+    a.position.addScaledVector(a.userData.vel,dt);
+    a.rotation.x+=a.userData.rot.x;a.rotation.y+=a.userData.rot.y;
+
+    // Asteroid vs Rocket collision (solid)
+    const hitR=resolveCollision(a.position,a.userData.radius,a.userData.vel,15,
+                                rocket.position,ROCKET_RADIUS,rocketVel,80);
+    if(hitR&&!a.userData.justHit&&gs.inRocket){
+      gs.rocketHP-=ASTEROID_DMG;a.userData.justHit=true;
+      sfxAsteroidHit();addShake(7);flashVignette('');
+      spawnDmgNumber(ASTEROID_DMG,a.position.clone(),'#ff6600');
+      showNotif(`⚠ ASTEROID IMPACT — HULL: ${Math.max(0,Math.round(gs.rocketHP))}`,1500);
+      spawnImpactSparks(a.position.clone(),0xff4400);
+      setTimeout(()=>a.userData.justHit=false,600);
+    }
+
+    // Asteroid vs Player (EVA / surface)
+    if(!gs.inRocket){
+      const hitP=resolveCollision(a.position,a.userData.radius,a.userData.vel,15,
+                                  playerMesh.position,PLAYER_RADIUS,playerVel,5);
+      if(hitP&&!a.userData.justHit){
+        gs.playerHP-=ASTEROID_DMG;a.userData.justHit=true;
+        sfxAsteroidHit();addShake(9);flashVignette('');
+        spawnDmgNumber(ASTEROID_DMG,playerMesh.position.clone(),'#ff2200');
+        setTimeout(()=>a.userData.justHit=false,600);
+      }
+    }
+    if(a.position.distanceTo(rocket.position)>2500)a.userData.alive=false;
+  }
+
+  // ── MOVE & COLLIDE COMETS
+  for(let i=comets.length-1;i>=0;i--){
+    const c=comets[i];
+    if(!c.userData.alive){scene.remove(c);comets.splice(i,1);continue;}
+    c.position.addScaledVector(c.userData.vel,dt);
+
+    const hitR=resolveCollision(c.position,c.userData.radius,c.userData.vel,8,
+                                rocket.position,ROCKET_RADIUS,rocketVel,80);
+    if(hitR&&!c.userData.justHit&&gs.inRocket){
+      gs.rocketHP-=COMET_DMG;c.userData.justHit=true;
+      sfxCometHit();addShake(10);flashVignette('blue');
+      spawnDmgNumber(COMET_DMG,c.position.clone(),'#4488ff');
+      showNotif(`⚠ COMET IMPACT — HULL: ${Math.max(0,Math.round(gs.rocketHP))}`,2000);
+      spawnImpactSparks(c.position.clone(),0x4488ff);
+      setTimeout(()=>c.userData.justHit=false,800);
+    }
+    if(!gs.inRocket){
+      const hitP=resolveCollision(c.position,c.userData.radius,c.userData.vel,8,
+                                  playerMesh.position,PLAYER_RADIUS,playerVel,5);
+      if(hitP&&!c.userData.justHit){
+        gs.playerHP-=COMET_DMG;c.userData.justHit=true;
+        sfxCometHit();addShake(12);flashVignette('blue');
+        spawnDmgNumber(COMET_DMG,playerMesh.position.clone(),'#0066ff');
+        setTimeout(()=>c.userData.justHit=false,800);
+      }
+    }
+    if(c.position.distanceTo(rocket.position)>2800)c.userData.alive=false;
+  }
+
+  // ── FOOD ITEMS
+  for(let i=foodItems.length-1;i>=0;i--){
+    const f=foodItems[i];
+    if(!f.userData.alive){scene.remove(f);foodItems.splice(i,1);continue;}
+    f.rotation.y+=.025;
+    const ct=gs.inRocket?rocket.position:playerMesh.position;
+    const vel=gs.inRocket?rocketVel:playerVel;
+    const cm=gs.inRocket?80:5;
+    const cr=gs.inRocket?ROCKET_RADIUS:PLAYER_RADIUS;
+    const fr=f.userData.radius||8;
+    // Solid collision — go on top, don't pass through
+    const hit=resolveCollision(ct,cr,vel,cm,f.position,fr,null,99999);
+    if(hit){
+      gs.food+=5;gs.score+=50;f.userData.alive=false;
+      gs.playerHP=Math.min(PLAYER_MAX_HP,gs.playerHP+FOOD_HEAL_HP);
+      gs.hunger=Math.min(PLAYER_MAX_HUNGER,gs.hunger+FOOD_HUNGER_RESTORE);
+      sfxFoodCollect();
+      showNotif(`+ 5 FOOD  +${FOOD_HEAL_HP} HP  +${FOOD_HUNGER_RESTORE}% HUNGER`,1800);
+    }
+  }
+
+  // ── PLANET PROXIMITY
+  planetMeshes.forEach((pm,i)=>{
+    pm.rotation.y+=.0006;
+    if(i!==gs.planetIdx)return;
+    if(rocket.position.distanceTo(pm.position)<PLANETS[i].radius*2.2&&!gs.paused){
+      arriveAtPlanet(i);
+    }
+  });
+
+  // ── PARTICLE SYSTEMS
+  for(let i=particleSystems.length-1;i>=0;i--){
+    const ps=particleSystems[i];
+    ps.life+=dt;
+    if(ps.life>ps.maxLife){scene.remove(ps.pts);particleSystems.splice(i,1);continue;}
+    const ppos=ps.geo.attributes.position;const t=ps.life;
+    for(let j=0;j<ps.velocities.length;j++){
+      const v=ps.velocities[j];
+      ppos.setXYZ(j,ppos.getX(j)+v.x*dt,ppos.getY(j)+v.y*dt-.5*SURFACE_GRAVITY*.1*t,ppos.getZ(j)+v.z*dt);
+      v.y-=8*dt; // gravity
+    }
+    ppos.needsUpdate=true;
+    ps.pts.material.opacity=Math.max(0,1-ps.life/ps.maxLife)*0.9;
+  }
+
+  // ── ENGINE PULSE
+  const pulse=.22+Math.sin(time*.01)*.1;
+  if(engineGlow){engineGlow.material.opacity=pulse;engineGlow.scale.y=1+Math.sin(time*.014)*.18;}
+  if(engineLight)engineLight.intensity=4+Math.sin(time*.009)*2;
+
+  // ── EARTH DEBRIS
+  if(earthDebrisRef){earthDebrisRef.children.forEach(c=>{c.rotation.x+=c.userData.rot.x;c.rotation.y+=c.userData.rot.y;});}
+
+  // ── AUTO-SAVE
+  if(now-lastSave>SAVE_INTERVAL_MS){saveGame();lastSave=now;}
+
+  checkDeath();updateHUD();
+}
+
+// ═══════════════════════════════════════════════
+//  IMPACT SPARKS (mini particles)
+// ═══════════════════════════════════════════════
+function spawnImpactSparks(pos,color){
+  const count=30,geo=new THREE.BufferGeometry(),ppos=new Float32Array(count*3),vels=[];
+  for(let i=0;i<count;i++){
+    ppos[i*3]=pos.x;ppos[i*3+1]=pos.y;ppos[i*3+2]=pos.z;
+    vels.push(new THREE.Vector3((Math.random()-.5)*80,(Math.random()-.5)*80,(Math.random()-.5)*80));
+  }
+  geo.setAttribute('position',new THREE.BufferAttribute(ppos,3));
+  const mat=new THREE.PointsMaterial({color,size:5,transparent:true,opacity:.9,sizeAttenuation:true,depthWrite:false});
+  const pts=new THREE.Points(geo,mat);scene.add(pts);
+  particleSystems.push({pts,velocities:vels,geo,life:0,maxLife:.8});
+}
+
+// ═══════════════════════════════════════════════
+//  RENDER LOOP
+// ═══════════════════════════════════════════════
+function renderLoop(time){
+  requestAnimationFrame(renderLoop);
+  if(gs.screen==='playing')update(time);
+  renderer.render(scene,camera);
+}
+
+// ═══════════════════════════════════════════════
+//  INIT SCENE
+// ═══════════════════════════════════════════════
+function initScene(){
+  buildLighting();buildStarfield();buildSun();buildNebula();buildWarpLines();buildNavArrow();buildRocketInterior();buildCockpitShell();
+  earthDebrisRef=buildEarthDebris();buildPlanets();buildRocket();buildPlayerMesh();buildCompanion();
+}
+
+// ═══════════════════════════════════════════════
+//  MENU FUNCTIONS
+// ═══════════════════════════════════════════════
+function startNewGame(){
+  localStorage.removeItem(SAVE_KEY);
+  document.getElementById('mainMenu').style.display='none';
+  document.getElementById('storyPanel').style.display='flex';
+}
+
+function beginPlay(){
+  document.getElementById('storyPanel').style.display='none';
+  document.getElementById('hud').style.display='block';
+  gs.screen='playing';prevTime=performance.now();lastSave=prevTime;
+  initAudio();startSpaceMusic();startEngineHum();
+  showNotif('Mission started. Reach Mars. Survive.',4000);
+}
+
+function startColonyDirect(){
+  localStorage.removeItem(SAVE_KEY);
+  document.getElementById('mainMenu').style.display='none';
+  // Place rocket at Proxima B's coordinates so the surface builds there
+  rocket.position.set(0,25,-545000);
+  rocket.rotation.set(-Math.PI/2,0,0);
+  rocketYaw=0;rocketPitch=0;
+  clearHazards();removePlanetSurface();
+  playerMesh.visible=false;
+  prevTime=performance.now();lastSave=prevTime;
+  initAudio();startSpaceMusic();startEngineHum();
+  beginColony();
+}
+
+function continueGame(){
+  const save=loadSave();if(!save)return;
+  document.getElementById('mainMenu').style.display='none';
+  document.getElementById('hud').style.display='block';
+  applySave(save);gs.screen='playing';
+
+  if(gs.colony){
+    // Restore Proxima B colony
+    buildProximaSurface();
+    playerMesh.visible=true;playerGrounded=false;
+    playerMesh.position.copy(rocket.position).add(new THREE.Vector3(0,-20,10));
+    playerVel.set(0,0,0);
+    if(companionMesh){companionMesh.visible=true;companionMesh.position.copy(playerMesh.position).add(new THREE.Vector3(5,0,4));}
+    // Restore babies from save
+    clearBabies();
+    (gs._babySaveData||[]).forEach(bd=>spawnBaby(bd.name,bd.gender,bd.bornAt,bd.lastFed));
+    document.getElementById('hud-center').style.display='none';
+    document.getElementById('colony-hud').style.display='block';
+    document.getElementById('colony-controls').style.display='block';
+    showNotif(`Welcome back to Proxima b.  ${gs.babies.length} children here.`,3000);
+  } else {
+    gs.breathRefilling=gs.inRocket;
+    if(gs.breathRefilling)gs.breathRefillStart=performance.now();
+    if(!gs.inRocket){playerMesh.visible=true;}
+    showNotif('Mission resumed.',2000);
+  }
+
+  prevTime=performance.now();lastSave=prevTime;
+  initAudio();startSpaceMusic();startEngineHum();
+}
+
+function showControls(){
+  showNotif(
+    '<strong style="color:#00c8ff">CONTROLS</strong><br><br>'+
+    'ARROW KEYS — Move / dodge rocket (also walk on surface)<br>'+
+    'W/S/A/D — Rotate camera<br>'+
+    'C (hold) — Look backwards<br>'+
+    'E — Exit rocket (planet surface only) / re-board<br>'+
+    '<span style="color:#ff6600">F (hold) — Afterburner 5× speed (drains 1 hull HP/sec)</span><br>'+
+    'G — Eat food (+15 HP)<br>'+
+    'R — Repair hull (5 food = +500 HP)<br>'+
+    'ESC — Pause<br><br>'+
+    '<span style="color:#ff6600">Outside: O₂ drains 1%/3 sec → 5 HP damage/0.5 sec at zero</span><br><br>'+
+    '<span style="color:#44ff88">Colony: T=chop tree  B=build shelter (5 wood)  P=plant farm (2 wood)  H=harvest</span><br>'+
+    '<span style="color:#44ff88">Near rocket: U=upgrade menu  1/2/3=buy upgrades</span>',9000);
+}
+
+function leavePlanet(){
+  document.getElementById('planetPanel').style.display='none';
+  gs.screen='playing';gs.paused=false;
+  const idx=gs.planetIdx;
+  gs.planetIdx=Math.min(gs.planetIdx+1,PLANETS.length-1);
+  if(gs.onSurface){
+    buildPlanetSurface(idx);
+    gs.inRocket=false;playerMesh.visible=true;
+    playerMesh.position.copy(rocket.position).add(new THREE.Vector3(0,-20,10));
+    playerVel.set(0,0,0);
+    showNotif('You are on the surface. Collect supplies. Press E to re-board.',5500);
+  }
+}
+
+function showMain(){
+  gs.screen='menu';
+  document.getElementById('gameOverScreen').style.display='none';
+  document.getElementById('hud').style.display='none';
+  document.getElementById('mainMenu').style.display='flex';
+  document.getElementById('cockpit-overlay').style.display='none';
+  document.getElementById('cockpit-instruments').style.display='none';
+  if(rocket)rocket.visible=true;
+  if(cockpitShell)cockpitShell.visible=false;
+}
+
+function restartGame(){
+  gs.playerHP=PLAYER_MAX_HP;gs.playerBreath=PLAYER_MAX_BREATH;gs.rocketHP=ROCKET_MAX_HP;
+  gs.hunger=PLAYER_MAX_HUNGER;
+  gs.inRocket=true;gs.onSurface=false;gs.food=0;gs.score=0;gs.travelDist=0;
+  gs.planetIdx=0;gs.chapter='Chapter 1 — Escape from Earth';gs.paused=false;gs.breathRefilling=false;gs.boosting=false;gs.hyperBoost=false;gs.rocketInterior=false;gs.colony=false;gs.wood=0;gs.shelters=0;gs.upgrades={engine:0,hull:0,hyper:0};gs.upgradeMenuOpen=false;clearBabies();
+  document.getElementById('colony-hud').style.display='none';
+  document.getElementById('colony-controls').style.display='none';
+  document.getElementById('proximity-hint').style.display='none';
+  if(companionMesh)companionMesh.visible=false;
+  proximaTrees.length=0;proximaFarmPlots.length=0;
+  if(rocketInteriorGroup)rocketInteriorGroup.visible=false;
+  rocket.position.set(0,0,0);rocket.rotation.set(-Math.PI/2,0,0);
+  rocketVel.set(0,0,-ROCKET_SPEED);playerVel.set(0,0,0);
+  playerMesh.visible=false;clearHazards();removePlanetSurface();
+  camYaw=0;camPitch=.22;rocketYaw=0;rocketPitch=0;lookYawOff=0;lookPitchOff=0;shakeAmt=0;lastAsteroidSpawn=0;lastCometSpawn=0;
+  document.getElementById('gameOverScreen').style.display='none';
+  document.getElementById('hud').style.display='block';
+  gs.screen='playing';prevTime=performance.now();lastSave=prevTime;
+  initAudio();startSpaceMusic();startEngineHum();
+}
+
+// ═══════════════════════════════════════════════
+//  KEYBOARD SHORTCUTS
+// ═══════════════════════════════════════════════
+window.addEventListener('keydown',e=>{
+  if(e.code==='Escape'&&gs.screen==='playing'){
+    gs.paused=!gs.paused;
+    showNotif(gs.paused?'PAUSED — ESC to resume':'RESUMED',1500);
+  }
+});
+window.addEventListener('beforeunload',()=>{if(gs.screen==='playing')saveGame();});
+window.addEventListener('resize',()=>{
+  camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth,window.innerHeight);
+});
+
+// ═══════════════════════════════════════════════
+//  BOOT
+// ═══════════════════════════════════════════════
+(function boot(){
+  initScene();
+  camera.position.set(0,25,50);camera.lookAt(0,0,0);
+  const save=loadSave();
+  if(save){
+    document.getElementById('continueBtn').disabled=false;
+    const d=new Date(save.ts);
+    document.getElementById('menu-save-info').textContent=
+      `Save: ${d.toLocaleDateString()} ${d.toLocaleTimeString()} — ${save.chapter}`;
+  }
+  renderLoop(0);
+})();
+</script>
+</body>
+</html>

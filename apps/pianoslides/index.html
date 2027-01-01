@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "pianoslides", "home": "/coded-hub/", "apps": [{"id": "pianoslides", "pad": null}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Piano Slides</title>
+<style>
+:root {
+  --accent: rgb(92,143,255);
+  --note: rgb(255,158,64);
+  --panel: rgba(255,255,255,0.07);
+  --sec: rgba(235,235,245,0.6);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body {
+  background: linear-gradient(rgb(23,26,41), rgb(13,13,20));
+  color: #fff;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+  font-size: 14px;
+  -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none;
+}
+.rounded { font-family: ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif; }
+#app {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; gap: 12px;
+  padding: max(8px, env(safe-area-inset-top)) 0 max(12px, env(safe-area-inset-bottom)) 0;
+}
+button { font: inherit; color: inherit; border: none; cursor: pointer; touch-action: manipulation; }
+button:disabled { opacity: .3; cursor: default; }
+
+/* Top bar */
+#top { display: grid; grid-template-columns: 1fr 76px 1fr; align-items: center; padding: 0 16px; min-height: 48px; }
+#top .left, #top .right { display: flex; align-items: center; gap: 10px; min-width: 0; }
+#top .right { justify-content: flex-end; }
+#title {
+  font-size: 22px; font-weight: 700; background: transparent; color: #fff; border: none; outline: none;
+  width: 100%; max-width: 230px; min-width: 80px; padding: 6px 2px; border-radius: 6px;
+}
+#title:focus { background: rgba(255,255,255,.06); }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 40px; padding: 0 14px; border-radius: 9px;
+  background: rgba(255,255,255,.12); white-space: nowrap; font-size: 14px;
+}
+.btn:active { background: rgba(255,255,255,.2); }
+.btn.prom { background: var(--accent); font-weight: 600; min-width: 112px; min-height: 44px; font-size: 15px; }
+.btn.prom.stop { background: rgb(255,69,58); }
+.chk { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 4px; cursor: pointer; white-space: nowrap; }
+.chk .box { width: 20px; height: 20px; border-radius: 5px; background: rgba(255,255,255,.14); display: grid; place-items: center; font-size: 14px; font-weight: 700; }
+.chk.on .box { background: var(--accent); }
+.chk.on .box::after { content: "✓"; }
+.sw { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 2px; cursor: pointer; white-space: nowrap; }
+.sw .track { width: 40px; height: 24px; border-radius: 12px; background: rgba(255,255,255,.18); position: relative; transition: background .2s; }
+.sw .track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .2s; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+.sw.on .track { background: var(--accent); }
+.sw.on .track::after { transform: translateX(16px); }
+.sw.dis { opacity: .35; pointer-events: none; }
+#bpmBox { display: flex; align-items: center; gap: 6px; }
+#bpm { width: 110px; accent-color: var(--accent); height: 30px; }
+#bpmLabel { width: 66px; font-variant-numeric: tabular-nums; }
+.icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.icon.fill { fill: currentColor; stroke: none; }
+#more { width: 44px; height: 44px; padding: 0; border-radius: 50%; background: transparent; font-size: 22px; }
+#more:active { background: rgba(255,255,255,.12); }
+
+/* Slide strip */
+#strip { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; flex: none; -webkit-overflow-scrolling: touch; }
+#strip::-webkit-scrollbar { display: none; }
+#stripInner { display: flex; gap: 10px; padding: 10px 16px; align-items: center; width: max-content; }
+.thumb {
+  width: 96px; height: 74px; padding: 8px; border-radius: 10px; background: var(--panel);
+  display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; flex: none;
+  border: 2px solid transparent; transition: transform .3s cubic-bezier(.3,1.6,.5,1), background .2s;
+}
+.thumb.sel { border-color: var(--note); transform: scale(1.04); }
+.thumb.playing { background: rgba(92,143,255,.45); transform: scale(1.1); }
+.thumb .hd { display: flex; justify-content: space-between; font-size: 11px; }
+.thumb .hd b { font-size: 12px; }
+.thumb .hd span { color: var(--sec); font-size: 10.5px; }
+.thumb .nn { font-size: 12px; font-weight: 600; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.2; word-break: break-word; }
+.thumb .nn.rest { color: var(--sec); }
+.thumb.pop { animation: popIn .35s cubic-bezier(.3,1.5,.5,1); }
+@keyframes popIn { from { transform: scale(.5); opacity: 0; } }
+.pause {
+  height: 74px; border-radius: 8px; border: 1px dashed rgba(255,255,255,.12); background: none; flex: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--sec);
+  font-size: 9px; padding: 0;
+}
+.pause.has { color: var(--note); border-color: rgba(255,255,255,.3); }
+.pause .ic { font-size: 13px; }
+.addSlide { width: 70px; height: 74px; border-radius: 10px; background: var(--panel); font-size: 28px; flex: none; }
+
+/* Current slide */
+#cur { display: flex; gap: 20px; padding: 0 16px; align-items: stretch; flex: none; }
+.nav { display: grid; place-items: center; width: 64px; min-height: 140px; border-radius: 16px; background: var(--panel); font-size: 30px; font-weight: 700; flex: none; }
+.nav:active:not(:disabled) { background: rgba(255,255,255,.15); }
+#card { flex: 1; min-width: 0; background: var(--panel); border-radius: 18px; padding: 18px 0; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+#slideOf { font-weight: 600; font-size: 15px; color: var(--sec); }
+#notesWrap { width: 100%; overflow: hidden; position: relative; height: 72px; }
+#notes { height: 72px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+#notes::-webkit-scrollbar { display: none; }
+#notesRow { display: flex; gap: 10px; padding: 0 24px; width: max-content; min-width: 100%; justify-content: center; }
+#notesWrap.in-f #notes { animation: inF .35s ease-out; }
+#notesWrap.in-b #notes { animation: inB .35s ease-out; }
+@keyframes inF { from { transform: translateX(60%); opacity: 0; } }
+@keyframes inB { from { transform: translateX(-60%); opacity: 0; } }
+.empty { font-size: 22px; color: var(--sec); height: 72px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 12px; }
+.chip {
+  height: 72px; border-radius: 36px; background: rgba(255,158,64,.22); display: flex; align-items: center; gap: 8px;
+  padding: 0 10px 0 22px; flex: none; transition: background .15s;
+}
+.chip.playing { background: rgba(255,158,64,.6); }
+.chip.pop { animation: popIn .3s cubic-bezier(.3,1.5,.5,1); }
+.chip .col { flex: 1; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.chip .nm { font-size: 30px; font-weight: 700; line-height: 1; }
+.chip .len { background: none; padding: 3px 0; white-space: nowrap; font-size: 12px; color: rgba(255,255,255,.85); }
+.chip .len::after { content: " ▾"; font-size: 9px; opacity: .7; }
+.chip .x { width: 40px; height: 40px; border-radius: 50%; background: none; font-size: 20px; color: var(--sec); flex: none; }
+.chip .x:active { background: rgba(255,255,255,.12); }
+#actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: center; padding: 0 10px; }
+.seg { display: inline-flex; background: rgba(255,255,255,.1); border-radius: 9px; padding: 2px; width: 200px; }
+.seg button { flex: 1; min-height: 36px; border-radius: 7px; background: none; font-size: 14px; }
+.seg button.on { background: rgba(255,255,255,.28); font-weight: 600; }
+.btn.danger { color: rgb(255,105,97); }
+
+/* hint row */
+#hint { display: flex; align-items: center; gap: 12px; padding: 0 16px; font-size: 12px; color: var(--sec); flex: none; }
+#hint .txt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#hint .btn { min-height: 34px; padding: 0 12px; font-size: 13px; color: #fff; }
+#octLabel { min-width: 78px; text-align: center; color: #fff; font-variant-numeric: tabular-nums; }
+
+/* trails + piano */
+#trails { flex: 1 1 120px; min-height: 90px; max-height: 160px; margin: 0 12px -14px; position: relative; }
+#trails canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#piano { flex: 1 1 300px; min-height: 240px; margin: 0 12px; position: relative; touch-action: none; }
+.key { position: absolute; top: 0; border: 1px solid rgba(0,0,0,.55); border-top: none; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; transform-origin: top; transition: transform .18s cubic-bezier(.3,1.7,.5,1), box-shadow .18s; pointer-events: none; }
+.key.w { border-radius: 0 0 8px 8px; background: linear-gradient(rgb(247,247,247), rgb(219,219,219)); z-index: 1; }
+.key.b { border-radius: 0 0 5px 5px; background: linear-gradient(rgb(56,56,56), rgb(13,13,13)); z-index: 2; box-shadow: 0 2px 3px rgba(0,0,0,.5); }
+.key.w.in { background: linear-gradient(#fff, rgb(255,224,189)); }
+.key.b.in { background: linear-gradient(rgb(51,51,51), rgb(115,71,31)); }
+.key.lit { background: linear-gradient(rgba(92,143,255,.85), rgb(92,143,255)) !important; transform: translateY(3px) scaleY(.985); box-shadow: 0 0 10px rgba(92,143,255,.9); }
+.key .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--note); margin-bottom: 18px; display: none; }
+.key.in:not(.lit) .dot { display: block; }
+.key.b .dot { margin-bottom: 10px; }
+.key .lbl { font-size: 13px; font-weight: 600; color: rgba(0,0,0,.65); margin-bottom: 12px; white-space: nowrap; display: none; }
+.key.b .lbl { font-size: 10px; color: rgba(255,255,255,.85); }
+.key.b.lit .lbl { color: rgba(0,0,0,.65); }
+.key.lit .lbl, .key.in .lbl, .key.c .lbl { display: block; }
+.key.narrow .lbl { font-size: 9px; }
+.key.b.narrow .lbl { font-size: 7px; }
+
+/* menus */
+#menuLayer { position: fixed; inset: 0; z-index: 50; display: none; }
+#menuLayer.open { display: block; }
+.menu {
+  position: absolute; min-width: 200px; max-width: 320px; background: rgba(44,44,52,.97); border: 1px solid rgba(255,255,255,.12);
+  border-radius: 12px; padding: 6px; box-shadow: 0 12px 40px rgba(0,0,0,.55); animation: menuIn .14s ease-out;
+  max-height: 70vh; overflow-y: auto;
+}
+@keyframes menuIn { from { opacity: 0; transform: scale(.96); } }
+.menu .sec { font-size: 11px; color: var(--sec); padding: 8px 10px 4px; font-weight: 600; }
+.menu .it { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: none; padding: 0 10px; min-height: 40px; border-radius: 7px; font-size: 14px; }
+.menu .it:active, .menu .it:hover { background: var(--accent); }
+.menu .it .icon .f { fill: currentColor; }
+.menu .it .ck { width: 18px; height: 18px; border-radius: 5px; background: rgba(255,255,255,.14); display: grid; place-items: center; font-size: 12px; font-weight: 700; flex: none; }
+.menu .it .ck.on { background: var(--accent); }
+.menu .it .ck.on::after { content: "✓"; }
+.menu hr { border: none; border-top: 1px solid rgba(255,255,255,.12); margin: 6px 4px; }
+.menu .row { display: flex; gap: 8px; padding: 4px 6px; }
+.menu .row .btn { flex: 1; min-height: 36px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <div class="left">
+      <input id="title" class="rounded" placeholder="Song title" spellcheck="false" autocomplete="off">
+      <button id="play" class="btn prom" title="Play every slide in order (space)"></button>
+      <button id="fromHere" class="btn" title="Play from the current slide"><svg class="icon" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg>From Here</button>
+      <div id="loop" class="chk" role="checkbox"><span class="box"></span>Loop</div>
+    </div>
+    <div></div>
+    <div class="right">
+      <div id="bpmBox">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M9 3h6l4 18H5z"/><path d="M12 15l5-9"/><path d="M7 15h10"/></svg>
+        <input id="bpm" type="range" min="40" max="240" step="1">
+        <span id="bpmLabel"></span>
+      </div>
+      <button id="effects" class="btn" title="Turn on any mix of animations shown when notes play"><svg class="icon fill" viewBox="0 0 24 24"><path d="M10 3l1.6 5.4L17 10l-5.4 1.6L10 17l-1.6-5.4L3 10l5.4-1.6z"/><path d="M18 13l.8 2.2L21 16l-2.2.8L18 19l-.8-2.2L15 16l2.2-.8z"/><path d="M18 2.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z"/></svg><span id="effectsTitle"></span></button>
+      <div id="record" class="sw" title="When on, keys you play are written onto the current slide"><span class="track"></span>Record</div>
+      <div id="auto" class="sw" title="Move to the next slide after each note"><span class="track"></span>Auto-next</div>
+      <button id="more" title="Song menu">⋯</button>
+    </div>
+  </div>
+
+  <div id="strip"><div id="stripInner"></div></div>
+
+  <div id="cur">
+    <button class="nav" id="prev" aria-label="Previous slide"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4l-8 8 8 8"/></svg></button>
+    <div id="card">
+      <div id="slideOf"></div>
+      <div id="notesWrap"><div id="notes"><div id="notesRow"></div></div></div>
+      <div id="actions">
+        <div class="seg" id="rest"><button data-b="0.5">½</button><button data-b="1">1</button><button data-b="2">2</button><button data-b="4">4</button></div>
+        <button class="btn" id="hear"><svg class="icon" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>Hear</button>
+        <button class="btn" id="insert"><svg class="icon" viewBox="0 0 24 24"><rect x="7" y="3.5" width="13" height="10" rx="2"/><path d="M4 8v10.5a2 2 0 0 0 2 2h11"/><path d="M13.5 6v5M11 8.5h5"/></svg>Insert</button>
+        <button class="btn" id="clear"><svg class="icon" viewBox="0 0 24 24"><path d="M8.5 19.5h11"/><path d="M4.7 14.6l9.2-9.2a2 2 0 0 1 2.8 0l3 3a2 2 0 0 1 0 2.8l-8.2 8.3H8.6l-3.9-3.9a.7.7 0 0 1 0-1z"/><path d="M9.5 9.8l5.7 5.7"/></svg>Clear</button>
+        <button class="btn danger" id="del"><svg class="icon" viewBox="0 0 24 24"><path d="M4.5 6.5h15"/><path d="M9.5 6.5V4.5h5v2"/><path d="M6.5 6.5l1 13a1.5 1.5 0 0 0 1.5 1.4h6a1.5 1.5 0 0 0 1.5-1.4l1-13"/><path d="M10 10v7M14 10v7"/></svg>Delete</button>
+      </div>
+    </div>
+    <button class="nav" id="next" aria-label="Next slide" title="Next slide (→)"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4l8 8-8 8"/></svg></button>
+  </div>
+
+  <div id="hint">
+    <span class="txt" id="hintTxt"></span>
+    <button class="btn" id="octDown" title="Octave down (Z)">− Oct</button>
+    <span id="octLabel"></span>
+    <button class="btn" id="octUp" title="Octave up (X)">+ Oct</button>
+    <button class="btn" id="zoom" title="Show all 88 keys or a bigger 3-octave close-up"></button>
+  </div>
+
+  <div id="trails"><canvas id="trailCanvas"></canvas></div>
+  <div id="piano"></div>
+</div>
+<div id="menuLayer"></div>
+<input type="file" id="openFile" accept=".json,application/json" style="display:none">
+
+<script src="piano/samples.js"></script>
+<script>
+"use strict";
+// ---------- helpers ----------
+const NAMES = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
+const noteName = n => NAMES[n % 12] + (Math.floor(n / 12) - 1);
+const isBlack = n => [1, 3, 6, 8, 10].includes(n % 12);
+const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
+const now = () => performance.now() / 1000;
+const $ = id => document.getElementById(id);
+function beatLabel(b) {
+  const fr = { 0.25: "¼", 0.5: "½", 0.75: "¾" };
+  const whole = Math.floor(b), part = +(b - whole).toFixed(6);
+  let t;
+  if (part === 0 || fr[part] !== undefined) t = (whole > 0 ? String(whole) : "") + (fr[part] || "");
+  else t = String(+b.toPrecision(2));
+  return t + (b === 1 ? " beat" : " beats");
+}
+const slideLength = s => s.notes.length ? Math.max(...s.notes.map(n => n.start + n.beats)) : s.beats;
+const newSlide = (beats = 1) => ({ id: uid(), notes: [], beats, pauseAfter: 0 });
+const coarse = matchMedia("(pointer: coarse)").matches || ("ontouchstart" in window && navigator.maxTouchPoints > 0);
+
+// ---------- sound: the Mac app's sampler piano ----------
+// The Mac app loads GM program 0 (Acoustic Grand Piano) from macOS's gs_instruments.dls into an
+// AVAudioUnitSampler. piano/samples.js holds that instrument's own samples and region data; the
+// envelope below follows its DLS articulation (instant attack, key-scaled ~20 s decay to silence,
+// 1 s release, region attenuation).
+const Sound = {
+  ctx: null, out: null, voices: new Map(), bufs: null,
+  init() {
+    if (this.ctx) { if (this.ctx.state !== "running") this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    const ctx = this.ctx = new AC();
+    // a high-threshold limiter only to stop big chords clipping; no added reverb or colour
+    const lim = ctx.createDynamicsCompressor();
+    lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.1;
+    lim.connect(ctx.destination);
+    const master = ctx.createGain(); master.gain.value = 0.9; master.connect(lim);
+    this.out = master;
+    this.bufs = (window.PIANO_REGIONS || []).map(r => {
+      const raw = atob(r.pcm8), buf = ctx.createBuffer(1, raw.length, r.rate), d = buf.getChannelData(0);
+      for (let i = 0; i < raw.length; i++) d[i] = (raw.charCodeAt(i) - 128) / 128;
+      return { r, buf };
+    });
+    if (ctx.state !== "running") ctx.resume();
+  },
+  region(n) { return this.bufs.find(b => n >= b.r.lo && n <= b.r.hi) || this.bufs[this.bufs.length - 1]; },
+  start(n, vel = 100) {
+    if (!this.ctx || !this.bufs || !this.bufs.length) return;
+    const ctx = this.ctx, t = ctx.currentTime, { r, buf } = this.region(n);
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    src.playbackRate.value = Math.pow(2, ((n - r.unity) * 100 + r.fine) / 1200);
+    if (r.loopLen > 0) { src.loop = true; src.loopStart = r.loopStart / r.rate; src.loopEnd = (r.loopStart + r.loopLen) / r.rate; }
+    // DLS velocity curve (concave, 96 dB) and the region's own attenuation
+    const velDb = vel >= 127 ? 0 : 20 * Math.log10(Math.max(1e-4, (vel * vel) / (127 * 127))) * 0.5;
+    const peak = Math.pow(10, (r.gainDb + velDb) / 20) * 2.2;
+    // decay: 2^((5186 - 1445*key/128)/1200) s from full level to -96 dB
+    const decay = Math.pow(2, (5186 - 1445 * n / 128) / 1200);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(peak, t);
+    g.gain.setTargetAtTime(0, t, decay / 11.05);
+    src.connect(g); g.connect(this.out); src.start(t);
+    const voice = { g, src, end: t + decay };
+    src.stop(voice.end);
+    if (!this.voices.has(n)) this.voices.set(n, []);
+    this.voices.get(n).push(voice);
+  },
+  stop(n) {
+    if (!this.ctx) return;
+    const list = this.voices.get(n); if (!list || !list.length) return;
+    const voice = list.shift(), t = this.ctx.currentTime;
+    const cur = voice.g.gain.value;
+    voice.g.gain.cancelScheduledValues(t);
+    voice.g.gain.setValueAtTime(cur, t);
+    voice.g.gain.setTargetAtTime(0, t, 1 / 11.05);   // 1 s release to -96 dB
+    try { voice.src.stop(t + 1.2); } catch (e) {}
+  },
+};
+
+// ---------- trails ----------
+const Trails = {
+  list: [], speed: 150,
+  begin(note, fromSong) {
+    const cutoff = now() - 8;
+    this.list = this.list.filter(t => (t.end == null ? Infinity : t.end) >= cutoff);
+    this.list.push({ note, fromSong, start: now(), end: null });
+  },
+  end(note) {
+    for (let i = this.list.length - 1; i >= 0; i--) if (this.list[i].note === note && this.list[i].end == null) { this.list[i].end = now(); return; }
+  },
+};
+
+// ---------- song state ----------
+const S = {
+  title: "My Song", slides: [newSlide()], current: 0, bpm: 110,
+  record: true, autoAdvance: false, loop: false, octaveShift: 0,
+  effects: new Set(["Glow"]), zoom: coarse,
+  userHeld: new Set(), playbackNotes: new Set(), isPlaying: false, playingIndex: null, playingNote: null,
+  forward: true, lowNote: 21, highNote: 108,
+};
+const EFFECTS = [["Glow", '<svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>'], ["Rainbow", '<svg class="icon" viewBox="0 0 24 24"><path d="M2.5 17a9.5 9.5 0 0 1 19 0"/><path d="M6 17a6 6 0 0 1 12 0"/><path d="M9.5 17a2.5 2.5 0 0 1 5 0"/></svg>'], ["Sparkles", '<svg class="icon fill" viewBox="0 0 24 24"><path d="M10 3l1.6 5.4L17 10l-5.4 1.6L10 17l-1.6-5.4L3 10l5.4-1.6z"/><path d="M18 13l.8 2.2L21 16l-2.2.8L18 19l-.8-2.2L15 16l2.2-.8z"/><path d="M18 2.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z"/></svg>'], ["Ripples", '<svg class="icon" viewBox="0 0 24 24"><circle cx="6" cy="18" r="1.6" class="f"/><path d="M5.5 12.5a6 6 0 0 1 6 6"/><path d="M5.5 8a10.5 10.5 0 0 1 10.5 10.5"/><path d="M5.5 3.5a15 15 0 0 1 15 15"/></svg>']];
+let recording = new Map(), slideOrigin = null, pendingAdvance = false, playToken = 0;
+const cur = () => S.slides[S.current];
+
+const STORE = "pianoslides.v1";
+function save() {
+  try {
+    localStorage.setItem(STORE, JSON.stringify({
+      title: S.title, bpm: S.bpm, slides: S.slides, current: S.current, record: S.record, autoAdvance: S.autoAdvance,
+      loop: S.loop, octaveShift: S.octaveShift, effects: [...S.effects], zoom: S.zoom,
+    }));
+  } catch (e) {}
+}
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(STORE) || "null"); if (!d) return;
+    if (typeof d.title === "string") S.title = d.title;
+    if (d.bpm) S.bpm = d.bpm;
+    if (Array.isArray(d.slides) && d.slides.length) S.slides = d.slides.map(cleanSlide);
+    S.current = Math.min(Math.max(0, d.current | 0), S.slides.length - 1);
+    for (const k of ["record", "autoAdvance", "loop", "zoom"]) if (typeof d[k] === "boolean") S[k] = d[k];
+    if (Number.isFinite(d.octaveShift)) S.octaveShift = d.octaveShift;
+    if (Array.isArray(d.effects)) S.effects = new Set(d.effects);
+  } catch (e) {}
+}
+function cleanSlide(s) {
+  return { id: s.id || uid(), beats: +s.beats || 1, pauseAfter: +s.pauseAfter || 0,
+    notes: (s.notes || []).map(n => ({ id: n.id || uid(), pitch: n.pitch | 0, start: +n.start || 0, beats: +n.beats || 1 })) };
+}
+let saveTimer = 0;
+function changed(what) { clearTimeout(saveTimer); saveTimer = setTimeout(save, 250); render(what); }
+
+// keys
+function press(n) {
+  if (S.userHeld.has(n)) return;
+  S.userHeld.add(n);
+  noteOn(n);
+  if (S.record && !S.isPlaying) {
+    const t = now(), slide = cur(), notes = slide.notes;
+    let start;
+    if (slideOrigin && slideOrigin.slide === slide.id && notes.length) {
+      const heldIDs = new Set([...recording.values()].map(r => r.id));
+      const lastEnd = Math.max(0, ...notes.map(x => heldIDs.has(x.id) ? x.start : x.start + x.beats));
+      start = Math.min((t - slideOrigin.time) * S.bpm / 60, lastEnd + 4);
+      slideOrigin = { slide: slideOrigin.slide, time: t - start * 60 / S.bpm };
+    } else {
+      start = notes.length ? slideLength(slide) : 0;
+      slideOrigin = { slide: slide.id, time: t - start * 60 / S.bpm };
+    }
+    const note = { id: uid(), pitch: n, start, beats: 1 };
+    notes.push(note);
+    recording.set(n, { id: note.id, time: t });
+    pendingAdvance = S.autoAdvance;
+    newChip = note.id;
+    changed("notes");
+  }
+  renderKeys();
+}
+function release(n) {
+  if (!S.userHeld.delete(n)) return;
+  noteOff(n);
+  const r = recording.get(n);
+  if (r) {
+    recording.delete(n);
+    const note = cur().notes.find(x => x.id === r.id);
+    if (note) { note.beats = Math.max((now() - r.time) * S.bpm / 60, 0.05); changed("notes"); }
+  }
+  if (S.userHeld.size === 0 && pendingAdvance) { pendingAdvance = false; next(); }
+  renderKeys();
+}
+function noteOn(n, vel = 100, fromSong = false) { Sound.start(n, vel); Trails.begin(n, fromSong); }
+function noteOff(n) { Sound.stop(n); Trails.end(n); }
+
+// slides
+function next() {
+  S.forward = true;
+  if (S.current === S.slides.length - 1) { S.slides.push(newSlide(cur().beats)); newThumb = S.slides[S.slides.length - 1].id; }
+  S.current++; changed("slide");
+}
+function previous() { S.forward = false; if (S.current > 0) S.current--; changed("slide"); }
+function select(i) { if (i < 0 || i >= S.slides.length) return; S.forward = i >= S.current; S.current = i; changed("slide"); }
+function insertSlide() {
+  S.forward = true; const s = newSlide(cur().beats); S.slides.splice(S.current + 1, 0, s); newThumb = s.id; S.current++; changed("slide");
+}
+function deleteSlide() {
+  stop();
+  if (S.slides.length === 1) { S.slides = [newSlide()]; S.current = 0; changed("slide"); return; }
+  S.slides.splice(S.current, 1); S.current = Math.min(S.current, S.slides.length - 1); changed("slide");
+}
+function setPause(b, i) { S.slides[i].pauseAfter = b; changed(); }
+function setAllPauses(b) { S.slides.forEach(s => s.pauseAfter = b); changed(); }
+function clearSlide() { cur().notes = []; changed("notes"); }
+function shiftNotes(start, delta) {
+  for (const n of cur().notes) if (n.start > start) n.start = Math.max(n.start + delta, start);
+}
+function removeNote(i) { const r = cur().notes.splice(i, 1)[0]; shiftNotes(r.start, -r.beats); slideOrigin = null; changed("notes"); }
+function setLength(b, i) { const n = cur().notes[i]; const old = n.beats; n.beats = b; shiftNotes(n.start, b - old); slideOrigin = null; changed("notes"); }
+function newSong() { stop(); S.title = "My Song"; S.slides = [newSlide()]; S.current = 0; changed("all"); }
+function loadDemo() {
+  stop(); S.title = "Twinkle Twinkle";
+  const phrases = [[[60, 1], [60, 1], [67, 1], [67, 1]], [[69, 1], [69, 1], [67, 2]], [[65, 1], [65, 1], [64, 1], [64, 1]], [[62, 1], [62, 0.5], [64, 0.5], [60, 2]]];
+  S.slides = phrases.map(p => { let t = 0; return { id: uid(), beats: 1, pauseAfter: 0, notes: p.map(([pitch, beats]) => { const n = { id: uid(), pitch, start: t, beats: beats * 0.95 }; t += beats; return n; }) }; });
+  S.current = 0; changed("all");
+}
+
+// playback
+const sleep = s => new Promise(r => setTimeout(r, Math.max(0, s * 1000)));
+function togglePlay() { S.isPlaying ? stop() : play(0); }
+async function play(from) {
+  stop(); Sound.init();
+  const tok = ++playToken; S.isPlaying = true; render();
+  let i = from;
+  while (tok === playToken) {
+    if (i >= S.slides.length) { if (!S.loop || !S.slides.length) break; i = 0; }
+    const slide = S.slides[i];
+    S.playingIndex = i; S.forward = S.current !== i ? true : S.forward; if (S.current !== i) { S.current = i; S.forward = true; }
+    render("slide");
+    await playNotes(slide, tok);
+    if (tok !== playToken) return;
+    if (slide.pauseAfter > 0 && (i + 1 < S.slides.length || S.loop)) await sleep(60 / S.bpm * slide.pauseAfter);
+    i++;
+  }
+  if (tok === playToken) stop();
+}
+async function playNotes(slide, tok) {
+  const beat = 60 / S.bpm, ev = [];
+  slide.notes.forEach((n, i) => { ev.push({ time: n.start, on: true, i }); ev.push({ time: n.start + n.beats, on: false, i }); });
+  ev.sort((a, b) => a.time !== b.time ? a.time - b.time : (a.on ? 1 : 0) - (b.on ? 1 : 0));
+  const t0 = now(); let t = 0;
+  for (const e of ev) {
+    if (e.time > t) { await sleep(t0 + e.time * beat - now()); t = e.time; }
+    if (tok !== playToken) return;
+    const n = slide.notes[e.i].pitch;
+    if (e.on) { S.playingNote = e.i; noteOn(n, 100, true); S.playbackNotes.add(n); }
+    else if (S.playbackNotes.has(n)) { noteOff(n); S.playbackNotes.delete(n); }
+    renderKeys(); renderChipsPlaying();
+  }
+  const L = slideLength(slide);
+  if (L > t && tok === playToken) await sleep(t0 + L * beat - now());
+}
+async function previewCurrent() {
+  stop(); Sound.init();
+  const tok = ++playToken, slide = cur(); S.isPlaying = true; render();
+  await playNotes(slide, tok);
+  if (tok === playToken) stop();
+}
+function stop() {
+  playToken++;
+  for (const n of S.playbackNotes) noteOff(n);
+  S.playbackNotes.clear(); S.playingNote = null; S.isPlaying = false; S.playingIndex = null;
+  render();
+}
+
+// files
+function saveFile() {
+  const blob = new Blob([JSON.stringify({ title: S.title, bpm: S.bpm, slides: S.slides }, null, 2)], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = (S.title || "My Song") + ".json";
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+$("openFile").addEventListener("change", e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(txt => {
+    try {
+      const d = JSON.parse(txt); stop();
+      S.title = d.title || "My Song"; S.bpm = +d.bpm || 110;
+      S.slides = Array.isArray(d.slides) && d.slides.length ? d.slides.map(cleanSlide) : [newSlide()];
+      S.current = 0; changed("all");
+    } catch (err) {}
+  });
+  e.target.value = "";
+});
+
+// ---------- menus ----------
+const layer = $("menuLayer");
+function closeMenu() { layer.classList.remove("open"); layer.innerHTML = ""; }
+layer.addEventListener("pointerdown", e => { if (e.target === layer) { e.preventDefault(); closeMenu(); } });
+function showMenu(anchor, build) {
+  closeMenu();
+  const m = document.createElement("div"); m.className = "menu";
+  build(m);
+  layer.appendChild(m); layer.classList.add("open");
+  const r = anchor.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
+  let x = Math.min(Math.max(8, r.left + r.width / 2 - mw / 2), innerWidth - mw - 8);
+  let y = r.bottom + 6; if (y + mh > innerHeight - 8) y = Math.max(8, r.top - mh - 6);
+  m.style.left = x + "px"; m.style.top = y + "px";
+}
+function mSec(m, t) { const d = document.createElement("div"); d.className = "sec"; d.textContent = t; m.appendChild(d); }
+function mItem(m, label, fn, keepOpen) {
+  const b = document.createElement("button"); b.className = "it"; b.innerHTML = label;
+  b.addEventListener("click", () => { fn(); if (!keepOpen) closeMenu(); }); m.appendChild(b); return b;
+}
+function mHr(m) { m.appendChild(document.createElement("hr")); }
+
+function pauseMenu(anchor, i) {
+  showMenu(anchor, m => {
+    mSec(m, `Pause between slide ${i + 1} and ${i + 2}`);
+    [0, 0.5, 1, 2, 4, 8].forEach(b => mItem(m, b === 0 ? "None" : beatLabel(b), () => setPause(b, i)));
+    mHr(m); mSec(m, "Every slide");
+    [0, 0.5, 1, 2, 4].forEach(b => mItem(m, b === 0 ? "No pauses" : `${beatLabel(b)} between all`, () => setAllPauses(b)));
+  });
+}
+function effectsMenu(anchor) {
+  showMenu(anchor, m => {
+    mSec(m, "Effects");
+    EFFECTS.forEach(([e, ic]) => {
+      const b = mItem(m, `<span class="ck ${S.effects.has(e) ? "on" : ""}"></span>${ic} ${e}`, () => {
+        S.effects.has(e) ? S.effects.delete(e) : S.effects.add(e);
+        b.querySelector(".ck").classList.toggle("on", S.effects.has(e)); changed();
+      }, true);
+    });
+    mHr(m);
+    const row = document.createElement("div"); row.className = "row";
+    const all = document.createElement("button"); all.className = "btn"; all.textContent = "All";
+    const none = document.createElement("button"); none.className = "btn"; none.textContent = "None";
+    all.onclick = () => { S.effects = new Set(EFFECTS.map(e => e[0])); changed(); effectsMenu(anchor); };
+    none.onclick = () => { S.effects = new Set(); changed(); effectsMenu(anchor); };
+    row.append(all, none); m.appendChild(row);
+  });
+}
+function songMenu(anchor) {
+  showMenu(anchor, m => {
+    mItem(m, "New Song", newSong);
+    mItem(m, "Open…", () => $("openFile").click());
+    mItem(m, "Save…", saveFile);
+    mHr(m);
+    mItem(m, "Load Demo (Twinkle Twinkle)", loadDemo);
+  });
+}
+function lengthMenu(anchor, i) {
+  showMenu(anchor, m => {
+    mSec(m, "Change how long this note lasts");
+    [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4].forEach(b => mItem(m, beatLabel(b), () => setLength(b, i)));
+  });
+}
+
+// ---------- rendering ----------
+let newThumb = null, newChip = null, lastSlideId = null;
+function effectsTitle() {
+  const on = EFFECTS.map(e => e[0]).filter(e => S.effects.has(e));
+  if (on.length === 0) return "No Effects";
+  if (on.length <= 2) return on.join(" + ");
+  return on.length + " Effects";
+}
+function renderTop() {
+  if (document.activeElement !== $("title")) $("title").value = S.title;
+  const p = $("play");
+  p.innerHTML = S.isPlaying ? '<svg class="icon fill" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>Stop'
+                            : '<svg class="icon fill" viewBox="0 0 24 24"><path d="M7 4.5l13 7.5-13 7.5z"/></svg>Play Song';
+  p.classList.toggle("stop", S.isPlaying);
+  $("fromHere").disabled = S.isPlaying;
+  $("loop").classList.toggle("on", S.loop);
+  $("bpm").value = S.bpm; $("bpmLabel").textContent = Math.round(S.bpm) + " BPM";
+  $("effectsTitle").textContent = effectsTitle();
+  $("record").classList.toggle("on", S.record);
+  $("auto").classList.toggle("on", S.autoAdvance);
+  $("auto").classList.toggle("dis", !S.record);
+}
+function renderStrip() {
+  const box = $("stripInner"); box.innerHTML = "";
+  S.slides.forEach((s, i) => {
+    if (i > 0) {
+      const pa = S.slides[i - 1].pauseAfter, b = document.createElement("button");
+      b.className = "pause" + (pa > 0 ? " has" : ""); b.style.width = (30 + 8 * Math.min(pa, 8)) + "px";
+      b.title = "Choose the pause before the next slide plays";
+      b.innerHTML = `<span class="ic">${pa > 0 ? '<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><rect x="5.5" y="4" width="4.5" height="16" rx="1.2"/><rect x="14" y="4" width="4.5" height="16" rx="1.2"/></svg>' : '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg>'}</span><span>${pa > 0 ? beatLabel(pa) : "none"}</span>`;
+      b.onclick = () => pauseMenu(b, i - 1);
+      box.appendChild(b);
+    }
+    const t = document.createElement("div");
+    t.className = "thumb" + (i === S.current ? " sel" : "") + (i === S.playingIndex ? " playing" : "") + (s.id === newThumb ? " pop" : "");
+    t.innerHTML = `<div class="hd"><b>${i + 1}</b><span>${beatLabel(slideLength(s))}</span></div>` +
+      `<div class="nn ${s.notes.length ? "" : "rest"}">${s.notes.length ? s.notes.map(n => noteName(n.pitch)).join(" ") : "rest"}</div>`;
+    t.onclick = () => select(i);
+    box.appendChild(t);
+  });
+  newThumb = null;
+  const add = document.createElement("button"); add.className = "addSlide"; add.textContent = "+";
+  add.onclick = () => { S.current = S.slides.length - 1; next(); };
+  box.appendChild(add);
+}
+function scrollStrip() {
+  const sel = $("stripInner").querySelector(".thumb.sel"); if (!sel) return;
+  const st = $("strip");
+  const target = sel.offsetLeft + sel.offsetWidth / 2 - st.clientWidth / 2;
+  st.scrollTo({ left: target, behavior: "smooth" });
+}
+function renderSlide(animate) {
+  const s = cur();
+  $("slideOf").textContent = `Slide ${S.current + 1} of ${S.slides.length}`;
+  $("prev").disabled = S.current === 0;
+  const row = $("notesRow"); row.innerHTML = "";
+  if (!s.notes.length) {
+    const e = document.createElement("div"); e.className = "empty";
+    e.textContent = S.record ? (coarse ? "Tap the keys. It plays back just like you played it" : "Play the keys. It plays back just like you played it") : "Rest";
+    row.appendChild(e);
+  } else {
+    s.notes.forEach((n, i) => {
+      const c = document.createElement("div");
+      c.className = "chip" + (i === S.playingNote && S.isPlaying ? " playing" : "") + (n.id === newChip ? " pop" : "");
+      c.style.width = (90 + 40 * Math.min(n.beats, 4) + 30) + "px";
+      c.innerHTML = `<div class="col"><span class="nm rounded">${noteName(n.pitch)}</span><button class="len">${beatLabel(n.beats)}</button></div><button class="x" title="Remove this ${noteName(n.pitch)}">✕</button>`;
+      c.querySelector(".len").onclick = ev => lengthMenu(ev.currentTarget, i);
+      c.querySelector(".x").onclick = () => removeNote(i);
+      row.appendChild(c);
+    });
+    if (newChip) { const nc = $("notes"); requestAnimationFrame(() => nc.scrollTo({ left: nc.scrollWidth, behavior: "smooth" })); }
+  }
+  newChip = null;
+  if (animate) {
+    const w = $("notesWrap"); w.classList.remove("in-f", "in-b"); void w.offsetWidth; w.classList.add(S.forward ? "in-f" : "in-b");
+  }
+  const rest = $("rest"); rest.style.display = s.notes.length ? "none" : "";
+  rest.querySelectorAll("button").forEach(b => b.classList.toggle("on", +b.dataset.b === s.beats));
+}
+function renderChipsPlaying() {
+  $("notesRow").querySelectorAll(".chip").forEach((c, i) => c.classList.toggle("playing", S.isPlaying && i === S.playingNote));
+}
+function renderHint() {
+  const oct = "C" + (4 + S.octaveShift);
+  $("hintTxt").textContent = coarse
+    ? `Tap or slide across the keys · each key adds a note · ✕ removes one · ‹ › slides`
+    : `Keys: A–' play  ·  Z/X octave (${oct})  ·  each key adds a note · ✕ removes one  ·  ←/→ slides  ·  Space play  ·  Delete clear`;
+  $("octLabel").textContent = S.zoom ? `C${3 + S.octaveShift}–C${6 + S.octaveShift}` : `Keys at ${oct}`;
+  $("octDown").disabled = S.octaveShift <= -3; $("octUp").disabled = S.octaveShift >= 3;
+  $("zoom").textContent = S.zoom ? "Show 88 keys" : "Zoom keys";
+}
+function render(what) {
+  renderTop(); renderStrip(); renderHint();
+  const s = cur();
+  const slideChanged = s.id !== lastSlideId;
+  renderSlide(slideChanged && lastSlideId !== null);
+  if (slideChanged || what === "slide" || what === "all") scrollStrip();
+  lastSlideId = s.id;
+  renderKeys();
+}
+
+// ---------- keyboard layout ----------
+let layout = null, keyEls = new Map();
+function range() {
+  if (!S.zoom) return [S.lowNote, S.highNote];
+  const lo = Math.max(S.lowNote, 48 + S.octaveShift * 12), hi = Math.min(S.highNote, lo + 36);
+  return [lo, hi];
+}
+function makeLayout(width) {
+  const [lo, hi] = range(), whites = [], blacks = [];
+  for (let n = lo; n <= hi; n++) (isBlack(n) ? blacks : whites).push(n);
+  const ww = width / whites.length, bw = ww * 0.6;
+  const center = n => isBlack(n) ? (whites.indexOf(n - 1) + 1) * ww : (whites.indexOf(n) + 0.5) * ww;
+  const wdt = n => isBlack(n) ? bw : ww;
+  return { lo, hi, whites, blacks, ww, bw, center, width: wdt };
+}
+function buildPiano() {
+  const p = $("piano"), W = p.clientWidth, H = p.clientHeight;
+  layout = makeLayout(W); layout.H = H; layout.bh = H * 0.62;
+  p.innerHTML = ""; keyEls.clear();
+  const narrow = layout.ww < 30;
+  for (const n of layout.whites.concat(layout.blacks)) {
+    const k = document.createElement("div"), b = isBlack(n);
+    k.className = "key " + (b ? "b" : "w") + (!b && n % 12 === 0 ? " c" : "") + (narrow ? " narrow" : "");
+    const w = layout.width(n);
+    k.style.left = (layout.center(n) - w / 2) + "px"; k.style.width = w + "px"; k.style.height = (b ? layout.bh : H) + "px";
+    k.innerHTML = `<span class="dot"></span><span class="lbl rounded">${noteName(n)}</span>`;
+    p.appendChild(k); keyEls.set(n, k);
+  }
+  renderKeys();
+}
+function renderKeys() {
+  const inSlide = new Set(cur().notes.map(n => n.pitch));
+  for (const [n, k] of keyEls) {
+    const lit = S.userHeld.has(n) || S.playbackNotes.has(n);
+    k.classList.toggle("lit", lit); k.classList.toggle("in", inSlide.has(n));
+  }
+}
+function hit(x, y) {
+  if (!layout || y < 0 || y > layout.H || x < 0) return null;
+  if (y < layout.bh) { const b = layout.blacks.find(n => Math.abs(layout.center(n) - x) <= layout.bw / 2); if (b != null) return b; }
+  const i = Math.floor(x / layout.ww);
+  return i >= 0 && i < layout.whites.length ? layout.whites[i] : null;
+}
+
+// multi-touch piano
+const pointers = new Map();
+const piano = $("piano");
+piano.addEventListener("pointerdown", e => {
+  e.preventDefault(); Sound.init(); closeMenu();
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  try { piano.setPointerCapture(e.pointerId); } catch (_) {}
+  const r = piano.getBoundingClientRect(), n = hit(e.clientX - r.left, e.clientY - r.top);
+  pointers.set(e.pointerId, n);
+  if (n != null) press(n);
+});
+piano.addEventListener("pointermove", e => {
+  if (!pointers.has(e.pointerId)) return;
+  const r = piano.getBoundingClientRect(), n = hit(e.clientX - r.left, e.clientY - r.top), old = pointers.get(e.pointerId);
+  if (n === old) return;
+  if (old != null && ![...pointers.entries()].some(([id, v]) => id !== e.pointerId && v === old)) release(old);
+  pointers.set(e.pointerId, n);
+  if (n != null) press(n);
+});
+function endPointer(e) {
+  if (!pointers.has(e.pointerId)) return;
+  const old = pointers.get(e.pointerId); pointers.delete(e.pointerId);
+  if (old != null && ![...pointers.values()].includes(old)) release(old);
+}
+piano.addEventListener("pointerup", endPointer);
+piano.addEventListener("pointercancel", endPointer);
+piano.addEventListener("contextmenu", e => e.preventDefault());
+
+// ---------- trail canvas ----------
+const tc = $("trailCanvas"), tctx = tc.getContext("2d");
+let dpr = 1;
+function sizeCanvas() {
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  tc.width = Math.round(tc.clientWidth * dpr); tc.height = Math.round(tc.clientHeight * dpr);
+}
+function hash(t, i) {
+  let x = (Math.floor(t.start * 1000) * 31 + t.note * 977 + i * 7919) >>> 0;
+  x ^= x >>> 16; x = Math.imul(x, 0x85ebca6b) >>> 0; x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35) >>> 0; x ^= x >>> 16;
+  return ((x >>> 0) % 10000) / 10000;
+}
+function trailColor(t, a) {
+  if (S.effects.has("Rainbow")) return `hsla(${((t.note - 21) % 24) / 24 * 360},100%,62.5%,${a})`;  // HSB(s .75, b 1)
+  return t.fromSong ? `rgba(255,158,64,${a})` : `rgba(92,143,255,${a})`;
+}
+function rrect(ctx, x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2); ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function drawTrails() {
+  requestAnimationFrame(drawTrails);
+  if (!layout) return;
+  const ctx = tctx, w = tc.width / dpr, h = tc.height / dpr, tnow = now();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  // trails share the piano's horizontal layout (both have 12px side margins)
+  ctx.fillStyle = "rgba(255,255,255,0.05)";
+  for (const n of layout.whites) if (n % 12 === 0) ctx.fillRect(layout.center(n) - layout.ww / 2, 0, 1, h);
+  const inRange = t => t.note >= layout.lo && t.note <= layout.hi;
+  const trails = Trails.list.filter(inRange);
+  if (S.effects.has("Ripples")) {
+    const life = 1.4;
+    for (const t of trails) {
+      const age = tnow - t.start; if (age >= life) continue;
+      const x = layout.center(t.note);
+      for (let ring = 0; ring < 3; ring++) {
+        const a = age - ring * 0.15; if (a <= 0) continue;
+        const r = a * 170, fade = Math.max(0, 1 - a / life);
+        ctx.strokeStyle = trailColor(t, fade); ctx.lineWidth = 3 * fade + 0.5;
+        ctx.beginPath(); ctx.ellipse(x, h - r * 0.6 + r * 0.6, r, r * 0.6, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      if (t.end == null) {
+        const g = ctx.createRadialGradient(x, h, 0, x, h, 22);
+        g.addColorStop(0, trailColor(t, 0.8)); g.addColorStop(1, trailColor(t, 0));
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, h, 22, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  }
+  if (S.effects.has("Glow") || S.effects.has("Rainbow")) {
+    const bars = [];
+    for (const t of trails) {
+      const top = h - (tnow - t.start) * Trails.speed;
+      const bottom = t.end != null ? h - (tnow - t.end) * Trails.speed : h;
+      if (bottom <= 0) continue;
+      const bw = layout.width(t.note) * 0.8;
+      bars.push({ x: layout.center(t.note) - bw / 2, y: top, w: bw, hh: Math.max(bottom - top, 4), t, f: Math.max(0, Math.min(1, bottom / h + 0.25)) });
+    }
+    ctx.save();
+    ctx.shadowBlur = 18;
+    for (const b of bars) {
+      ctx.shadowColor = trailColor(b.t, 0.7 * b.f); ctx.fillStyle = trailColor(b.t, 0.25 * b.f);
+      rrect(ctx, b.x - 3, b.y - 3, b.w + 6, b.hh + 6, 6); ctx.fill();
+    }
+    ctx.restore();
+    for (const b of bars) {
+      const g = ctx.createLinearGradient(0, b.y, 0, b.y + b.hh);
+      g.addColorStop(0, trailColor(b.t, 0.35 * b.f)); g.addColorStop(1, trailColor(b.t, b.f));
+      ctx.fillStyle = g; rrect(ctx, b.x, b.y, b.w, b.hh, 5); ctx.fill();
+    }
+  }
+  if (S.effects.has("Sparkles")) {
+    const life = 1.6;
+    ctx.save(); ctx.shadowColor = "rgba(255,255,255,0.6)"; ctx.shadowBlur = 6;
+    for (const t of trails) {
+      const age = tnow - t.start; if (age >= life) continue;
+      const x0 = layout.center(t.note), fade = 1 - age / life;
+      ctx.fillStyle = trailColor(t, fade);
+      for (let i = 0; i < 18; i++) {
+        const ang = Math.PI * (0.15 + 0.7 * hash(t, i)), sp = 140 + 220 * hash(t, i + 100);
+        const x = x0 + Math.cos(ang) * sp * age, y = h - Math.sin(ang) * sp * age + 260 * age * age;
+        const r = (1.5 + 3 * hash(t, i + 200)) * fade + 0.5;
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+}
+
+// ---------- controls ----------
+$("title").addEventListener("input", e => { S.title = e.target.value; clearTimeout(saveTimer); saveTimer = setTimeout(save, 250); });
+$("title").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === "Escape") e.target.blur(); });
+$("play").onclick = () => { Sound.init(); togglePlay(); };
+$("fromHere").onclick = () => play(S.current);
+$("loop").onclick = () => { S.loop = !S.loop; changed(); };
+$("bpm").addEventListener("input", e => { S.bpm = +e.target.value; $("bpmLabel").textContent = S.bpm + " BPM"; clearTimeout(saveTimer); saveTimer = setTimeout(save, 250); });
+$("effects").onclick = e => effectsMenu(e.currentTarget);
+$("record").onclick = () => { S.record = !S.record; changed(); };
+$("auto").onclick = () => { if (S.record) { S.autoAdvance = !S.autoAdvance; changed(); } };
+$("more").onclick = e => songMenu(e.currentTarget);
+$("prev").onclick = previous;
+$("next").onclick = next;
+$("hear").onclick = previewCurrent;
+$("insert").onclick = insertSlide;
+$("clear").onclick = clearSlide;
+$("del").onclick = deleteSlide;
+$("rest").querySelectorAll("button").forEach(b => b.onclick = () => { cur().beats = +b.dataset.b; changed(); });
+$("octDown").onclick = () => { S.octaveShift = Math.max(S.octaveShift - 1, -3); changed(); if (S.zoom) buildPiano(); };
+$("octUp").onclick = () => { S.octaveShift = Math.min(S.octaveShift + 1, 3); changed(); if (S.zoom) buildPiano(); };
+$("zoom").onclick = () => { S.zoom = !S.zoom; changed(); buildPiano(); };
+document.addEventListener("pointerdown", () => Sound.init(), { capture: true });
+
+// computer keyboard
+const keyMap = { a: 0, w: 1, s: 2, e: 3, d: 4, f: 5, t: 6, g: 7, y: 8, h: 9, u: 10, j: 11, k: 12, o: 13, l: 14, p: 15, ";": 16, "'": 17 };
+const keyNotes = new Map();
+document.addEventListener("keydown", e => {
+  if (e.target instanceof HTMLInputElement && e.target.type === "text" || e.target.tagName === "TEXTAREA") return;
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  Sound.init();
+  const ch = (e.key || "").toLowerCase();
+  if (e.repeat) { if (keyMap[ch] !== undefined || e.key.startsWith("Arrow") || e.key === " ") e.preventDefault(); return; }
+  if (e.key === "Escape") { closeMenu(); return; }
+  if (e.key === "ArrowLeft") { previous(); e.preventDefault(); return; }
+  if (e.key === "ArrowRight") { next(); e.preventDefault(); return; }
+  if (e.key === " ") { togglePlay(); e.preventDefault(); return; }
+  if (e.key === "Backspace" || e.key === "Delete") { clearSlide(); e.preventDefault(); return; }
+  if (ch === "z") { $("octDown").click(); return; }
+  if (ch === "x") { $("octUp").click(); return; }
+  if (keyMap[ch] !== undefined) {
+    const n = 60 + S.octaveShift * 12 + keyMap[ch];
+    e.preventDefault();
+    if (n < S.lowNote || n > S.highNote) return;
+    keyNotes.set(e.code, n); press(n);
+  }
+});
+document.addEventListener("keyup", e => {
+  if (keyNotes.has(e.code)) { const n = keyNotes.get(e.code); keyNotes.delete(e.code); release(n); }
+});
+window.addEventListener("blur", () => { for (const [c, n] of keyNotes) release(n); keyNotes.clear(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { save(); for (const [c, n] of keyNotes) release(n); keyNotes.clear(); } });
+
+// ---------- start ----------
+load();
+render("all");
+function relayout() { sizeCanvas(); buildPiano(); }
+window.addEventListener("resize", relayout);
+relayout();
+requestAnimationFrame(drawTrails);
+window.__ps = { S, press, release, next, previous, play, stop, loadDemo, clearSlide, removeNote, setLength, setPause, Trails };
+</script>
+</body>
+</html>

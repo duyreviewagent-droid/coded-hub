@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-human-police", "home": "/coded-hub/", "apps": [{"id": "cp-human-police", "pad": {"buttons": [["Space", "SPACE", "big"], ["Enter", "OK"], ["Escape", "ESC"]]}}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>human-Police</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color: #e9e6e1; user-select: none; -webkit-user-select: none;
+    font-family: -apple-system, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  canvas#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+  canvas#gl:active { cursor: grabbing; }
+  #load { position: fixed; inset: 0; display: grid; place-content: center; gap: 14px; text-align: center; background: #000; transition: opacity 1.2s; z-index: 6; }
+  body.ready #load { opacity: 0; pointer-events: none; }
+  #load .bar { width: 180px; height: 1px; background: #222; }
+  #loadbar { height: 1px; width: 0; background: #ddd; transition: width .2s; }
+  #loadtext { font-size: 11px; letter-spacing: .3em; color: #777; text-transform: uppercase; }
+
+  #title { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding-bottom: 9vh; cursor: pointer; transition: opacity 1.6s; z-index: 3;
+    background: radial-gradient(ellipse at 50% 120%, rgba(0,0,0,0) 30%, rgba(0,0,0,.55) 100%); }
+  #title.gone { opacity: 0; pointer-events: none; }
+  #title h1 { margin: 0; font-weight: 200; font-size: clamp(40px, 7.5vw, 104px); letter-spacing: .4em; padding-left: .4em; color: #f3f0ea; white-space: nowrap; }
+  #title h1 span { color: #7f9cd6; }
+  #title .strobe { width: 220px; height: 2px; margin: 18px 0 0; background: linear-gradient(90deg, #ff3b30 0 50%, #2f6bff 50% 100%); animation: strobe 1s steps(2) infinite; opacity: .8; }
+  @keyframes strobe { 50% { filter: hue-rotate(180deg); } }
+  #title p { margin: 18px 0 0; font-size: 12px; letter-spacing: .4em; text-transform: uppercase; color: #8a8580; animation: breathe 3.2s ease-in-out infinite; }
+  #title .career { margin-top: 10px; font-size: 10px; letter-spacing: .3em; color: #6d6862; text-transform: uppercase; animation: none; }
+  @keyframes breathe { 50% { opacity: .35; } }
+
+  .hud { position: fixed; pointer-events: none; opacity: 0; transition: opacity 1.5s 1s; text-shadow: 0 1px 6px #000; }
+  body.playing .hud { opacity: 1; }
+  #compass { top: 14px; left: 50%; width: 560px; height: 46px; margin-left: -280px; }
+  #calls { left: 24px; top: 20px; width: 300px; }
+  .call { background: rgba(8,10,14,.55); border-left: 2px solid #ff5a4a; padding: 9px 12px 10px; margin-bottom: 8px; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+  .call.arrest { border-color: #5fd38a; opacity: .7; } .call.escape { border-color: #666; opacity: .6; } .call.idle { border-color: #6f8fd0; }
+  .call .h { font-size: 10px; letter-spacing: .22em; color: #cfcac2; font-weight: 600; }
+  .call .d { font-size: 12px; color: #b9b4ac; margin-top: 5px; letter-spacing: .02em; }
+  .call .t { font-size: 18px; font-weight: 300; margin-top: 4px; font-variant-numeric: tabular-nums; color: #eee; }
+  .call .t.low { color: #ff7262; }
+  .tag { display: inline-block; font-size: 9px; letter-spacing: .15em; padding: 1px 5px; margin-left: 6px; border: 1px solid #555; color: #aaa; border-radius: 2px; }
+  .tag.good { border-color: #3c8f5c; color: #7be0a2; } .tag.bad { border-color: #8f3c3c; color: #ff8b80; } .tag.warn { border-color: #8f7a3c; color: #ffd27a; }
+  .sw { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin: 0 4px 0 2px; vertical-align: -1px; border: 1px solid rgba(255,255,255,.35); }
+  #shiftinfo { left: 28px; bottom: 24px; font-size: 11px; letter-spacing: .14em; color: #9b968f; text-transform: uppercase; line-height: 1.9; }
+  #shiftinfo b { color: #ece8e2; font-weight: 500; }
+  #shiftinfo .rank { color: #7f9cd6; }
+  #stamina { position: fixed; left: 50%; bottom: 30px; width: 160px; margin-left: -80px; height: 2px; background: rgba(255,255,255,.08); transition: opacity .8s; opacity: 0; }
+  #stamina div { height: 100%; background: rgba(240,236,228,.75); }
+  #stamina.winded div { background: #c9583f; }
+  #prompt { position: fixed; left: 50%; bottom: 17vh; transform: translateX(-50%); font-size: 13px; letter-spacing: .2em; text-transform: uppercase; color: #eee; opacity: 0; transition: opacity .2s; pointer-events: none; text-shadow: 0 1px 8px #000; }
+  #prompt.show { opacity: 1; }
+  kbd { font: inherit; color: #111; background: #e9e6e1; border-radius: 3px; padding: 1px 7px; margin-right: 6px; font-weight: 600; }
+  #caption { position: fixed; left: 50%; bottom: 10vh; transform: translateX(-50%); max-width: 62vw; text-align: center; font-size: 16px; line-height: 1.45; color: #f0ede8; opacity: 0; transition: opacity .3s; pointer-events: none; text-shadow: 0 1px 8px #000, 0 0 2px #000; }
+  #caption.show { opacity: 1; }
+  #caption .who { display: inline-block; font-size: 10px; letter-spacing: .25em; color: #7f9cd6; margin-right: 10px; vertical-align: 2px; }
+  #toasts { position: fixed; right: 26px; top: 70px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }
+  .toast { font-size: 11px; letter-spacing: .25em; padding: 7px 12px; background: rgba(8,10,14,.6); border-right: 2px solid #ccc; transition: opacity .8s, transform .8s; }
+  .toast.good { border-color: #5fd38a; color: #9ff0bd; } .toast.bad { border-color: #ff5a4a; color: #ffaaa2; } .toast.call { border-color: #ffd27a; color: #ffe2a6; }
+  .toast.out { opacity: 0; transform: translateX(20px); }
+  #help { right: 28px; bottom: 24px; font-size: 10px; letter-spacing: .12em; color: #7d7872; text-align: right; line-height: 2.1; text-transform: uppercase; }
+  #help.fade { opacity: 0 !important; transition: opacity 3s; }
+  #help kbd { font-size: 10px; color: #ddd8d0; background: none; border: 1px solid #3a3733; padding: 0 5px; margin: 0 2px; font-weight: 400; }
+  #saved { right: 28px; top: 24px; font-size: 10px; letter-spacing: .35em; color: #8d8880; opacity: 0 !important; }
+  #saved.show { animation: flash 2.2s; }
+  @keyframes flash { 15%, 70% { opacity: 1; } }
+
+  #brief { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; opacity: 0; transition: opacity 1s; z-index: 2; }
+  #brief.show { opacity: 1; }
+  #brief h2 { font-weight: 200; font-size: 56px; letter-spacing: .45em; padding-left: .45em; margin: 10px 0; }
+  .small { font-size: 11px; letter-spacing: .3em; color: #8a857e; text-transform: uppercase; }
+
+  #pause, #summary { position: fixed; inset: 0; display: none; place-content: center; background: rgba(0,0,0,.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 4; }
+  #pause.show, #summary.show { display: grid; }
+  .panel { width: 340px; text-align: center; }
+  .panel.wide { width: 420px; }
+  .panel h2 { font-weight: 200; letter-spacing: .5em; padding-left: .5em; margin: 0 0 28px; font-size: 28px; }
+  #summary h2 { letter-spacing: .2em; font-size: 34px; margin: 14px 0 20px; color: #ffd27a; }
+  #summary h2 .dim { color: #3a3733; }
+  #summary table { width: 100%; border-collapse: collapse; margin: 0 0 18px; font-size: 13px; }
+  #summary td { padding: 7px 4px; border-bottom: 1px solid #222; color: #b9b4ac; text-align: left; }
+  #summary td:last-child { text-align: right; color: #eee; font-variant-numeric: tabular-nums; }
+  #summary tr.tot td { color: #fff; font-size: 15px; border-bottom: none; }
+  .panel button { display: block; width: 100%; margin: 8px 0; padding: 11px; background: transparent; border: 1px solid #3c3934; color: #e9e6e1; font: inherit; font-size: 12px; letter-spacing: .3em; text-transform: uppercase; cursor: pointer; border-radius: 2px; }
+  .panel button:hover { background: rgba(255,255,255,.06); border-color: #6a655e; }
+  .panel label { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: #9b968f; margin: 14px 0; }
+  .panel input[type=range] { width: 160px; accent-color: #d9d4cc; }
+  .panel select { background: #111; color: #ddd; border: 1px solid #3c3934; font: inherit; font-size: 11px; padding: 3px 6px; }
+  .panel .keys { margin-top: 22px; font-size: 10px; letter-spacing: .15em; color: #6f6a64; line-height: 2; text-transform: uppercase; }
+  #reset { border-color: #2a2826 !important; color: #8a857e !important; font-size: 10px !important; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div id="load"><div class="bar"><div id="loadbar"></div></div><div id="loadtext">loading</div></div>
+
+<div id="title"><h1>HUMAN<span>-</span>POLICE</h1><div class="strobe"></div><p>click to start your shift</p><p class="career" id="career"></p></div>
+
+<canvas class="hud" id="compass" width="1120" height="92"></canvas>
+<div class="hud" id="calls"></div>
+<div class="hud" id="shiftinfo"></div>
+<div class="hud" id="help">
+  <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>Shift</kbd> run · <kbd>C</kbd> sneak · <kbd>Space</kbd> jump</div>
+  <div><kbd>E</kbd> tackle / cuff / talk · <kbd>Q</kbd> shout "Police!"</div>
+  <div><kbd>F</kbd> torch · <kbd>R</kbd> radio repeat · drag to look · <kbd>P</kbd> pause</div>
+</div>
+<div id="stamina"><div></div></div>
+<div id="prompt"></div>
+<div id="caption"></div>
+<div id="toasts"></div>
+<div class="hud" id="saved">SAVED</div>
+<div id="brief"></div>
+<div id="summary"></div>
+
+<div id="pause"><div class="panel">
+  <h2>PAUSED</h2>
+  <button id="resume">Resume</button>
+  <label>Music <input id="vmusic" type="range" min="0" max="1" step="0.05"></label>
+  <label>Sound <input id="vsfx" type="range" min="0" max="1" step="0.05"></label>
+  <label>Quality <select id="vq"><option value="0">Low</option><option value="1">Medium</option><option value="2">High</option><option value="3">Ultra</option></select></label>
+  <label>Camera sway <input id="vshake" type="checkbox"></label>
+  <button id="reset">Reset career</button>
+  <div class="keys">WASD walk · Shift run · C sneak · Space jump<br>E tackle, handcuff, talk, pick up · Q shout<br>F torch · R repeat the call · V camera behind<br>M music · P / Esc pause</div>
+</div></div>
+
+<script type="importmap">{ "imports": { "three": "./three/three.module.js", "three/addons/": "./three/addons/" } }</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-minigames", "home": "/coded-hub/", "apps": [{"id": "cp-minigames", "pad": {"left": "arrows", "buttons": [["Space", "SPACE"], ["ShiftLeft", "SHIFT", "hold"], ["Enter", "OK"]]}}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Vehicles: True or False</title>
+<style>
+:root{
+  --bg-1:#070912; --bg-2:#0d1224;
+  --panel:rgba(255,255,255,0.05); --panel-border:rgba(255,255,255,0.09);
+  --text:#eef1ff; --sub:#8b93b8;
+  --accent:#5ee7ff; --accent2:#c084fc;
+  --good:#4ade80; --bad:#f87171; --gold:#fbbf24;
+  --shadow:0 10px 30px rgba(0,0,0,0.45);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  margin:0; font-family:'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  background:
+    radial-gradient(circle at 15% 0%, #1a2350 0%, transparent 45%),
+    radial-gradient(circle at 85% 100%, #2a1548 0%, transparent 45%),
+    linear-gradient(180deg, var(--bg-1), var(--bg-2));
+  color:var(--text); overflow:hidden; height:100vh; display:flex; flex-direction:column; user-select:none;
+}
+#app{ display:flex; flex-direction:column; height:100%; max-width:900px; margin:0 auto; width:100%; position:relative; }
+#topbar{ display:flex; align-items:center; gap:10px; padding:12px 14px; background:linear-gradient(180deg, rgba(255,255,255,0.04), transparent); border-bottom:1px solid var(--panel-border); flex-shrink:0; position:relative; z-index:20; }
+#titleText{ font-size:15px; font-weight:800; letter-spacing:3px; margin:0; flex:1; text-align:center; background:linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.iconBtn{ background:var(--panel); border:1px solid var(--panel-border); color:var(--text); width:36px;height:36px; border-radius:10px; font-size:16px; display:flex;align-items:center;justify-content:center; cursor:pointer; text-decoration:none; flex-shrink:0; transition:transform .12s ease; }
+.iconBtn:active{ transform:scale(0.9); }
+.iconBtn.muted{ opacity:0.4; }
+#saveFlash{ position:absolute; top:52px; right:14px; background:rgba(74,222,128,0.15); border:1px solid rgba(74,222,128,0.4); color:var(--good); font-size:11px; font-weight:700; letter-spacing:1px; padding:4px 10px; border-radius:20px; opacity:0; pointer-events:none; transform:translateY(-6px); transition:opacity .3s ease, transform .3s ease; z-index:30; }
+#saveFlash.show{ opacity:1; transform:translateY(0); }
+main{ flex:1; position:relative; padding:16px; overflow-y:auto; display:flex; flex-direction:column; min-height:0; }
+.hud{ display:flex; justify-content:space-between; align-items:center; padding:4px 4px 14px; font-size:13px; color:var(--sub); flex-wrap:wrap; gap:8px; }
+.hud .stat{ background:var(--panel); border:1px solid var(--panel-border); padding:6px 12px; border-radius:10px; }
+.hud .stat b{ color:var(--text); font-size:15px; }
+.stage{ flex:1; position:relative; border-radius:20px; border:1px solid var(--panel-border); background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.15)); overflow:hidden; box-shadow:inset 0 0 40px rgba(0,0,0,0.3); min-height:280px; }
+.overlay{ position:absolute; inset:0; background:rgba(6,8,18,0.72); backdrop-filter:blur(4px); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; padding:20px; z-index:15; }
+.overlay.hidden{ display:none; }
+.overlay h2{ margin:0; font-size:22px; }
+.overlay p{ margin:0; color:var(--sub); font-size:13px; max-width:340px; }
+.overlay .bigScore{ font-size:40px; font-weight:800; color:var(--gold); margin:4px 0; text-shadow:0 0 20px rgba(251,191,36,0.4); }
+.btn{ background:linear-gradient(135deg, var(--accent), var(--accent2)); color:#0a0e1c; border:none; font-weight:800; font-size:14px; padding:12px 26px; border-radius:14px; cursor:pointer; box-shadow:0 6px 18px rgba(94,231,255,0.25); transition:transform .12s ease; letter-spacing:.4px; }
+.btn:active{ transform:scale(0.95); }
+.btn.secondary{ background:var(--panel); color:var(--text); border:1px solid var(--panel-border); box-shadow:none; }
+.particle{ position:absolute; width:6px; height:6px; border-radius:50%; pointer-events:none; }
+::-webkit-scrollbar{ width:0; height:0; }
+/* MOBILE-HARDENING */
+input, textarea, select { font-size:16px; }
+button, a, .btn, .iconBtn { touch-action: manipulation; }
+#topbar { padding-top: calc(12px + env(safe-area-inset-top)); }
+#app { padding-bottom: env(safe-area-inset-bottom); }
+@media (max-width:480px){
+  .overlay h2{ font-size:19px; }
+  .overlay .bigScore{ font-size:32px; }
+  .btn{ padding:13px 22px; font-size:14px; }
+}
+
+/* ---- Vehicles game-specific ---- */
+#tfWrap{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:26px; padding:20px; position:relative; z-index:2; }
+#roadStrip{ position:absolute; bottom:0; left:0; right:0; height:14px; background:repeating-linear-gradient(90deg, var(--gold) 0 22px, transparent 22px 44px); opacity:0.28; z-index:1; animation:roadMove 1s linear infinite; }
+@keyframes roadMove{ from{ background-position-x:0; } to{ background-position-x:-44px; } }
+#carIcon{ position:absolute; bottom:16px; left:-40px; font-size:26px; z-index:1; opacity:0.5; }
+#carIcon.drive{ animation:driveAcross 1.1s ease-out; }
+@keyframes driveAcross{ from{ left:-40px; } to{ left:calc(100% + 40px); } }
+#statementCard{
+  background:var(--panel); border:1px solid var(--panel-border); border-radius:20px;
+  padding:26px 22px; font-size:19px; font-weight:600; line-height:1.5; text-align:center;
+  max-width:520px; width:100%; transition:background .2s ease, border-color .2s ease;
+}
+#statementCard.flashGood{ background:rgba(74,222,128,0.18); border-color:var(--good); }
+#statementCard.flashBad{ background:rgba(248,113,113,0.18); border-color:var(--bad); }
+#topicTag{ font-size:11px; letter-spacing:2px; text-transform:uppercase; color:var(--accent); margin-bottom:10px; display:block; }
+#tfButtons{ display:flex; gap:16px; width:100%; max-width:440px; }
+.tfBtn{
+  flex:1; font-size:20px; font-weight:800; padding:20px 10px; border-radius:18px; cursor:pointer;
+  touch-action:manipulation; min-height:56px; border:2px solid; transition:transform .1s ease, filter .15s ease;
+}
+.tfBtn:active{ transform:scale(0.94); }
+#trueBtn{ background:rgba(74,222,128,0.14); border-color:var(--good); color:var(--good); }
+#falseBtn{ background:rgba(248,113,113,0.14); border-color:var(--bad); color:var(--bad); }
+.stage.shake{ animation:shakeIt .3s ease; }
+@keyframes shakeIt{
+  10%,90%{ transform:translateX(-3px); }
+  20%,80%{ transform:translateX(6px); }
+  30%,50%,70%{ transform:translateX(-9px); }
+  40%,60%{ transform:translateX(9px); }
+}
+#streakBadge{ font-size:12px; color:var(--gold); font-weight:700; min-height:16px; }
+#explainBox{ background:var(--panel); border:1px solid var(--panel-border); border-radius:12px; padding:10px 14px; font-size:12px; color:var(--sub); max-width:340px; }
+#explainBox b{ color:var(--text); }
+@media (max-width:480px){
+  #statementCard{ font-size:16px; padding:20px 16px; }
+  .tfBtn{ font-size:17px; padding:18px 8px; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <a class="iconBtn" href="../index.html" aria-label="Back to Minigames">←</a>
+    <h1 id="titleText">VEHICLES: TRUE OR FALSE</h1>
+    <button id="musicBtn" class="iconBtn" aria-label="Toggle music">🎵</button>
+    <button id="sfxBtn" class="iconBtn" aria-label="Toggle sound effects">🔊</button>
+    <div id="saveFlash">SAVED</div>
+  </header>
+  <main>
+    <div class="hud">
+      <div class="stat">Streak: <b id="streakVal">0</b></div>
+      <div class="stat">Score: <b id="scoreVal">0</b></div>
+      <div class="stat">Best Streak: <b id="bestVal">0</b></div>
+    </div>
+    <div class="stage" id="stage">
+      <div id="roadStrip"></div>
+      <div id="carIcon">🚗</div>
+      <div id="tfWrap">
+        <div id="statementCard">
+          <span id="topicTag">Cars</span>
+          <span id="statementText">Loading…</span>
+        </div>
+        <div id="tfButtons">
+          <button class="tfBtn" id="trueBtn">TRUE</button>
+          <button class="tfBtn" id="falseBtn">FALSE</button>
+        </div>
+        <div id="streakBadge"></div>
+      </div>
+      <div class="overlay" id="startOverlay">
+        <h2>🚗 Vehicles: True or False</h2>
+        <p>Read the vehicle fact and tap TRUE or FALSE. Keep a correct streak going for bonus points — one wrong answer stalls the engine and ends the drive.</p>
+        <button class="btn" id="startBtn">Start</button>
+      </div>
+      <div class="overlay hidden" id="overOverlay">
+        <h2 id="overTitle">Drive Over</h2>
+        <div class="bigScore" id="finalScore">0</div>
+        <p id="bestText">Best Streak: 0</p>
+        <div id="explainBox"></div>
+        <button class="btn" id="retryBtn">Play Again</button>
+        <a class="btn secondary" href="../index.html">Home</a>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+const Audio1 = (function(){
+  let ctx = null, master, musicGain, sfxGain;
+  let musicMuted = false, sfxMuted = false;
+  let musicVol = 0.3, sfxVol = 0.6;
+  let musicPlaying = false;
+  let schedulerTimer = null;
+  let nextStepTime = 0, stepCounter = 0;
+  const stepDur = 60 / 100 / 4;
+
+  const chords = [
+    { root: 220.00, notes: [220.00, 261.63, 329.63] },
+    { root: 174.61, notes: [174.61, 220.00, 261.63] },
+    { root: 261.63, notes: [261.63, 329.63, 392.00] },
+    { root: 196.00, notes: [196.00, 246.94, 293.66] },
+  ];
+
+  function ensure(){
+    if(ctx) return;
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain(); master.gain.value = 1; master.connect(ctx.destination);
+    musicGain = ctx.createGain(); musicGain.gain.value = musicMuted ? 0 : musicVol; musicGain.connect(master);
+    sfxGain = ctx.createGain(); sfxGain.gain.value = sfxMuted ? 0 : sfxVol; sfxGain.connect(master);
+  }
+  function resume(){ ensure(); if(ctx.state === 'suspended') ctx.resume(); }
+
+  function playTone(when, freq, dur, type, vol, gainNode, slideTo){
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, when);
+    if(slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), when + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0005, vol), when + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    osc.connect(g); g.connect(gainNode);
+    osc.start(when); osc.stop(when + dur + 0.03);
+  }
+  function playNoise(when, dur, vol, gainNode){
+    const bufferSize = Math.floor(ctx.sampleRate * dur);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for(let i=0;i<bufferSize;i++){ data[i] = (Math.random()*2-1) * (1 - i/bufferSize); }
+    const src = ctx.createBufferSource(); src.buffer = buffer;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, when);
+    g.gain.exponentialRampToValueAtTime(0.0005, when + dur);
+    src.connect(g); g.connect(gainNode);
+    src.start(when);
+  }
+  function tone(opts){
+    ensure();
+    const when = ctx.currentTime + (opts.start || 0);
+    playTone(when, opts.freq, opts.dur !== undefined ? opts.dur : 0.15, opts.type || 'sine', opts.vol !== undefined ? opts.vol : 0.4, sfxGain, opts.slideTo);
+  }
+  function noise(opts){
+    ensure();
+    const when = ctx.currentTime + (opts.start || 0);
+    playNoise(when, opts.dur !== undefined ? opts.dur : 0.2, opts.vol !== undefined ? opts.vol : 0.4, sfxGain);
+  }
+
+  const sfx = {
+    click(){ tone({freq:700, dur:0.05, type:'square', vol:0.22}); },
+    select(){ tone({freq:340, dur:0.06, type:'sine', vol:0.22}); },
+    success(){ [523.25,659.25,783.99].forEach((f,i)=>tone({freq:f, start:i*0.08, dur:0.15, type:'triangle', vol:0.28})); },
+    fail(){ tone({freq:220, slideTo:80, dur:0.25, type:'sawtooth', vol:0.28}); },
+    win(){ [523.25,659.25,783.99,1046.5].forEach((f,i)=>tone({freq:f, start:i*0.1, dur:0.2, type:'triangle', vol:0.32})); },
+    gameOver(){ [392,329.63,261.63,196].forEach((f,i)=>tone({freq:f, start:i*0.12, dur:0.18, type:'sawtooth', vol:0.28})); },
+    countdownGo(){ tone({freq:880, dur:0.2, type:'square', vol:0.32}); },
+    streak(){ tone({freq:988, dur:0.09, type:'triangle', vol:0.3}); },
+    vroom(){ tone({freq:90, slideTo:220, dur:0.25, type:'sawtooth', vol:0.25}); noise({dur:0.12, vol:0.12}); },
+  };
+
+  function scheduleStep(idx, when){
+    const barIndex = Math.floor(idx/16) % chords.length;
+    const chord = chords[barIndex];
+    const pos = idx % 16;
+    if(pos === 0) chord.notes.forEach(f => playTone(when, f, stepDur*15.2, 'sine', 0.05, musicGain));
+    if(pos === 0 || pos === 8) playTone(when, chord.root/2, stepDur*3.4, 'triangle', 0.11, musicGain);
+    if(pos % 2 === 0){
+      const arpIdx = (pos/2) % chord.notes.length;
+      playTone(when, chord.notes[arpIdx]*2, stepDur*0.85, 'triangle', 0.07, musicGain);
+    }
+  }
+  function schedulerTick(){
+    while(nextStepTime < ctx.currentTime + 0.2){
+      scheduleStep(stepCounter, nextStepTime);
+      nextStepTime += stepDur;
+      stepCounter++;
+    }
+  }
+  function startMusic(){
+    ensure(); resume();
+    if(musicPlaying) return;
+    musicPlaying = true;
+    stepCounter = 0;
+    nextStepTime = ctx.currentTime + 0.1;
+    schedulerTick();
+    schedulerTimer = setInterval(schedulerTick, 50);
+  }
+  function stopMusic(){ musicPlaying = false; if(schedulerTimer){ clearInterval(schedulerTimer); schedulerTimer = null; } }
+  function setMusicMuted(m){ musicMuted = m; if(musicGain) musicGain.gain.value = m ? 0 : musicVol; }
+  function setSfxMuted(m){ sfxMuted = m; if(sfxGain) sfxGain.gain.value = m ? 0 : sfxVol; }
+
+  return { ensure, resume, sfx, startMusic, stopMusic, setMusicMuted, setSfxMuted };
+})();
+
+let musicOn = true, sfxOn = true;
+document.getElementById('musicBtn').addEventListener('click', ()=>{
+  Audio1.resume();
+  musicOn = !musicOn;
+  Audio1.setMusicMuted(!musicOn);
+  document.getElementById('musicBtn').classList.toggle('muted', !musicOn);
+  document.getElementById('musicBtn').textContent = musicOn ? '🎵' : '🔇';
+});
+document.getElementById('sfxBtn').addEventListener('click', ()=>{
+  Audio1.resume();
+  sfxOn = !sfxOn;
+  Audio1.setSfxMuted(!sfxOn);
+  document.getElementById('sfxBtn').classList.toggle('muted', !sfxOn);
+  if(sfxOn) Audio1.sfx.click();
+});
+let musicStarted = false;
+function kickstartAudio(){
+  if(musicStarted) return;
+  musicStarted = true;
+  Audio1.resume();
+  Audio1.startMusic();
+  window.removeEventListener('pointerdown', kickstartAudio);
+  window.removeEventListener('keydown', kickstartAudio);
+}
+window.addEventListener('pointerdown', kickstartAudio, {once:true});
+window.addEventListener('keydown', kickstartAudio, {once:true});
+
+const SAVE_KEY = 'minigames-save-v1';
+function loadAll(){ try{ return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; }catch(e){ return {}; } }
+function saveField(field, value){
+  const all = loadAll();
+  all[field] = value;
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(all)); }catch(e){}
+}
+let dirty = false;
+function markDirty(){ dirty = true; }
+function flashSaved(){
+  const el = document.getElementById('saveFlash');
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), 1400);
+}
+setInterval(()=>{ if(dirty){ dirty = false; flashSaved(); } }, 30000);
+
+function burstParticles(container, x, y, color, count){
+  count = count || 10;
+  for(let i=0;i<count;i++){
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = x+'px'; p.style.top = y+'px';
+    p.style.background = color; p.style.boxShadow = '0 0 6px '+color;
+    container.appendChild(p);
+    const angle = Math.random()*Math.PI*2;
+    const dist = 30 + Math.random()*50;
+    const dx = Math.cos(angle)*dist, dy = Math.sin(angle)*dist;
+    const dur = 400 + Math.random()*300;
+    p.animate([
+      { transform:'translate(0,0) scale(1)', opacity:1 },
+      { transform:`translate(${dx}px, ${dy}px) scale(0)`, opacity:0 }
+    ], { duration:dur, easing:'cubic-bezier(.2,.7,.3,1)' });
+    setTimeout(()=>p.remove(), dur+50);
+  }
+}
+
+/* ---------------- Vehicles: True or False game logic ---------------- */
+
+const STATEMENTS = [
+  { topic:'Cars', text:"The first mass-produced automobile was the Ford Model T.", answer:true, explain:"Ford's assembly line made the Model T, introduced in 1908, affordable for the average buyer." },
+  { topic:'Trains', text:"Maglev trains use magnets to levitate above the track instead of wheels touching rails.", answer:true, explain:"Magnetic levitation lets these trains float above the track, reducing friction and enabling very high speeds." },
+  { topic:'Aviation', text:"The Wright brothers made their first powered flight in 1903.", answer:true, explain:"Orville and Wilbur Wright flew their aircraft at Kitty Hawk, North Carolina, on December 17, 1903." },
+  { topic:'Cars', text:"Electric cars were invented long after gasoline-powered cars.", answer:false, explain:"Early electric vehicles actually existed in the late 1800s, around the same time as early gasoline cars." },
+  { topic:'Boats', text:"A submarine dives by taking on water into ballast tanks to increase its weight.", answer:true, explain:"Filling ballast tanks with water makes a submarine heavier than the water it displaces, causing it to sink." },
+  { topic:'Trains', text:"The world's first passenger railway opened in the early 1800s.", answer:true, explain:"The Stockton and Darlington Railway opened in England in 1825, an early public railway." },
+  { topic:'Aviation', text:"Commercial jet airliners typically cruise at around 35,000 feet.", answer:true, explain:"Most long-haul jets cruise in the 30,000-40,000 foot range for fuel efficiency and smoother air." },
+  { topic:'Cars', text:"A car's catalytic converter helps reduce harmful emissions from the exhaust.", answer:true, explain:"It chemically converts pollutants like carbon monoxide into less harmful substances before they exit the exhaust." },
+  { topic:'Boats', text:"Aircraft carriers are typically powered only by sail and wind.", answer:false, explain:"Modern aircraft carriers use powerful engines, often nuclear reactors, not sails." },
+  { topic:'Trains', text:"Bullet trains in Japan are known for operating at speeds exceeding 300 km/h (186 mph) on many routes.", answer:true, explain:"Japan's Shinkansen network is famous for high-speed, reliable rail service at those speeds." },
+  { topic:'Aviation', text:"A helicopter can fly using only its main rotor, with no need for any additional rotor or thrust system.", answer:false, explain:"Most helicopters need a tail rotor or similar system to counteract the main rotor's torque and control yaw." },
+  { topic:'Cars', text:"Formula 1 cars use regular pump gasoline identical to what's sold at a typical gas station.", answer:false, explain:"F1 cars use specially formulated racing fuel that meets strict regulations, though it's closer to pump fuel than in past decades." },
+  { topic:'Boats', text:"A hovercraft can travel over both water and land using a cushion of air.", answer:true, explain:"Hovercraft ride on a cushion of air generated by powerful fans, letting them cross both surfaces." },
+  { topic:'Trains', text:"Steam locomotives generate power by burning fuel to heat water into steam that drives pistons.", answer:true, explain:"Steam pressure from boiling water pushes pistons that turn the locomotive's wheels." },
+  { topic:'Aviation', text:"The Concorde was a commercial supersonic passenger jet.", answer:true, explain:"The Concorde could exceed the speed of sound, flying commercial passengers from the 1970s until 2003." },
+  { topic:'Cars', text:"All-wheel drive means only the front two wheels receive power from the engine.", answer:false, explain:"All-wheel drive sends power to all four wheels, unlike front-wheel drive, which powers only the front two." },
+  { topic:'Boats', text:"A keel on a sailboat helps provide stability and prevent tipping over.", answer:true, explain:"The keel's weight and shape counteract the force of wind on the sails, keeping the boat upright." },
+  { topic:'Trains', text:"Freight trains can be over a mile long in some cases.", answer:true, explain:"Some freight trains, especially in the US, can stretch beyond a mile with many linked cars." },
+  { topic:'Aviation', text:"A biplane has only a single set of wings.", answer:false, explain:"A biplane has two sets of wings stacked one above the other, unlike a monoplane's single set." },
+  { topic:'Cars', text:"Hybrid cars use only an electric motor and have no internal combustion engine at all.", answer:false, explain:"A hybrid combines a gasoline engine with an electric motor; a car with only an electric motor is a fully electric vehicle." },
+  { topic:'Boats', text:"A knot, the unit used to measure boat speed, is equal to one nautical mile per hour.", answer:true, explain:"A knot corresponds to a speed of one nautical mile (about 1.15 land miles) per hour." },
+  { topic:'Trains', text:"Subway systems are always located entirely underground with no above-ground sections.", answer:false, explain:"Many subway/metro systems run above ground or elevated for parts of their routes, not just underground." },
+  { topic:'Aviation', text:"An airplane's black box actually refers to a device that's typically painted bright orange.", answer:true, explain:"Flight recorders are painted bright orange (or red) to make them easier to locate after a crash, despite the 'black box' nickname." },
+  { topic:'Cars', text:"A car's odometer measures the vehicle's current speed.", answer:false, explain:"The odometer measures total distance traveled; the speedometer measures current speed." },
+  { topic:'Boats', text:"A canoe is typically propelled with a single-bladed paddle, while a kayak often uses a double-bladed paddle.", answer:true, explain:"This is a common distinction between the two types of small paddle craft." },
+  { topic:'Trains', text:"Monorail systems run on a single rail or beam rather than a pair of parallel rails.", answer:true, explain:"Monorails typically balance on or straddle a single rail/beam instead of two parallel tracks." },
+  { topic:'Aviation', text:"A drone must always have a human pilot physically on board to fly.", answer:false, explain:"Drones are unmanned aircraft, controlled remotely or autonomously without an onboard pilot." },
+  { topic:'Cars', text:"Regenerative braking in electric and hybrid vehicles can help recharge the battery while slowing the car.", answer:true, explain:"This system converts some kinetic energy back into electrical energy stored in the battery during braking." },
+  { topic:'Boats', text:"A tugboat's main job is typically to guide or tow larger, less maneuverable vessels.", answer:true, explain:"Tugboats are small but powerful, designed to help maneuver ships in harbors and tow barges." },
+  { topic:'Trains', text:"A caboose was traditionally located at the front of a freight train.", answer:false, explain:"A caboose was traditionally attached at the rear of a freight train, often used by crew for observation and rest." },
+  { topic:'Aviation', text:"Airplane wings generate lift partly due to differences in air pressure above and below the wing.", answer:true, explain:"The wing's shape creates a pressure difference that produces the upward force known as lift." },
+  { topic:'Cars', text:"A turbocharger uses exhaust gases to help force more air into the engine, boosting power.", answer:true, explain:"Turbochargers spin a turbine using exhaust flow to compress incoming air for more power." },
+  { topic:'Boats', text:"A ferry is designed specifically for long-distance ocean cargo shipping rather than passenger or vehicle transport.", answer:false, explain:"Ferries are typically designed to carry passengers and/or vehicles across relatively short water crossings, not long-haul cargo." },
+  { topic:'Trains', text:"Some early trains in the 1800s were powered by horses pulling carriages along rails.", answer:true, explain:"Horse-drawn railways predated steam locomotives and were used for hauling carts along tracks." },
+  { topic:'Aviation', text:"A glider aircraft has an engine but simply chooses not to use it during flight.", answer:false, explain:"A true glider has no engine at all and relies on rising air currents and momentum to stay aloft." },
+  { topic:'Cars', text:"Anti-lock braking systems (ABS) are designed to prevent wheels from locking up during hard braking.", answer:true, explain:"ABS rapidly pulses the brakes to prevent skidding and help maintain steering control." },
+  { topic:'Boats', text:"A yacht must always be a large, motorized vessel and can never be a sailing vessel.", answer:false, explain:"Yachts can be either sail-powered or motor-powered — the term isn't limited to motorized boats." },
+  { topic:'Trains', text:"High-speed rail lines typically use specially built, straighter tracks compared to conventional rail.", answer:true, explain:"High-speed trains need gentler curves and dedicated infrastructure to safely reach very high speeds." },
+  { topic:'Aviation', text:"A jet engine and a propeller engine both work by pushing air backward to create forward thrust.", answer:true, explain:"Both types generate forward thrust based on Newton's third law by accelerating air rearward." },
+  { topic:'Cars', text:"Self-driving cars rely on a combination of sensors like cameras, radar, and/or lidar to navigate.", answer:true, explain:"Autonomous vehicles typically combine multiple sensor types to perceive their surroundings." },
+];
+
+const statementText = document.getElementById('statementText');
+const topicTag = document.getElementById('topicTag');
+const statementCard = document.getElementById('statementCard');
+const streakVal = document.getElementById('streakVal');
+const scoreVal = document.getElementById('scoreVal');
+const bestVal = document.getElementById('bestVal');
+const streakBadge = document.getElementById('streakBadge');
+const stage = document.getElementById('stage');
+const carIcon = document.getElementById('carIcon');
+const startOverlay = document.getElementById('startOverlay');
+const overOverlay = document.getElementById('overOverlay');
+const overTitle = document.getElementById('overTitle');
+const finalScore = document.getElementById('finalScore');
+const bestText = document.getElementById('bestText');
+const explainBox = document.getElementById('explainBox');
+const startBtn = document.getElementById('startBtn');
+const retryBtn = document.getElementById('retryBtn');
+const trueBtn = document.getElementById('trueBtn');
+const falseBtn = document.getElementById('falseBtn');
+
+let best = loadAll()['truefalse_vehicles'] || 0;
+bestVal.textContent = best;
+
+let streak = 0, score = 0, playing = false, roundLocked = false, currentStatement = null;
+let deck = [], deckPos = 0;
+let roundTimeouts = [];
+function clearRoundTimeouts(){ roundTimeouts.forEach(id=>clearTimeout(id)); roundTimeouts = []; }
+function after(ms, fn){ const id = setTimeout(fn, ms); roundTimeouts.push(id); return id; }
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function refillDeck(){
+  deck = shuffle(STATEMENTS);
+  deckPos = 0;
+}
+
+function updateHud(){
+  streakVal.textContent = streak;
+  scoreVal.textContent = score;
+  streakBadge.textContent = streak >= 3 ? ('🏁 ' + streak + ' in a row!') : '';
+}
+
+function nextStatement(){
+  if(deckPos >= deck.length) refillDeck();
+  currentStatement = deck[deckPos++];
+  topicTag.textContent = currentStatement.topic;
+  statementText.textContent = currentStatement.text;
+  statementCard.classList.remove('flashGood','flashBad');
+  roundLocked = false;
+}
+
+function answer(choice){
+  if(!playing || roundLocked) return;
+  roundLocked = true;
+  const correct = choice === currentStatement.answer;
+  const rect = statementCard.getBoundingClientRect();
+  const stageRect = stage.getBoundingClientRect();
+  const cx = rect.left + rect.width/2 - stageRect.left;
+  const cy = rect.top + rect.height/2 - stageRect.top;
+
+  if(correct){
+    streak += 1;
+    score += 10 + Math.min(streak,15)*3;
+    statementCard.classList.add('flashGood');
+    carIcon.classList.remove('drive'); void carIcon.offsetWidth; carIcon.classList.add('drive');
+    burstParticles(stage, cx, cy, 'var(--good)', 14);
+    if(sfxOn){ Audio1.sfx.success(); Audio1.sfx.vroom(); if(streak>=3 && streak%3===0) Audio1.sfx.streak(); }
+    updateHud();
+    after(420, ()=>{ if(playing) nextStatement(); });
+  } else {
+    statementCard.classList.add('flashBad');
+    stage.classList.add('shake');
+    burstParticles(stage, cx, cy, 'var(--bad)', 12);
+    if(sfxOn) Audio1.sfx.fail();
+    after(400, ()=>stage.classList.remove('shake'));
+    after(650, endGame);
+  }
+}
+
+trueBtn.addEventListener('pointerdown', ()=>answer(true));
+falseBtn.addEventListener('pointerdown', ()=>answer(false));
+
+function startGame(){
+  clearRoundTimeouts();
+  streak = 0; score = 0; playing = true;
+  refillDeck();
+  updateHud();
+  startOverlay.classList.add('hidden');
+  overOverlay.classList.add('hidden');
+  nextStatement();
+  if(sfxOn) Audio1.sfx.countdownGo();
+}
+
+function endGame(){
+  playing = false;
+  clearRoundTimeouts();
+  const wasStatement = currentStatement;
+  if(streak > best){
+    best = streak;
+    saveField('truefalse_vehicles', best);
+    markDirty();
+    bestVal.textContent = best;
+    overTitle.textContent = '🎉 New Best Streak!';
+  } else {
+    overTitle.textContent = 'Drive Over';
+  }
+  finalScore.textContent = streak;
+  bestText.textContent = 'Best Streak: ' + best;
+  if(wasStatement){
+    explainBox.innerHTML = 'Correct answer: <b>' + (wasStatement.answer ? 'TRUE' : 'FALSE') + '</b><br>' + wasStatement.explain;
+  } else {
+    explainBox.innerHTML = '';
+  }
+  overOverlay.classList.remove('hidden');
+  if(sfxOn) Audio1.sfx.gameOver();
+}
+
+startBtn.addEventListener('click', ()=>{ Audio1.resume(); startGame(); });
+retryBtn.addEventListener('click', ()=>{ Audio1.resume(); startGame(); });
+</script>
+</body>
+</html>

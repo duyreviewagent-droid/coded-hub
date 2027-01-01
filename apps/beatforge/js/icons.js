@@ -1,0 +1,30 @@
+// Small inline SVG icon set (stand-ins for the desktop app's system symbols).
+const s = (w, h, body, extra = '') => `<svg class="ic" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" ${extra}>${body}</svg>`;
+export const IC = {
+  brand: s(14, 14, '<g fill="currentColor"><rect x="0" y="5" width="2" height="4" rx="1"/><rect x="3" y="2" width="2" height="10" rx="1"/><rect x="6" y="0" width="2" height="14" rx="1"/><rect x="9" y="3" width="2" height="8" rx="1"/><rect x="12" y="5.5" width="2" height="3" rx="1"/></g>'),
+  play: s(14, 14, '<path d="M3 1.5 L12.5 7 L3 12.5 Z" fill="currentColor"/>'),
+  pause: s(14, 14, '<rect x="2.5" y="1.5" width="3.4" height="11" rx="0.6" fill="currentColor"/><rect x="8.1" y="1.5" width="3.4" height="11" rx="0.6" fill="currentColor"/>'),
+  stop: s(13, 13, '<rect x="1.5" y="1.5" width="10" height="10" rx="1.2" fill="currentColor"/>'),
+  plus: s(11, 11, '<path d="M5.5 1 V10 M1 5.5 H10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'),
+  minus: s(11, 11, '<path d="M1 5.5 H10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'),
+  x: s(9, 9, '<path d="M1.5 1.5 L7.5 7.5 M7.5 1.5 L1.5 7.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'),
+  chevD: s(8, 8, '<path d="M1 2.5 L4 5.5 L7 2.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'),
+  chevR: s(8, 8, '<path d="M2.5 1 L5.5 4 L2.5 7" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'),
+  folder: s(14, 11, '<path d="M0.5 2 Q0.5 0.8 1.7 0.8 H5 L6.3 2.2 H12.3 Q13.5 2.2 13.5 3.4 V9.3 Q13.5 10.5 12.3 10.5 H1.7 Q0.5 10.5 0.5 9.3 Z" fill="currentColor"/>'),
+  wave: s(12, 12, '<g stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M1 5 V7"/><path d="M3.5 3 V9"/><path d="M6 1 V11"/><path d="M8.5 3.5 V8.5"/><path d="M11 5 V7"/></g>'),
+  keys: s(14, 12, '<rect x="0.6" y="0.6" width="12.8" height="10.8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.2"/><g fill="currentColor"><rect x="2.8" y="0.6" width="1.6" height="6"/><rect x="6.2" y="0.6" width="1.6" height="6"/><rect x="9.6" y="0.6" width="1.6" height="6"/><rect x="4.9" y="6" width="0.8" height="5.4"/><rect x="8.3" y="6" width="0.8" height="5.4"/></g>'),
+  grid: s(13, 13, '<g fill="currentColor"><rect x="0" y="0" width="3.6" height="3.6" rx="0.6"/><rect x="4.7" y="0" width="3.6" height="3.6" rx="0.6"/><rect x="9.4" y="0" width="3.6" height="3.6" rx="0.6"/><rect x="0" y="4.7" width="3.6" height="3.6" rx="0.6"/><rect x="4.7" y="4.7" width="3.6" height="3.6" rx="0.6"/><rect x="9.4" y="4.7" width="3.6" height="3.6" rx="0.6"/><rect x="0" y="9.4" width="3.6" height="3.6" rx="0.6"/><rect x="4.7" y="9.4" width="3.6" height="3.6" rx="0.6"/><rect x="9.4" y="9.4" width="3.6" height="3.6" rx="0.6"/></g>'),
+  sliders: s(13, 13, '<g stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M2.5 1 V12"/><path d="M6.5 1 V12"/><path d="M10.5 1 V12"/></g><g fill="currentColor"><rect x="0.6" y="7" width="3.8" height="2" rx="0.6"/><rect x="4.6" y="3" width="3.8" height="2" rx="0.6"/><rect x="8.6" y="8.5" width="3.8" height="2" rx="0.6"/></g>'),
+  dial: s(12, 12, '<circle cx="6" cy="6" r="4.6" fill="currentColor"/><path d="M6 6 L6 2.4" stroke="#2B3034" stroke-width="1.4" stroke-linecap="round"/>'),
+  list: s(14, 12, '<rect x="0.6" y="0.6" width="12.8" height="10.8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.2"/><g stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><path d="M3 4 H11"/><path d="M3 6.2 H11"/><path d="M3 8.4 H8"/></g>'),
+  speaker: s(15, 13, '<path d="M1 4.5 H3.8 L7.5 1.3 V11.7 L3.8 8.5 H1 Z" fill="currentColor"/><path d="M9.6 4.2 Q11 6.5 9.6 8.8 M11.6 2.5 Q14.2 6.5 11.6 10.5" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linecap="round"/>'),
+  trash: s(12, 13, '<path d="M1 3 H11 M4.3 3 V1.5 H7.7 V3 M2.3 3 L3 12 H9 L9.7 3" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>'),
+  clone: s(13, 13, '<rect x="0.8" y="3.8" width="8.4" height="8.4" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M3.8 2 Q3.8 0.8 5 0.8 H11 Q12.2 0.8 12.2 2 V8 Q12.2 9.2 11 9.2" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M5 6 V10 M3 8 H7" stroke="currentColor" stroke-width="1.2"/>'),
+  resize: s(9, 9, '<path d="M1.5 1.5 L7.5 7.5 M7.5 3.5 V7.5 H3.5" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'),
+  up: s(10, 10, '<path d="M1.5 7 L5 3 L8.5 7" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'),
+  down: s(10, 10, '<path d="M1.5 3 L5 7 L8.5 3" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'),
+  marquee: s(12, 12, '<rect x="1" y="1" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="2 1.6"/>'),
+  zoomIn: s(13, 13, '<circle cx="5.5" cy="5.5" r="4.3" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8.7 8.7 L12 12 M3.4 5.5 H7.6 M5.5 3.4 V7.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>'),
+  zoomOut: s(13, 13, '<circle cx="5.5" cy="5.5" r="4.3" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8.7 8.7 L12 12 M3.4 5.5 H7.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>'),
+};
+export const PANEL_ICON = { rack: IC.grid, piano: IC.keys, mixer: IC.sliders, settings: IC.dial };

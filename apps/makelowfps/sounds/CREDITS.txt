@@ -1,0 +1,13 @@
+All recorded sounds in Make Low FPS are CC0 / public domain.
+step0-4.wav          - "Impact Sounds" by Kenney (www.kenney.nl), CC0 1.0 (footsteps)
+ui_*.mp3             - "Interface Sounds" by Kenney (www.kenney.nl), CC0 1.0
+glass_*, metal_fall_*, hit_heavy_*, keys_*, rummage_*, fire_0 - CC0 SFX packs from OpenGameArt.org
+                       ("75 CC0 breaking/falling/hit SFX", "100 CC0 metal and wood SFX", "Glass break" and others)
+v_omg_m_0, v_laugh_m_*, v_sigh_0 - CC0 voice clips from OpenGameArt.org
+creak_0.mp3          - "Creaky wooden swivel chair.ogg" (public domain), Wikimedia Commons
+j_match_0.mp3        - "Match #1", BigSoundBank #0004 (free of rights)
+m_shutter_0.mp3      - "202 More Sound Effects" (Camera_01), CC0, OpenGameArt.org
+mp_bounce_*.mp3      - "Sanzhong District, New Taipei City - Play basketball" (radio aporee), Public Domain Mark
+sd_hurray.mp3        - "Hurray.ogg" (public domain), Wikimedia Commons
+m_applause.mp3       - "Applause in a large hall or church", CC0, OpenGameArt.org
+Music, PC fan, coil whine, rain and thunder are synthesized live in the game (original).

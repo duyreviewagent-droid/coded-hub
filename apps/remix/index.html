@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "remix", "home": "/coded-hub/", "apps": [{"id": "remix", "pad": null}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="color-scheme" content="dark">
+<title>Remix Studio</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="topbar"></header>
+  <main id="main">
+    <aside id="sidebar"></aside>
+    <section id="preview">
+      <canvas id="screen" width="1280" height="720"></canvas>
+      <div id="previewHint"></div>
+    </section>
+    <aside id="inspector"></aside>
+  </main>
+  <div id="splitter" title="Drag to resize"><span></span></div>
+  <section id="timeline">
+    <div id="tlV">
+      <div id="tlRow">
+        <div id="tlHeaders"></div>
+        <div id="tlH"><div id="tlContent"><canvas id="tlCanvas"></canvas></div></div>
+      </div>
+    </div>
+  </section>
+</div>
+<div id="toast" class="hidden"></div>
+<div id="overlay" class="hidden"></div>
+<div id="dropHint" class="hidden"><div>Drop music, videos or pictures</div></div>
+<input type="file" id="filePicker" multiple accept="audio/*,video/*,image/*,.mp3,.m4a,.wav,.aac,.aif,.aiff,.caf,.flac,.ogg,.opus,.mp4,.mov,.m4v,.webm,.png,.jpg,.jpeg,.gif,.heic,.webp" hidden>
+<div id="hiddenMedia" aria-hidden="true"></div>
+<script src="emoji.js"></script>
+<script src="synth.js"></script>
+<script src="dsp.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

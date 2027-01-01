@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-humanwar", "home": "/coded-hub/", "apps": [{"id": "cp-humanwar", "pad": {"left": "wasd", "buttons": [["Space", "SPACE"], ["ShiftLeft", "SHIFT", "hold"], ["KeyE", "E"], ["Enter", "OK"], ["Escape", "ESC"]], "right": "arrows"}}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>human-WAR</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color: #ece8df; user-select: none; -webkit-user-select: none;
+    font-family: -apple-system, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  canvas#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+  #load { position: fixed; inset: 0; display: grid; place-content: center; gap: 14px; text-align: center; background: #000; transition: opacity 1.2s; z-index: 20; }
+  body.ready #load { opacity: 0; pointer-events: none; }
+  #load .bar { width: 200px; height: 1px; background: #222; }
+  #loadbar { height: 1px; width: 0; background: #ddd; transition: width .2s; }
+  #loadtext { font-size: 11px; letter-spacing: .3em; color: #777; text-transform: uppercase; }
+
+  /* ---------- title / menus ---------- */
+  .screen { position: fixed; inset: 0; display: none; z-index: 8; }
+  .screen.show { display: block; }
+  #title { background: radial-gradient(ellipse at 50% 110%, rgba(0,0,0,0) 30%, rgba(0,0,0,.7) 100%), linear-gradient(90deg, rgba(0,0,0,.65), rgba(0,0,0,0) 55%); }
+  #title .col { position: absolute; left: 7vw; top: 50%; transform: translateY(-50%); width: min(460px, 80vw); }
+  #title h1 { margin: 0; font-weight: 800; font-size: clamp(48px, 7.2vw, 110px); letter-spacing: .02em; line-height: .9; color: #f1ede4; text-shadow: 0 4px 30px rgba(0,0,0,.6); }
+  #title h1 span { color: #c9a24a; }
+  #title .tag { font-size: 12px; letter-spacing: .38em; color: #a49e92; text-transform: uppercase; margin: 14px 0 36px; }
+  .big { display: block; width: 100%; text-align: left; margin: 12px 0; padding: 18px 22px; background: rgba(12,14,10,.62); border: 1px solid rgba(255,255,255,.14); border-left: 4px solid #c9a24a; color: #f1ede4; font: inherit; cursor: pointer; border-radius: 3px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); transition: transform .12s, background .12s; }
+  .big b { display: block; font-size: 24px; letter-spacing: .12em; font-weight: 800; }
+  .big small { display: block; font-size: 12px; color: #aaa397; margin-top: 5px; letter-spacing: .04em; }
+  .big:hover { background: rgba(30,32,24,.8); transform: translateX(6px); }
+  .big.war { border-left-color: #d0482f; }
+  #title .career { margin-top: 26px; font-size: 11px; letter-spacing: .2em; color: #8a8478; text-transform: uppercase; line-height: 1.9; }
+  #title .hint { position: absolute; right: 30px; bottom: 26px; font-size: 10px; letter-spacing: .2em; color: #6f6a62; text-transform: uppercase; text-align: right; line-height: 2; }
+
+  #setup { background: rgba(0,0,0,.55); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); }
+  #setup .panel, .center-panel { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(620px, 92vw); background: rgba(14,16,12,.88); border: 1px solid rgba(255,255,255,.12); border-top: 3px solid #d0482f; padding: 28px 30px 24px; border-radius: 4px; }
+  .panel h2, .center-panel h2 { margin: 0 0 4px; font-size: 28px; letter-spacing: .14em; font-weight: 800; }
+  .sub { font-size: 11px; letter-spacing: .25em; color: #9a9488; text-transform: uppercase; margin-bottom: 20px; }
+  .row { margin: 16px 0; }
+  .row .lbl { font-size: 10px; letter-spacing: .3em; color: #9a9488; text-transform: uppercase; margin-bottom: 8px; }
+  .opts { display: flex; gap: 8px; flex-wrap: wrap; }
+  .opt { flex: 1; min-width: 90px; padding: 11px 8px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.12); color: #ddd8ce; font: inherit; font-size: 12px; letter-spacing: .08em; cursor: pointer; border-radius: 3px; text-align: center; }
+  .opt small { display: block; font-size: 10px; color: #8d877b; margin-top: 3px; letter-spacing: 0; }
+  .opt.on { background: rgba(201,162,74,.18); border-color: #c9a24a; color: #fff; }
+  .go { display: block; width: 100%; margin-top: 22px; padding: 16px; background: #b8402a; border: none; color: #fff; font: inherit; font-weight: 800; font-size: 16px; letter-spacing: .3em; cursor: pointer; border-radius: 3px; }
+  .go:hover { background: #d0482f; }
+  .back { background: none; border: none; color: #8d877b; font: inherit; font-size: 11px; letter-spacing: .25em; cursor: pointer; margin-top: 12px; text-transform: uppercase; }
+
+  /* ---------- HUD ---------- */
+  .hud { position: fixed; pointer-events: none; opacity: 0; transition: opacity .6s; text-shadow: 0 1px 4px rgba(0,0,0,.9); z-index: 3; }
+  body.playing .hud { opacity: 1; }
+  body.war .waronly, body.range .rangeonly { display: block; }
+  .waronly, .rangeonly { display: none; }
+  #health { left: 26px; bottom: 26px; width: 240px; }
+  #health .bar { height: 6px; background: rgba(255,255,255,.12); border-radius: 3px; overflow: hidden; margin-top: 6px; }
+  #health .fill { height: 100%; width: 100%; background: linear-gradient(90deg, #c9d6b8, #f2f0e6); transition: width .15s; }
+  #health.low .fill { background: linear-gradient(90deg, #b8402a, #e2683f); }
+  #health .num { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  #health .num small { font-size: 11px; letter-spacing: .25em; color: #aaa; margin-left: 6px; font-weight: 500; }
+  #minimap { left: 26px; bottom: 92px; width: 180px; height: 180px; border-radius: 50%; }
+  #ammo { right: 28px; bottom: 26px; text-align: right; }
+  #ammo .wname { font-size: 11px; letter-spacing: .3em; color: #c9c3b6; }
+  #ammo .count { font-size: 44px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; margin-top: 4px; }
+  #ammo .count small { font-size: 18px; color: #a39d90; font-weight: 500; margin-left: 4px; }
+  #ammo .count.empty { color: #e2683f; }
+  #ammo .nades { font-size: 11px; letter-spacing: .2em; color: #c9c3b6; margin-top: 6px; }
+  #slots { right: 28px; bottom: 120px; display: flex; gap: 4px; }
+  .slot { width: 46px; padding: 5px 0 4px; text-align: center; font-size: 9px; letter-spacing: .1em; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.12); border-radius: 2px; color: #aaa397; }
+  .slot b { display: block; font-size: 13px; color: #ddd; }
+  .slot.on { border-color: #c9a24a; background: rgba(201,162,74,.22); color: #fff; }
+  .slot.none { opacity: .25; }
+  #top { left: 50%; top: 14px; transform: translateX(-50%); text-align: center; }
+  #timer { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .06em; }
+  #tickets { display: flex; align-items: center; gap: 14px; justify-content: center; margin-top: 6px; }
+  .tk { width: 170px; height: 8px; background: rgba(255,255,255,.12); border-radius: 4px; overflow: hidden; position: relative; }
+  .tk div { height: 100%; transition: width .3s; }
+  #tkA div { background: #2f7dff; margin-left: auto; } #tkE div { background: #ff3b2f; }
+  .tkn { font-size: 15px; font-weight: 700; width: 34px; font-variant-numeric: tabular-nums; }
+  #flagsHud { display: flex; gap: 10px; justify-content: center; margin-top: 10px; }
+  .fl { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 15px; border: 2px solid rgba(255,255,255,.5); background: rgba(0,0,0,.4); position: relative; }
+  .fl.a { border-color: #2f7dff; background: rgba(47,125,255,.45); } .fl.e { border-color: #ff3b2f; background: rgba(255,59,47,.45); }
+  .fl.c { animation: pulse .6s infinite alternate; }
+  @keyframes pulse { to { transform: scale(1.12); } }
+  #capbar { left: 50%; top: 130px; transform: translateX(-50%); width: 260px; text-align: center; font-size: 11px; letter-spacing: .25em; }
+  #capbar .b { height: 5px; background: rgba(255,255,255,.15); margin-top: 6px; border-radius: 3px; overflow: hidden; }
+  #capbar .b div { height: 100%; width: 0; background: #2f7dff; }
+  #feed { right: 24px; top: 20px; text-align: right; font-size: 12px; line-height: 1.9; }
+  .kf { background: rgba(0,0,0,.4); padding: 2px 10px; margin-bottom: 3px; border-radius: 2px; display: inline-block; transition: opacity 1s; }
+  .kf .a { color: #7fb0ff; } .kf .e { color: #ff8a7a; } .kf .me { color: #ffd27a; font-weight: 700; } .kf .w { color: #999; font-size: 10px; letter-spacing: .1em; margin: 0 6px; }
+  #rangeHud { left: 26px; top: 22px; width: 280px; }
+  #rangeHud .h { font-size: 12px; letter-spacing: .35em; font-weight: 700; color: #c9a24a; }
+  #rangeHud .s { font-size: 12px; color: #ccc6b9; margin-top: 8px; line-height: 1.8; }
+  #rangeHud .s b { color: #fff; }
+  #scoreToast { left: 50%; top: 30%; transform: translateX(-50%); font-size: 18px; font-weight: 700; letter-spacing: .1em; opacity: 0; transition: opacity .3s, transform .3s; }
+  #scoreToast.show { opacity: 1; transform: translateX(-50%) translateY(-8px); }
+  #prompt { left: 50%; bottom: 20vh; transform: translateX(-50%); font-size: 13px; letter-spacing: .18em; text-transform: uppercase; }
+  kbd { font: inherit; color: #111; background: #ece8df; border-radius: 3px; padding: 1px 7px; margin-right: 6px; font-weight: 700; }
+  #caption { left: 50%; bottom: 13vh; transform: translateX(-50%); max-width: 62vw; text-align: center; font-size: 16px; line-height: 1.45; opacity: 0 !important; transition: opacity .3s; }
+  #caption.show { opacity: 1 !important; }
+  #caption .who { display: inline-block; font-size: 10px; letter-spacing: .25em; color: #c9a24a; margin-right: 10px; vertical-align: 2px; }
+  #toasts { right: 26px; top: 46%; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  .toast { font-size: 12px; letter-spacing: .22em; padding: 7px 12px; background: rgba(0,0,0,.45); border-right: 3px solid #ccc; transition: opacity .8s, transform .8s; }
+  .toast.good { border-color: #5fd38a; color: #b6f3cb; } .toast.bad { border-color: #ff5a4a; color: #ffb5ad; } .toast.gold { border-color: #c9a24a; color: #ffe2a6; }
+  .toast.out { opacity: 0; transform: translateX(20px); }
+  #big { left: 50%; top: 26%; transform: translateX(-50%); text-align: center; }
+  #big .t { font-size: 46px; font-weight: 800; letter-spacing: .16em; }
+  #big .s { font-size: 12px; letter-spacing: .3em; color: #c9c3b6; margin-top: 6px; }
+  #help { right: 28px; top: 34%; font-size: 10px; letter-spacing: .1em; color: #c7c1b4; text-align: right; line-height: 2.2; text-transform: uppercase; transition: opacity 3s; }
+  #help.fade { opacity: 0 !important; }
+  #help kbd { font-size: 10px; color: #eee; background: rgba(0,0,0,.4); border: 1px solid #555; padding: 0 5px; margin: 0 2px; font-weight: 500; }
+  #saved { left: 50%; bottom: 12px; transform: translateX(-50%); font-size: 10px; letter-spacing: .35em; color: #bdb7aa; opacity: 0 !important; }
+  #saved.show { animation: flash 2.2s; }
+  @keyframes flash { 15%, 70% { opacity: 1; } }
+  #overlay { position: fixed; inset: 0; pointer-events: none; z-index: 2; }
+  #marks { position: fixed; inset: 0; pointer-events: none; z-index: 2; }
+  .mk { position: absolute; transform: translate(-50%, -100%); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-align: center; white-space: nowrap; text-shadow: 0 1px 3px #000; }
+  .mk.flag { font-size: 13px; }
+  .mk .chev { width: 0; height: 0; margin: 2px auto 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 8px solid #2f7dff; }
+  .mk.enemy .chev { border-top-color: #ff3b2f; }
+  #scope { position: fixed; inset: 0; pointer-events: none; z-index: 2; opacity: 0; background: radial-gradient(circle at var(--x, 50%) var(--y, 50%), rgba(0,0,0,0) 0, rgba(0,0,0,0) 32vmin, #000 32.5vmin); }
+  #scope.on { opacity: 1; }
+  #dead { left: 50%; top: 40%; transform: translateX(-50%); text-align: center; }
+  #dead .t { font-size: 34px; font-weight: 800; letter-spacing: .2em; color: #ff8a7a; }
+  #dead .s { font-size: 13px; color: #ddd; margin-top: 8px; letter-spacing: .1em; }
+  #dead .spawn { margin-top: 18px; display: flex; gap: 8px; justify-content: center; pointer-events: auto; }
+  #dead .spawn button { padding: 10px 16px; background: rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.3); color: #fff; font: inherit; font-weight: 700; letter-spacing: .15em; cursor: pointer; border-radius: 3px; }
+  #dead .spawn button.on { border-color: #2f7dff; background: rgba(47,125,255,.35); }
+  #dead .spawn button:disabled { opacity: .3; cursor: default; }
+  #scoreboard { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(720px, 92vw); background: rgba(10,12,9,.85); padding: 18px 22px; border-radius: 4px; display: none !important; }
+  body.tab #scoreboard { display: flex !important; gap: 24px; opacity: 1; }
+  #scoreboard table { flex: 1; border-collapse: collapse; font-size: 12px; }
+  #scoreboard th { text-align: left; font-size: 10px; letter-spacing: .25em; padding-bottom: 6px; }
+  #scoreboard td { padding: 3px 4px; border-bottom: 1px solid rgba(255,255,255,.07); }
+  #scoreboard td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  #scoreboard tr.dead td { opacity: .45; } #scoreboard tr.me td { color: #ffd27a; }
+
+  #pause, #result { background: rgba(0,0,0,.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 9; }
+  #pause .center-panel { width: 360px; border-top-color: #c9a24a; text-align: center; }
+  .center-panel button.m { display: block; width: 100%; margin: 8px 0; padding: 11px; background: transparent; border: 1px solid #4a463e; color: #ece8df; font: inherit; font-size: 12px; letter-spacing: .3em; text-transform: uppercase; cursor: pointer; border-radius: 2px; }
+  .center-panel button.m:hover { background: rgba(255,255,255,.06); border-color: #7a746a; }
+  .center-panel label { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: #a39d90; margin: 14px 0; }
+  .center-panel input[type=range] { width: 160px; accent-color: #c9a24a; }
+  .center-panel select { background: #111; color: #ddd; border: 1px solid #4a463e; font: inherit; font-size: 11px; padding: 3px 6px; }
+  .keys { margin-top: 20px; font-size: 10px; letter-spacing: .12em; color: #7f7a70; line-height: 2; text-transform: uppercase; }
+  #result .center-panel { text-align: center; }
+  #result h2 { font-size: 64px; letter-spacing: .14em; margin: 4px 0; }
+  #result h2.win { color: #ffd27a; } #result h2.lose { color: #ff7a66; } #result h2.tie { color: #d8d4c8; }
+  #result table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 13px; }
+  #result td { padding: 7px 4px; border-bottom: 1px solid #262420; color: #bdb7aa; text-align: left; }
+  #result td:last-child { text-align: right; color: #fff; font-variant-numeric: tabular-nums; }
+  #result .btns { display: flex; gap: 8px; } #result .btns button { flex: 1; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="load"><div class="bar"><div id="loadbar"></div></div><div id="loadtext">loading</div></div>
+
+<!-- title -->
+<div class="screen" id="title"><div class="col">
+  <h1>HUMAN<span>-</span>WAR</h1>
+  <div class="tag">test the weapons · then go to war</div>
+  <button class="big" id="btnRange"><b>TESTING RANGE</b><small>Guns, grenades, rockets. Targets, steel, barrels, dummies, an old car.</small></button>
+  <button class="big war" id="btnWar"><b>GO TO WAR</b><small>Your squad against theirs. Take the flags. Win, lose — or tie.</small></button>
+  <div class="career" id="career"></div>
+</div><div class="hint">P pause · M music</div></div>
+
+<!-- war setup -->
+<div class="screen" id="setup"><div class="panel">
+  <h2>DEPLOYMENT</h2><div class="sub">choose your kit</div>
+  <div class="row"><div class="lbl">Primary weapon</div><div class="opts" id="optGun">
+    <button class="opt" data-v="rifle">M4 RIFLE<small>all-rounder</small></button>
+    <button class="opt" data-v="lmg">MACHINE GUN<small>100 rounds</small></button>
+    <button class="opt" data-v="shotgun">SHOTGUN<small>close up</small></button>
+    <button class="opt" data-v="sniper">SNIPER<small>long range</small></button>
+  </div></div>
+  <div class="row"><div class="lbl">Battle size</div><div class="opts" id="optSize">
+    <button class="opt" data-v="4">4 v 4</button><button class="opt" data-v="6">6 v 6</button><button class="opt" data-v="8">8 v 8</button>
+  </div></div>
+  <div class="row"><div class="lbl">Enemy</div><div class="opts" id="optDiff">
+    <button class="opt" data-v="0">RECRUIT</button><button class="opt" data-v="1">SOLDIER</button><button class="opt" data-v="2">VETERAN</button>
+  </div></div>
+  <div class="row"><div class="lbl">Battle length</div><div class="opts" id="optLen">
+    <button class="opt" data-v="4">4 MIN</button><button class="opt" data-v="6">6 MIN</button><button class="opt" data-v="10">10 MIN</button>
+  </div></div>
+  <div class="sub" style="margin:14px 0 0">Pistol · rocket launcher · 4 grenades included. Ammo crates at your base.</div>
+  <button class="go" id="btnDeploy">DEPLOY</button>
+  <button class="back" id="btnBack">← back</button>
+</div></div>
+
+<!-- HUD -->
+<canvas id="overlay"></canvas>
+<div id="marks"></div>
+<div id="scope"></div>
+<div class="hud" id="health"><div class="num"><span id="hpn">100</span><small>HEALTH</small></div><div class="bar"><div class="fill" id="hpf"></div></div></div>
+<canvas class="hud waronly" id="minimap" width="360" height="360"></canvas>
+<div class="hud" id="slots"></div>
+<div class="hud" id="ammo"><div class="wname" id="wname">M4 RIFLE</div><div class="count" id="acount">30<small>/ 180</small></div><div class="nades" id="nades"></div></div>
+<div class="hud waronly" id="top"><div id="timer">6:00</div><div id="tickets"><span class="tkn" id="tkAn">36</span><div class="tk" id="tkA"><div></div></div><div class="tk" id="tkE"><div></div></div><span class="tkn" id="tkEn">36</span></div><div id="flagsHud"></div></div>
+<div class="hud waronly" id="capbar"></div>
+<div class="hud" id="feed"></div>
+<div class="hud rangeonly" id="rangeHud"><div class="h">TESTING RANGE</div><div class="s" id="rangeStats"></div></div>
+<div class="hud" id="scoreToast"></div>
+<div class="hud" id="prompt"></div>
+<div class="hud" id="caption"></div>
+<div class="hud" id="toasts"></div>
+<div class="hud" id="big"></div>
+<div class="hud" id="dead"></div>
+<div class="hud" id="scoreboard"></div>
+<div class="hud" id="help">
+  <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>Shift</kbd> sprint · <kbd>C</kbd> crouch · <kbd>Space</kbd> jump</div>
+  <div>mouse aims (screen follows it to the edges) · <kbd>click</kbd> fire · <kbd>right-click</kbd> aim</div>
+  <div><kbd>R</kbd> reload · <kbd>1</kbd>–<kbd>6</kbd> weapons / wheel · hold <kbd>G</kbd> grenade</div>
+  <div><kbd>E</kbd> use · <kbd>Tab</kbd> scores · <kbd>P</kbd> pause</div>
+</div>
+<div class="hud" id="saved">SAVED</div>
+
+<div class="screen" id="pause"><div class="center-panel">
+  <h2>PAUSED</h2><div class="sub" id="pauseSub"></div>
+  <button class="m" id="resume">Resume</button>
+  <button class="m" id="restart">Restart</button>
+  <button class="m" id="toMenu">Main menu</button>
+  <label>Music <input id="vmusic" type="range" min="0" max="1" step="0.05"></label>
+  <label>Sound <input id="vsfx" type="range" min="0" max="1" step="0.05"></label>
+  <label>Quality <select id="vq"><option value="0">Low</option><option value="1">Medium</option><option value="2">High</option><option value="3">Ultra</option></select></label>
+  <label>Camera shake <input id="vshake" type="checkbox"></label>
+  <div class="keys">WASD move · Shift sprint · C crouch · Space jump<br>Mouse aims · Click fire · Right-click aim / scope<br>R reload · 1–6 weapons · hold G grenade · E use<br>Tab scoreboard · M music · P pause</div>
+</div></div>
+<div class="screen" id="result"><div class="center-panel" id="resultPanel"></div></div>
+
+<script type="importmap">{ "imports": { "three": "./three/three.module.js", "three/addons/": "./three/addons/" } }</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

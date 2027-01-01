@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "neon", "home": "/coded-hub/", "apps": [{"id": "neon", "pad": null}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#05030c">
+<title>neon/seek</title>
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "./three/three.module.js", "three/addons/": "./three/addons/" } }</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<!-- title -->
+<section id="scr-title" class="screen">
+  <div class="card title">
+    <h1 class="logo"><span class="n">neon</span><span class="sl">/</span><span class="s">seek</span></h1>
+    <p class="sub">Hide &amp; seek in the pitch dark. Every <b>5–20 seconds</b> the neon flashes on for <b>2 seconds</b>. Make them count.</p>
+    <div id="invite" class="banner hidden"></div>
+    <div class="who"><input id="nm" maxlength="14" placeholder="Your name" autocomplete="off"><div id="swatches"></div></div>
+    <button id="b-solo" class="big pink wide">▶ PLAY SOLO<small id="solo-sub">you seek · 5 computer hiders · starts right away</small></button>
+    <button id="b-continue" class="big violet wide hidden">↻ CONTINUE SOLO<small id="continue-sub"></small></button>
+    <button id="b-online" class="big cyan wide">PLAY ONLINE<small>optional · public lobbies · private codes · up to 10 players</small></button>
+    <div class="row"><button id="b-soloopt" class="grey">⚙ Solo options</button><button id="b-help" class="grey">? How to play</button><button id="b-music" class="grey">♪ Music</button><button id="b-sfx" class="grey">🔊 Sound</button><button id="b-fs" class="grey" title="Full screen">⛶</button></div>
+    <p class="tiny" id="t-stats"></p>
+  </div>
+</section>
+
+<!-- solo options -->
+<section id="scr-soloopt" class="screen hidden">
+  <div class="card">
+    <h2>SOLO OPTIONS</h2>
+    <div class="grid2">
+      <label>You are <select id="so-role"><option value="seek">the SEEKER</option><option value="hide">a HIDER</option></select></label>
+      <label>Map <select id="so-map"></select></label>
+      <label>Computer players <select id="so-cpus"></select></label>
+      <label>Computers are <select id="so-diff"><option value="0">Easy</option><option value="1">Normal</option><option value="2">Hard</option></select></label>
+      <label>Round length <select id="so-time"><option value="90">1:30</option><option value="120">2:00</option><option value="150">2:30</option><option value="180">3:00</option><option value="240">4:00</option></select></label>
+      <label>Seekers <select id="so-seekers"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
+    </div>
+    <div class="row"><button id="so-go" class="big pink">▶ PLAY</button><button class="back grey">BACK</button></div>
+  </div>
+</section>
+
+<!-- online -->
+<section id="scr-online" class="screen hidden">
+  <div class="card wide">
+    <h2>PLAY ONLINE</h2>
+    <p class="tiny" id="on-status">Connecting to the server…</p>
+    <div class="row"><button id="on-pub" class="pink">+ PUBLIC LOBBY</button><button id="on-priv" class="violet">🔒 PRIVATE LOBBY</button></div>
+    <div class="row"><input id="on-code" class="codebox" maxlength="4" placeholder="CODE" autocomplete="off"><button id="on-join" class="cyan">JOIN WITH CODE</button></div>
+    <p class="sub">Open lobbies <button id="on-ref" class="mini grey">↻</button></p>
+    <div id="rooms"></div>
+    <div class="row"><button class="back grey">BACK</button></div>
+  </div>
+</section>
+
+<!-- lobby -->
+<section id="scr-lobby" class="screen hidden">
+  <div class="card wide lobby">
+    <div class="lcol">
+      <h2>LOBBY <span id="lb-code" class="code"></span></h2>
+      <p class="tiny" id="lb-kind"></p>
+      <div class="row"><button id="lb-invite" class="mini cyan">🔗 Copy invite link</button><button id="lb-copycode" class="mini grey">Copy code</button></div>
+      <div id="lb-players"></div>
+      <div id="lb-set" class="grid2"></div>
+      <div class="row"><button id="lb-start" class="big pink">▶ START ROUND</button><button id="lb-leave" class="grey">LEAVE</button></div>
+      <p class="tiny" id="lb-wait"></p>
+    </div>
+    <div class="lcol chatcol">
+      <div class="label">CHAT</div>
+      <div id="lb-log" class="log"></div>
+      <input id="lb-chat" maxlength="140" placeholder="Say something…  (Enter)" autocomplete="off">
+    </div>
+  </div>
+</section>
+
+<!-- in game -->
+<div id="hud" class="hidden">
+  <div id="top"><span id="ph"></span><b id="tl"></b><span id="left"></span></div>
+  <div id="rolebadge"></div>
+  <div id="xh"></div>
+  <div id="prompt"></div>
+  <div id="stam"><i></i></div>
+  <div id="feed"></div>
+  <div id="spec" class="hidden"></div>
+  <div id="board" class="hidden"></div>
+  <div id="log" class="log ingame"></div>
+  <input id="chat" class="hidden" maxlength="140" placeholder="Say something…" autocomplete="off">
+  <div id="keys"><b>WASD</b> move · <b>Shift</b> run · <b>C</b> crouch · <b id="k-tag">Click</b> tag · <b>Tab</b> scores · <b>Esc</b> menu</div>
+  <div id="vignette"></div>
+</div>
+<div id="blind" class="hidden"><div><div class="big-t">BLINDFOLDED</div><div id="blind-n">15</div><div class="tiny">the hiders are running for cover… listen</div></div></div>
+<div id="flashfx"></div>
+<div id="lockhint" class="hidden">Click to look around</div>
+<div id="saved">SAVED</div>
+<div id="toast"></div>
+
+<!-- round over -->
+<section id="scr-end" class="screen hidden">
+  <div class="card wide">
+    <h2 id="end-h"></h2>
+    <p class="sub" id="end-sub"></p>
+    <div id="end-res"></div>
+    <div class="row"><button id="end-again" class="big pink">▶ NEXT ROUND</button><button id="end-lobby" class="violet hidden">BACK TO LOBBY</button><button id="end-menu" class="grey">MENU</button></div>
+    <p class="tiny" id="end-t"></p>
+  </div>
+</section>
+
+<!-- pause -->
+<section id="scr-pause" class="screen hidden">
+  <div class="card">
+    <h2>MENU</h2>
+    <p class="tiny" id="pause-sub"></p>
+    <button id="p-resume" class="big pink wide">RESUME</button>
+    <div class="row"><button id="p-music" class="grey">♪ Music</button><button id="p-sfx" class="grey">🔊 Sound</button><button id="p-help" class="grey">? How to play</button></div>
+    <button id="p-quit" class="grey wide">QUIT TO TITLE</button>
+  </div>
+</section>
+
+<!-- help -->
+<section id="scr-help" class="screen hidden">
+  <div class="card wide help">
+    <h2>HOW TO PLAY</h2>
+    <p>Everyone is in the <b>dark</b>. You can only see a couple of metres around you, and the faint outlines of the neon tubes.</p>
+    <p><b class="pk">⚡ Every 5–20 seconds the neon FLASHES ON for 2 seconds.</b> The tubes buzz and stutter just before it happens — that's your warning.</p>
+    <div class="grid2">
+      <div><h3 class="pk">SEEKER</h3><p>You're blindfolded while the hiders run. Then hunt them down. Use the flash to spot them — their outline stays glowing for a moment after the lights go out. Listen for running footsteps. Get close and <b>click</b> to tag.</p></div>
+      <div><h3 class="cy">HIDER</h3><p>Get into a corner, behind something. <b>Crouch (C)</b> to be silent and hide behind low things. Running is loud. Seekers have <span class="red">red eyes</span> — you can always see them coming. Move in the dark, freeze in the flash.</p></div>
+    </div>
+    <p class="tiny">WASD / arrows move · mouse looks · Shift runs · C or Ctrl crouches · Click or Space tags · Tab scores · Enter chats (online) · Esc menu</p>
+    <div class="row"><button class="back pink">GOT IT</button></div>
+  </div>
+</section>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

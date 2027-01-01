@@ -1,0 +1,80 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #07090c; color: #e8e3d6; font-family: "Avenir Next", "Helvetica Neue", sans-serif; user-select: none; -webkit-user-select: none; }
+#scene, #scene3d { position: fixed; inset: 0; width: 100vw; height: 100vh; }
+.hidden { display: none !important; }
+.screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; }
+.sub { color: #a9a493; font-size: 14px; }
+.btn { font: 600 18px "Avenir Next", sans-serif; letter-spacing: 1px; color: #f1ead6; background: linear-gradient(#3a2e22, #221a12); border: 1px solid #6e573a; border-radius: 10px; padding: 12px 28px; margin: 6px; cursor: pointer; box-shadow: 0 4px 0 #120c07, 0 8px 20px rgba(0,0,0,.5); }
+.btn:hover { background: linear-gradient(#4b3b2a, #2b2117); }
+.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #120c07; }
+.btn.big { font-size: 26px; padding: 16px 64px; background: linear-gradient(#8a3d1c, #561f0c); border-color: #c0703a; }
+.btn.small { font-size: 14px; padding: 8px 16px; }
+
+#title { justify-content: center; background: radial-gradient(ellipse at center, rgba(0,0,0,.15), rgba(0,0,0,.6)); }
+.logo { text-align: center; line-height: .9; filter: drop-shadow(0 6px 20px rgba(0,0,0,.9)); }
+.logo span { display: block; font: 600 40px "Courier New", monospace; letter-spacing: 22px; color: #d9cfb2; }
+.logo b { display: block; font: 900 110px "Avenir Next Condensed", "Impact", sans-serif; letter-spacing: 4px; color: #d64a1f; background: linear-gradient(#ffb36b, #d64a1f 45%, #5a1206); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.tag { margin: 18px 0 26px; color: #b8b09a; font-size: 18px; letter-spacing: 1px; }
+.starbig { font: 700 34px "Avenir Next", sans-serif; color: #ffd36a; margin-bottom: 24px; text-shadow: 0 0 18px rgba(255,190,60,.5); }
+.starbig.small { font-size: 24px; margin: 0; }
+.opts { margin-top: 18px; }
+
+#map { padding: 34px 20px; background: rgba(0,0,0,.45); }
+.maphead { width: min(1100px, 100%); display: flex; align-items: center; justify-content: space-between; text-align: center; }
+.realm { font: 800 38px "Avenir Next Condensed", sans-serif; letter-spacing: 2px; color: #f0c98a; }
+.mapnav { display: flex; align-items: center; gap: 10px; margin-top: 30px; }
+#grid { display: grid; grid-template-columns: repeat(4, 210px); gap: 16px; }
+.lv { position: relative; height: 128px; padding: 14px; border-radius: 12px; background: linear-gradient(#2a241d, #17130f); border: 1px solid #54432f; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,.6); transition: transform .1s; }
+.lv:hover { transform: translateY(-3px); border-color: #c0703a; }
+.lv .n { font: 800 30px "Avenir Next Condensed", sans-serif; color: #f2e6c9; }
+.lv .t { font-size: 13px; color: #b9ad92; margin-top: 2px; }
+.lv .w { font-size: 12px; color: #8f8670; margin-top: 4px; }
+.lv .s { position: absolute; bottom: 10px; left: 14px; font-size: 20px; letter-spacing: 2px; color: #4a4033; }
+.lv .s i, .stars i, .sub i, td i { font-style: normal; color: #ffd36a; text-shadow: 0 0 8px rgba(255,190,60,.6); }
+u { text-decoration: none; color: #4a4033; }
+em { font-style: normal; font-weight: 800; margin-left: 6px; background: linear-gradient(90deg,#ff6a6a,#ffd36a,#7dff9a,#6ac8ff,#d58aff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.lv.boss { background: linear-gradient(#3a1a12, #1a0b07); border-color: #8a3d1c; }
+.lv.boss::after { content: "BOSS"; position: absolute; top: 12px; right: 12px; font: 800 11px sans-serif; letter-spacing: 2px; color: #ff7a45; }
+.lv.locked { opacity: .35; cursor: default; filter: grayscale(.8); }
+.lv.locked:hover { transform: none; border-color: #54432f; }
+.lv.next { border-color: #e08a3a; box-shadow: 0 0 0 2px rgba(224,138,58,.4), 0 6px 18px rgba(0,0,0,.6); }
+
+.hud { width: 100%; display: flex; justify-content: space-between; align-items: flex-start; padding: 16px 28px; background: linear-gradient(rgba(0,0,0,.7), rgba(0,0,0,0)); }
+.hl { width: 30%; } #gTitle { font: 700 22px "Avenir Next", sans-serif; }
+.hm { width: 34%; text-align: center; }
+.hpwrap { height: 14px; border-radius: 7px; background: rgba(0,0,0,.6); border: 1px solid #5a4630; overflow: hidden; margin-top: 6px; }
+#gHp { height: 100%; width: 100%; background: linear-gradient(#e85a2a, #8a1c08); transition: width .08s; }
+.hr { width: 30%; display: flex; justify-content: flex-end; gap: 22px; text-align: center; }
+.hr b { display: block; font: 700 28px "Avenir Next", sans-serif; } .hr span { font-size: 11px; letter-spacing: 1px; color: #a9a493; }
+#count { position: absolute; top: 30%; font: 900 140px "Avenir Next Condensed", sans-serif; color: #fff2d0; text-shadow: 0 0 30px rgba(255,150,60,.8); pointer-events: none; }
+
+#panel { position: absolute; bottom: calc(24px + 300px * var(--kbs, 1)); transform-origin: bottom center; transform: scale(var(--ps, 1)); width: min(1040px, 92vw); padding: 20px 30px; border-radius: 14px; background: linear-gradient(rgba(236,228,206,.96), rgba(214,204,180,.96)); box-shadow: 0 12px 40px rgba(0,0,0,.7), inset 0 1px 0 #fff; }
+#textwin { height: calc(3 * 52px); overflow: hidden; position: relative; }
+#text { font: 500 32px/52px "Menlo", "SF Mono", monospace; color: #6e665a; white-space: pre-wrap; word-break: normal; transition: transform .18s; }
+#text .c { position: relative; }
+#text .ok { color: #2e2a24; }
+#text .bad { color: #b2240e; background: rgba(210,40,10,.15); border-radius: 3px; }
+#text .fixed { color: #a8641a; background: rgba(220,140,30,.13); border-radius: 3px; }
+#text .cur { background: rgba(60,40,20,.12); border-radius: 3px; }
+#text .cur::after { content: ""; position: absolute; left: 0; right: 0; bottom: 4px; height: 3px; background: #2e2a24; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+#panel.shake #textwin { animation: shake .18s; }
+@keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+
+#kb { position: absolute; bottom: 14px; transform: scale(var(--kbs, 1)); transform-origin: bottom center; padding: 10px; border-radius: 14px; background: linear-gradient(#2b2d31, #17181b); box-shadow: 0 14px 40px rgba(0,0,0,.8), inset 0 1px 0 #44474d; }
+.kr { display: flex; gap: 6px; margin: 6px 0; }
+.k { height: 46px; min-width: 46px; border-radius: 7px; background: linear-gradient(#3e4146, #2a2c30); box-shadow: 0 3px 0 #0e0f11, inset 0 1px 0 #5a5d63; color: #c9c9c9; font: 500 14px "Helvetica Neue", sans-serif; display: flex; align-items: center; justify-content: center; transition: transform .04s, box-shadow .04s; }
+.k.dn { transform: translateY(3px); box-shadow: 0 0 0 #0e0f11, inset 0 1px 0 #4a4d53; background: linear-gradient(#36393e, #25272a); }
+.k.home::after { content: ""; position: absolute; }
+
+.overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.card { min-width: 460px; padding: 30px 40px; text-align: center; border-radius: 16px; background: linear-gradient(#262019, #14100c); border: 1px solid #5a4630; box-shadow: 0 20px 60px rgba(0,0,0,.8); display: flex; flex-direction: column; align-items: center; }
+.card h2 { margin: 0 0 6px; font: 800 40px "Avenir Next Condensed", sans-serif; letter-spacing: 1px; color: #f0c98a; }
+.stars { font-size: 54px; letter-spacing: 8px; margin: 14px 0 8px; color: #3c3226; }
+.stars i { display: inline-block; color: #ffd36a; text-shadow: 0 0 18px rgba(255,190,60,.8); animation: pop .35s ease-out; }
+@keyframes pop { 0% { transform: scale(2.2); } 100% { transform: scale(1); } }
+.stats { display: flex; gap: 36px; margin: 8px 0 10px; } .stats b { display: block; font: 700 32px "Avenir Next", sans-serif; } .stats span { font-size: 12px; color: #a9a493; }
+.row { display: flex; align-items: center; margin-top: 12px; }
+.keys { margin-top: 8px; font-size: 12px; }
+#saved { position: fixed; right: 18px; bottom: 14px; font: 700 13px sans-serif; letter-spacing: 2px; color: #ffd36a; opacity: 0; transition: opacity .3s; pointer-events: none; }
+#saved.on { opacity: .9; }

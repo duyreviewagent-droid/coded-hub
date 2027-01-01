@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "phonk", "home": "/coded-hub/", "apps": [{"id": "phonk", "pad": null}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phonk Vault</title>
+<style>
+:root{
+  --bg:#07060b; --panel:#110f18; --panel2:#17141f; --line:#2a2436; --text:#efeaf7; --dim:#9a90ad; --accent:#b45cff; --hot:#ff3b6b;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+#app{display:grid;grid-template-columns:290px 1fr;height:100vh}
+/* sidebar */
+#side{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#brand{padding:34px 20px 14px;display:flex;align-items:center;gap:10px}
+#brand .logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--hot),var(--accent));display:grid;place-items:center;font-weight:900;font-size:18px;box-shadow:0 0 24px #b45cff66}
+#brand h1{margin:0;font-size:19px;letter-spacing:.5px}
+#brand small{display:block;color:var(--dim);font-size:11px;letter-spacing:1.5px;text-transform:uppercase}
+#search{margin:4px 16px 10px;padding:9px 12px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--text);outline:none}
+#search:focus{border-color:var(--accent)}
+#list{overflow-y:auto;padding:0 10px 20px;flex:1}
+.group{margin:16px 8px 6px;font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:var(--dim)}
+.item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:10px;padding:8px 10px;margin:2px 0}
+.item:hover{background:var(--panel2)}
+.item.on{background:var(--panel2);border-color:var(--line)}
+.item .dot{width:10px;height:10px;border-radius:50%;flex:none}
+.item .nm{flex:1;font-weight:600}
+.item .bp{color:var(--dim);font-size:11px;font-variant-numeric:tabular-nums}
+.item .eq{display:none;gap:2px;align-items:flex-end;height:12px}
+.item.playing .eq{display:flex}.item.playing .bp{display:none}
+.eq i{width:3px;background:currentColor;animation:eq .6s infinite alternate}
+.eq i:nth-child(2){animation-delay:.2s}.eq i:nth-child(3){animation-delay:.4s}
+@keyframes eq{from{height:2px}to{height:12px}}
+/* main */
+#main{overflow-y:auto;min-height:0;position:relative}
+#hero{position:relative;padding:44px 40px 26px;overflow:hidden}
+#hero::before{content:"";position:absolute;inset:0;background:radial-gradient(900px 300px at 10% 0%,var(--c,#b45cff)44,transparent 70%);pointer-events:none}
+#kicker{position:relative;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--c)}
+#title{position:relative;margin:4px 0 6px;font-size:52px;line-height:1.05;font-weight:900;letter-spacing:-1px}
+#aka{position:relative;color:var(--dim);font-size:15px}
+#tags{position:relative;display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.tag{padding:4px 10px;border-radius:99px;background:#ffffff0d;border:1px solid var(--line);font-size:12px;color:#d9d0e8}
+#controls{position:relative;display:flex;align-items:center;gap:14px;margin-top:24px;flex-wrap:wrap}
+#play{width:64px;height:64px;border-radius:50%;border:0;background:var(--c);display:grid;place-items:center;box-shadow:0 0 30px var(--c);transition:transform .1s}
+#play:active{transform:scale(.94)}
+#play svg{width:26px;height:26px;fill:#0a0710}
+.seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:3px}
+.seg button{border:0;background:none;padding:7px 13px;border-radius:8px;color:var(--dim);font-weight:600;font-size:13px}
+.seg button.on{background:var(--panel2);color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
+#vol{accent-color:var(--c);width:110px}
+.lbl{color:var(--dim);font-size:12px}
+#note{position:relative;margin-top:12px;color:var(--dim);font-size:12px}
+/* visual + grid */
+#stage{margin:0 40px;background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+#viz{display:block;width:100%;height:120px}
+#grid{padding:8px 16px 16px;display:grid;gap:4px}
+.row{display:grid;grid-template-columns:150px 1fr;align-items:center;gap:10px}
+.row .name{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;border:0;background:none;padding:2px 0;text-align:left}
+.row .name .sw{width:28px;height:16px;border-radius:9px;background:var(--line);position:relative;flex:none;transition:background .15s}
+.row .name .sw::after{content:"";position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:50%;background:#fff;transition:left .15s}
+.row:not(.muted) .name .sw{background:var(--c)}
+.row:not(.muted) .name .sw::after{left:14px}
+.row.muted .cells{opacity:.25}
+.cells{display:grid;gap:3px}
+.cell{height:16px;border-radius:3px;background:#ffffff08}
+.cell.beat{background:#ffffff12}
+.cell.hit{background:var(--c);opacity:.55}
+.cell.hold{background:var(--c);opacity:.22}
+.cell.now{outline:2px solid #fff;outline-offset:-1px}
+.cell.hit.now{opacity:1;box-shadow:0 0 10px var(--c)}
+/* info */
+#realwrap{margin:0 40px 18px}
+#info{display:grid;grid-template-columns:1.35fr 1fr;gap:18px;padding:22px 40px 50px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 22px}
+.card h3{margin:0 0 10px;font-size:12px;letter-spacing:1.8px;text-transform:uppercase;color:var(--c)}
+.card p{margin:0 0 10px;color:#ddd5ea}
+.card ul{margin:0;padding-left:0;list-style:none}
+.card li{padding:6px 0;border-top:1px solid var(--line);color:#ddd5ea}
+.card li:first-child{border-top:0}
+.card li b{color:var(--text)}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:6px 16px}
+.facts dt{color:var(--dim)}.facts dd{margin:0;font-weight:600}
+.span2{grid-column:1/-1}
+a.ext{display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:8px 14px;border-radius:9px;background:#ffffff0d;border:1px solid var(--line);color:var(--text);text-decoration:none;font-weight:600;font-size:13px}
+a.ext:hover{border-color:var(--c)}
+.goto{border:1px solid var(--line);background:#ffffff0d;border-radius:9px;padding:8px 14px;font-weight:600;font-size:13px;margin:6px 8px 0 0}
+.goto:hover{border-color:var(--c)}
+.fact{font-size:15px;color:var(--text)!important}
+.songs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:6px}
+.song{display:flex;align-items:center;gap:12px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px;text-align:left;width:100%;position:relative;overflow:hidden}
+.song:hover{border-color:var(--c)}
+.song.on{border-color:var(--c);box-shadow:0 0 18px -6px var(--c)}
+.song img{width:52px;height:52px;border-radius:8px;flex:none;background:#000;object-fit:cover}
+.song .t{flex:1;min-width:0}
+.song .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song .t span{display:block;color:var(--dim);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song .pi{width:32px;height:32px;border-radius:50%;background:var(--c);color:#0a0710;display:grid;place-items:center;flex:none;font-size:13px;font-weight:900}
+.song .full{flex:none;font-size:10px;font-weight:800;letter-spacing:1px;padding:5px 7px;border-radius:6px;border:1px solid var(--c);color:var(--c);text-decoration:none;cursor:pointer}
+.song .full:hover{background:var(--c);color:#0a0710}
+.song{cursor:pointer}
+.song .bar{position:absolute;left:0;bottom:0;height:3px;background:var(--c);width:0}
+.realhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.realhead h3{margin:0!important;flex:1}
+#songq{padding:8px 12px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--text);outline:none;width:230px}
+#songq:focus{border-color:var(--c)}
+.small{color:var(--dim);font-size:12px;margin-top:8px}
+#err{display:none;position:fixed;bottom:10px;right:10px;background:#a00;padding:8px 12px;border-radius:8px;z-index:9}
+@media (max-width:900px){#app{grid-template-columns:1fr}#side{display:none}#info{grid-template-columns:1fr}#title{font-size:38px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <div id="brand"><div class="logo">P</div><div><h1>Phonk Vault</h1><small>Funk · Phonk · Roots</small></div></div>
+    <input id="search" placeholder="Search styles…" autocomplete="off">
+    <div id="list"></div>
+  </aside>
+  <main id="main">
+    <section id="hero">
+      <div id="kicker"></div>
+      <div id="title"></div>
+      <div id="aka"></div>
+      <div id="tags"></div>
+      <div id="controls">
+        <button id="play" title="Play / stop (Space)"><svg viewBox="0 0 24 24"><path id="playIcon" d="M7 4l14 8-14 8z"/></svg></button>
+        <div class="seg" id="speed">
+          <button data-s="0.8">Slowed + Reverb</button>
+          <button data-s="1" class="on">Normal</button>
+          <button data-s="1.22">Sped Up</button>
+        </div>
+        <span class="lbl">Volume</span><input id="vol" type="range" min="0" max="1" step="0.01" value="0.8">
+      </div>
+      <div id="note"></div>
+    </section>
+    <section id="realwrap"></section>
+    <section id="stage">
+      <canvas id="viz"></canvas>
+      <div id="grid"></div>
+    </section>
+    <section id="info"></section>
+  </main>
+</div>
+<div id="err"></div>
+<script>
+"use strict";
+/* ============================================================
+   GENRE DATA
+   Drum layers (kick snare clap hat ohat): 16 chars, x = hit, o = soft hit, . = rest
+   Melodic layers: 16 tokens, number = semitones from the root, _ = hold, . = rest
+   ============================================================ */
+const LAYER_INFO = {
+  kick:{name:"Kick", what:"The low thump that hits on the beat."},
+  snare:{name:"Snare", what:"The crack on beats 2 and 4 (or 3 in half-time)."},
+  clap:{name:"Clap", what:"A layered hand-clap. Phonk and funk both lean on the 808 clap."},
+  hat:{name:"Hi-hat", what:"Fast ticking that sets the groove and swing."},
+  ohat:{name:"Open hat", what:"The longer 'tsss' that lifts the offbeats."},
+  bass:{name:"808 Bass", what:"A long, booming 808 bass. Distorting it gives that blown-out car-speaker sound."},
+  cowbell:{name:"Cowbell", what:"The Roland TR-808 cowbell, tuned to notes and played as a melody. It's the signature phonk sound."},
+  tom:{name:"Tamborzão", what:"Tom and conga-style hits that form the backbone of Brazilian funk."},
+  tuin:{name:"Tuin / Zap", what:"Piercing pitch-drop zaps and sirens, common in automotivo and bruxaria."},
+  vox:{name:"Vocal Chop", what:"A synthesized voice. Real tracks use chopped vocal samples here."},
+  clav:{name:"Synth Stab", what:"Short, bright keyboard stabs that carry the hook."},
+  slap:{name:"Slap Bass", what:"A plucky, popping bass line. It's the heart of 70s funk."},
+  pad:{name:"Dark Pad", what:"A spooky chord pad that sets the mood underneath."},
+};
+const DRUMS = new Set(["kick","snare","clap","hat","ohat"]);
+const OCT = {bass:0, tom:12, cowbell:36, tuin:48, vox:24, clav:24, slap:12, pad:24};
+
+const GENRES = [
+/* ---------------- PHONK ---------------- */
+{ id:"memphis", group:"Phonk", name:"Memphis Rap", aka:"The 90s cassette sound that phonk grew from", color:"#9a7dff",
+  origin:"Memphis, Tennessee, USA", era:"Early–mid 1990s", tempo:"~65–75 BPM (often felt double-time)",
+  tags:["lo-fi cassette","dark","808 cowbell","triplet flows","horror samples"],
+  about:["Before there was phonk, there was underground Memphis rap. Local artists recorded on cheap gear and sold mixtapes hand to hand, which gave the music its murky, hissy, lo-fi sound.",
+         "The beats were dark and minimal: Roland TR-808 drums, eerie keys, horror-movie samples and fast, rolling triplet raps. Decades later, phonk producers sampled those tapes and their vocals constantly."],
+  artists:["Three 6 Mafia (DJ Paul & Juicy J)","DJ Spanish Fly","Tommy Wright III","Kingpin Skinny Pimp","Gangsta Pat"],
+  fact:"Most of these tapes were sold locally and never had a big release, so phonk producers spent years digging up rare copies to sample.",
+  search:"Memphis rap 90s tape",
+  beat:{bpm:68, root:41, swing:.12, kk:{hi:120,lo:42,dec:.55,dist:0}, bassDist:.2, lofi:true, reverb:.25, vowel:"o",
+    kick:"x.......x.x.....", snare:"....x.......x...", hat:"x.xxx.x.x.xxx.x.",
+    cowbell:"0 . . 0 . . 0 . . . 0 . 0 . . .",
+    bass:"0 _ _ _ _ _ _ _ -2 _ -4 _ _ _ _ _",
+    pad:"0 _ _ _ _ _ _ _ 1 _ _ _ _ _ _ _" }},
+
+{ id:"phonk", group:"Phonk", name:"Classic Phonk", aka:"Also called rare phonk or old-school phonk", color:"#c06bff",
+  origin:"Miami & the SoundCloud underground", era:"Early 2010s →", tempo:"~70–80 BPM half-time (counted 140–160)",
+  tags:["Memphis vocal samples","cowbell","jazzy / soul loops","cassette grit","SoundCloud"],
+  about:["SpaceGhostPurrp and his crew Raider Klan made 'phonk' popular as a name. He's said that \"phonk is slang for funk,\" pointing back to the G-funk and Memphis sounds it borrowed from.",
+         "Classic phonk mixes chopped Memphis rap vocals with old soul and jazz loops, 808 drums and a gritty, tape-worn sound. It grew on SoundCloud through the 2010s before drift phonk took it mainstream."],
+  artists:["SpaceGhostPurrp","DJ Smokey","Soudiere","Mythic","Ghostface Playa"],
+  fact:"The name started as a stylized spelling: phonk is a way of writing \"funk.\"",
+  search:"classic phonk",
+  beat:{bpm:74, root:42, swing:.1, kk:{hi:130,lo:44,dec:.6,dist:.1}, bassDist:.35, lofi:true, reverb:.2, vowel:"a",
+    kick:"x.....x...x..x..", snare:"....x.......x...", hat:"x.x.x.x.x.x.xxxx",
+    cowbell:"0 . 0 . 3 . 0 . 5 . 3 . 0 . -2 .",
+    bass:"0 _ _ _ _ _ 0 _ _ _ -2 _ _ 3 _ _",
+    vox:"0 _ . . . . . . -2 _ . . . . . ." }},
+
+{ id:"drift", group:"Phonk", name:"Drift Phonk", aka:"The car-video phonk that blew up on TikTok", color:"#ff3b6b",
+  origin:"Global, with a huge Russian & Eastern European scene", era:"~2020 →", tempo:"~120–140 BPM",
+  tags:["distorted cowbell lead","blown-out 808","car / drift edits","aggressive","TikTok"],
+  about:["Drift phonk took the cowbell and 808 from classic phonk, turned everything up and drowned it in distortion. It became the soundtrack to car-drifting clips, gym videos and edits online.",
+         "The cowbell carries a fast, catchy melody, the 808 bass is crushed until it buzzes, and the drums hit hard and simple. It's built for loud speakers and short, high-energy videos."],
+  artists:["Kordhell","DVRST","PlayaPhonk","Ghostface Playa","INTERWORLD"],
+  fact:"Kordhell's \"Murder In My Mind\" and DVRST's \"Close Eyes\" were two of the tracks that pushed phonk onto the global charts.",
+  search:"drift phonk",
+  beat:{bpm:128, root:40, swing:0, kk:{hi:160,lo:45,dec:.45,dist:.5}, bassDist:.85, cowDist:.6, reverb:.12,
+    kick:"x..x..x...x..x..", snare:"....x.......x...", hat:"x.x.x.x.x.x.x.xx",
+    cowbell:"0 0 . 0 3 . 0 . 7 7 . 5 3 . 2 .",
+    bass:"0 _ _ 0 _ _ -2 _ _ _ -4 _ _ -5 _ _" }},
+
+{ id:"brphonk", group:"Phonk", name:"Brazilian Phonk", aka:"Funk + phonk, the 'MONTAGEM' wave", color:"#2bd97c",
+  origin:"Brazil, then everywhere", era:"~2022 →", tempo:"~125–135 BPM",
+  tags:["tamborzão drums","cowbell melodies","vocal chops","'MONTAGEM' titles","slowed / sped up"],
+  about:["Brazilian phonk mixes Brazilian funk's drum patterns and chopped vocals with phonk's cowbell melodies and distorted 808s. Many track titles start with \"MONTAGEM\", a funk word for a track built from chopped-up samples.",
+         "It went viral through edits and short videos, with slowed, ultra-slowed and sped-up versions everywhere. The style has also stirred debate in Brazil over who gets credit, since much of the sound comes straight from funk made in the favelas."],
+  artists:["Many anonymous / one-off uploads","Producers from Brazil, Russia, Europe & beyond"],
+  fact:"A lot of what the world calls \"Brazilian phonk\" Brazilians would simply call funk, especially funk automotivo and montagens.",
+  search:"brazilian phonk montagem",
+  beat:{bpm:130, root:40, swing:.04, kk:{hi:150,lo:45,dec:.45,dist:.45}, bassDist:.8, cowDist:.45, reverb:.15, vowel:"e",
+    kick:"x.....x.x.....x.", clap:"....x.......x...", hat:"..x...x...x...x.",
+    tom:"0 . . 7 . 5 . . . . . 7 . 5 . .",
+    cowbell:"0 . 0 3 . 0 . 7 . 5 . 3 0 . 0 .",
+    tuin:". . . . . . . . . . . . . . 0 .",
+    bass:"0 _ _ _ _ _ 0 _ 0 _ _ _ _ _ -2 _",
+    vox:". . 0 . . . . . . . 0 . . . . ." }},
+
+/* ---------------- BRAZILIAN FUNK ---------------- */
+{ id:"carioca", group:"Brazilian Funk", name:"Funk Carioca", aka:"Baile funk, the original Brazilian funk", color:"#ffb020",
+  origin:"Rio de Janeiro, Brazil", era:"Late 1980s →", tempo:"~125–135 BPM",
+  tags:["baile parties","Miami bass roots","tamborzão","MC chants","favela sound systems"],
+  about:["Funk carioca was born in Rio's favelas when DJs at huge street parties called bailes played Miami bass records. Local MCs began rapping over them in Portuguese, and Brazilian producers built their own beats.",
+         "Its signature groove became the tamborzão, a rolling pattern of toms and congas over an 808 kick. 'Funk' here means this Brazilian style, not 70s American funk."],
+  artists:["DJ Marlboro","Furacão 2000 (sound system & label)","Anitta","Ludmilla","MC Marcinho"],
+  fact:"An early funk beat called the \"Volt Mix\" was used on so many records that it's still recognized in bailes today.",
+  search:"funk carioca baile funk",
+  beat:{bpm:130, root:43, swing:.05, kk:{hi:140,lo:46,dec:.4,dist:.1}, bassDist:.2, reverb:.1, vowel:"e",
+    kick:"x..x...x..x.....", clap:"....x.......x...", hat:"..x...x...x...x.",
+    tom:". . . . . . 0 . . . . . 7 . 5 .",
+    bass:"0 _ . . . . . . . . 0 _ . . . .",
+    vox:". . . . . . . . . . . . . . 0 ." }},
+
+{ id:"f150", group:"Brazilian Funk", name:"Funk 150 BPM", aka:"Rio funk, sped way up", color:"#ff7a1a",
+  origin:"Rio de Janeiro, Brazil", era:"Mid-2010s →", tempo:"~150 BPM",
+  tags:["fast","rapid tamborzão","Baile da Gaiola","dance"],
+  about:["In the mid-2010s, Rio DJs pushed funk's tempo up to around 150 BPM. The faster beat changed how people danced and made parties wilder.",
+         "DJ Rennan da Penha and the Baile da Gaiola party in Rio are closely tied to the 150 sound."],
+  artists:["Rennan da Penha","MC Kevin o Chris","DJ Polyvox"],
+  fact:"The genre is named after its tempo, so the number is the whole idea.",
+  search:"funk 150 bpm",
+  beat:{bpm:150, root:45, swing:.03, kk:{hi:150,lo:48,dec:.32,dist:.15}, bassDist:.25, reverb:.08, vowel:"e",
+    kick:"x..x..x.x..x..x.", clap:"....x.......x...", hat:"oooooooooooooooo",
+    tom:". . 0 . . . 7 . . . 0 . . 5 . .",
+    bass:"0 _ . 0 _ . . . 0 _ . . . . . .",
+    vox:"0 . . . . . . . . . . . . . . ." }},
+
+{ id:"mandelao", group:"Brazilian Funk", name:"Funk Mandelão", aka:"Minimal, heavy São Paulo funk", color:"#e03cff",
+  origin:"São Paulo, Brazil", era:"Late 2010s →", tempo:"~125–135 BPM",
+  tags:["minimal","heavy 808","repetitive","São Paulo bailes"],
+  about:["Mandelão is São Paulo's stripped-down, heavy funk. It uses very few sounds, mostly a hard kick, a booming bass and a repeated vocal or synth hit, and loops them until they hypnotize.",
+         "It grew up in São Paulo's baile scene and feeds straight into automotivo and the global 'Brazilian phonk' sound."],
+  artists:["São Paulo baile DJs & producers","DJ GBR","MC Lan"],
+  fact:"Less is more: some mandelão tracks are little more than a kick, a bass and one vocal chop.",
+  search:"funk mandelão",
+  beat:{bpm:130, root:38, swing:0, kk:{hi:150,lo:42,dec:.6,dist:.55}, bassDist:.7, reverb:.12, vowel:"a",
+    kick:"x..x..x...x..x..", clap:"....x.......x...",
+    bass:"0 _ _ 0 _ _ 0 _ _ _ 0 _ _ 0 _ _",
+    clav:". . . . . . . . 12 . . . . . . .",
+    vox:"0 . . . . . . . . . . . . . . ." }},
+
+{ id:"auto", group:"Brazilian Funk", name:"Funk Automotivo", aka:"Built for car speaker walls", color:"#00d0ff",
+  origin:"São Paulo, Brazil", era:"2010s → (global ~2023)", tempo:"~125–135 BPM",
+  tags:["paredão speaker walls","ultra-distorted bass","tuin zaps","car culture","viral"],
+  about:["Automotivo is made for 'paredões', walls of speakers built into cars and blasted at street gatherings. The bass is pushed into heavy distortion, and piercing high-pitched synth zaps cut through outdoors.",
+         "Around 2023, automotivo-style tracks went global in edits and phonk playlists. Its sound is the base of much of what people online call Brazilian phonk."],
+  artists:["Many São Paulo producers","Viral 'automotivo' & 'montagem' uploads"],
+  fact:"Some car sound systems in these scenes are louder than a rock concert. The music is mixed to survive that.",
+  search:"funk automotivo",
+  beat:{bpm:130, root:38, swing:0, kk:{hi:170,lo:44,dec:.45,dist:.8}, bassDist:1, reverb:.1, tuinDist:.6,
+    kick:"x..x..x.x..x..x.", clap:"....x.......x...", hat:"..x...x...x...x.",
+    tuin:"0 . . . 0 . . . 0 . . 0 . . 0 .",
+    bass:"0 _ _ 0 _ _ 0 _ 0 _ _ 0 _ _ -2 _",
+    tom:". . . . . . . . . . 5 . . . . ." }},
+
+{ id:"bruxaria", group:"Brazilian Funk", name:"Funk Bruxaria", aka:"'Witchcraft funk': dark, eerie, distorted", color:"#7b2bff",
+  origin:"São Paulo, Brazil", era:"~2020 →", tempo:"~125–135 BPM",
+  tags:["horror samples","sirens","dark pads","heavy distortion","creepy"],
+  about:["Bruxaria means 'witchcraft'. It's funk at its darkest: horror-movie sounds, sirens, creepy chants and detuned synths over a distorted funk beat.",
+         "It sits close to mandelão and automotivo but leans hard into a spooky, chaotic mood. A lot of the darker 'funk' and 'MORTIS'-style phonk uploads online borrow from it."],
+  artists:["São Paulo underground producers","Many anonymous uploads"],
+  fact:"Bruxaria tracks often sound unfinished or glitchy on purpose. The chaos is part of the style.",
+  search:"funk bruxaria",
+  beat:{bpm:128, root:39, swing:0, kk:{hi:150,lo:40,dec:.55,dist:.6}, bassDist:.8, reverb:.45, tuinDist:.3, vowel:"u", padDim:true,
+    kick:"x.....x...x.....", clap:"....x.......x...",
+    tom:". . . 0 . . . . . . . 1 . 0 . .",
+    tuin:". . . . . . . . 0 _ _ _ . . . .",
+    bass:"0 _ _ _ _ _ 0 _ _ _ 1 _ _ _ _ _",
+    pad:"0 _ _ _ _ _ _ _ 1 _ _ _ _ _ _ _",
+    vox:"0 _ _ . . . . . . . . . -1 _ _ ." }},
+
+{ id:"montagem", group:"Brazilian Funk", name:"Montagem", aka:"Tracks stitched from chopped samples", color:"#ff5ec4",
+  origin:"Brazil (Rio & São Paulo)", era:"1990s → today", tempo:"~125–135 BPM",
+  tags:["chopped vocals","sample collage","repetition","DJ edits"],
+  about:["'Montagem' means 'montage'. In funk, it's a track built by chopping up samples, such as vocals, movie lines, other songs and sound effects, and firing them over a funk beat.",
+         "It's an old funk tradition, and in the 2020s the word became famous worldwide because so many viral Brazilian phonk tracks put \"MONTAGEM\" in their titles."],
+  artists:["Funk DJs across Rio & São Paulo","Viral 'MONTAGEM ...' uploads"],
+  fact:"Montagens are often built from tiny one-second vocal chops played over and over like an instrument.",
+  search:"montagem funk",
+  beat:{bpm:130, root:41, swing:.04, kk:{hi:150,lo:45,dec:.42,dist:.35}, bassDist:.5, reverb:.15, vowel:"a",
+    kick:"x..x..x...x..x..", clap:"....x.......x...", hat:"..x...x...x...x.",
+    vox:"0 . 0 . 3 . . 0 . 5 . 3 . 0 . .",
+    tom:". . . . . . 7 . . . . . . . 5 .",
+    bass:"0 _ _ _ _ _ 0 _ _ _ -2 _ _ _ _ _" }},
+
+{ id:"brega", group:"Brazilian Funk", name:"Brega Funk", aka:"Recife's bouncy funk", color:"#ffd23c",
+  origin:"Recife, Pernambuco, Brazil", era:"2010s →", tempo:"Mid-tempo, bouncy",
+  tags:["passinho dance","bright synths","northeast Brazil","catchy"],
+  about:["Brega funk comes from Recife in northeast Brazil. It mixes 'brega', a romantic popular music style, with funk beats, giving a bouncier, sweeter, more melodic groove.",
+         "It's tied to a fast footwork dance called 'passinho', and in the late 2010s brega funk songs became national hits."],
+  artists:["MC Loma e as Gêmeas Lacração","Shevchenko e Elloco","Dadá Boladão"],
+  fact:"MC Loma e as Gêmeas Lacração's \"Envolvimento\" (2018) went viral across Brazil and helped put brega funk on the map.",
+  search:"brega funk",
+  beat:{bpm:92, root:43, swing:.08, kk:{hi:140,lo:48,dec:.35,dist:0}, bassDist:.15, reverb:.12, vowel:"e",
+    kick:"x.....x...x.....", snare:"....x.......x...", hat:"x.x.x.x.x.x.x.x.",
+    tom:". . 0 . 0 . . . . . 0 . 7 . 5 .",
+    clav:"0 . 4 . 7 . 4 . 5 . 9 . 7 . 4 .",
+    bass:"0 _ . . . . 0 . . . 5 _ . . . ." }},
+
+{ id:"ostentacao", group:"Brazilian Funk", name:"Funk Ostentação", aka:"'Show-off funk' about money & style", color:"#e8c45c",
+  origin:"São Paulo, Brazil", era:"Late 2000s–2010s", tempo:"~125–130 BPM",
+  tags:["lyrics about luxury","brand names","smooth beats","music videos"],
+  about:["Ostentação means 'ostentation', or showing off. The style is defined more by its lyrics than its beat: songs about brand-name clothes, cars, motorcycles, gold and the dream of getting rich.",
+         "It took São Paulo funk into big-budget music videos and onto YouTube in the early 2010s."],
+  artists:["MC Guimê","MC Daleste","MC Lon"],
+  fact:"Ostentação videos were huge on YouTube and helped São Paulo become a funk powerhouse next to Rio.",
+  search:"funk ostentação",
+  beat:{bpm:128, root:45, swing:.05, kk:{hi:140,lo:46,dec:.4,dist:0}, bassDist:.1, reverb:.15, vowel:"e",
+    kick:"x..x...x..x.....", clap:"....x.......x...", hat:"x.x.x.x.x.x.x.x.",
+    clav:"0 . . 7 . . 12 . . 7 . . 10 . 7 .",
+    bass:"0 _ . . . . . 0 . . 5 _ . . . ." }},
+
+/* ---------------- ROOTS ---------------- */
+{ id:"miami", group:"Roots", name:"Miami Bass", aka:"The booming 808 sound that birthed Brazilian funk", color:"#3cc8ff",
+  origin:"Miami, Florida, USA", era:"1980s–90s", tempo:"~125–135 BPM",
+  tags:["TR-808","long boomy bass","party rap","car audio"],
+  about:["Miami bass, or booty bass, is 1980s party hip-hop built on the Roland TR-808, with very long, deep bass kicks designed to rattle car trunks.",
+         "When these records reached Rio's bailes, they became the starting point for funk carioca, so Miami bass is the grandparent of everything in the Brazilian funk section."],
+  artists:["2 Live Crew","Maggotron","DJ Magic Mike","Afro-Rican"],
+  fact:"Miami bass helped kick off car-audio 'bass competitions' where people built systems just to play these records.",
+  search:"miami bass 80s",
+  beat:{bpm:128, root:36, swing:.05, kk:{hi:110,lo:40,dec:1,dist:0}, bassDist:0, reverb:.1,
+    kick:"x......x..x.....", clap:"....x.......x...", hat:"x.x.x.x.x.x.x.xx",
+    cowbell:". . 0 . . . 0 . . . . . . 0 . .",
+    bass:"0 _ _ _ _ _ _ 0 _ _ 0 _ _ _ _ _" }},
+
+{ id:"usfunk", group:"Roots", name:"Funk (70s)", aka:"The original funk: groove, slap bass & 'the one'", color:"#ff8a3c",
+  origin:"USA", era:"Mid-1960s–1970s", tempo:"~95–115 BPM",
+  tags:["slap bass","clavinet","horn stabs","on the one","live band"],
+  about:["American funk took soul and R&B and focused everything on the groove. It puts heavy weight on the first beat of each bar ('the one'), with tight syncopated bass, choppy guitars and keys, and horn stabs.",
+         "Funk shaped hip-hop, disco, G-funk and, eventually, phonk, which is literally named after it."],
+  artists:["James Brown","Parliament-Funkadelic","Sly & the Family Stone","Bootsy Collins","Chaka Khan & Rufus"],
+  fact:"James Brown's drum breaks are some of the most-sampled recordings in music history.",
+  search:"70s funk james brown parliament",
+  beat:{bpm:106, root:40, swing:.1, kk:{hi:110,lo:55,dec:.22,dist:0}, reverb:.08, live:true,
+    kick:"x.....x...x....x", snare:"....x..o.o..x...", hat:"xoxoxoxoxoxoxoxo",
+    slap:"0 . 12 . . 0 . 10 . 0 . . 7 . 10 12",
+    clav:". . 7 . . 7 . . . 7 . 7 . . 7 ." }},
+];
+
+/* Songs the user asked about. We can't stream the real recordings, so each one links out and plays a beat in its closest style. */
+const TRACKS = [
+{ id:"gozalo", group:"Tracks You Asked About", track:true, name:"GOZALO", aka:"Track by Ariis · phonk", color:"#2bd97c",
+  like:"brphonk", likeSpeed:1,
+  origin:"Online phonk scene", era:"December 2025", tempo:"Phonk / Brazilian-phonk feel",
+  tags:["Ariis","phonk","super slowed version too","producer 'type' sounds"],
+  about:["\"GOZALO\" is a phonk track by Ariis, released in December 2025, with a \"Super Slowed\" version going around as well.",
+         "The name has also caught on with producers: sample-pack sites sell 'Gozalo shot' and 'Gozalo type' one-shots (phonk leads and stabs), so the sound itself became a reference other people chase."],
+  artists:["Ariis"],
+  fact:"When producers name sounds after a track ('Gozalo type'), the track has become a style marker in that scene.",
+  search:"Ariis GOZALO" },
+{ id:"mortis", group:"Tracks You Asked About", track:true, name:"MORTIS FUNK", aka:"Dark phonk-funk upload · ultra slowed", color:"#7b2bff",
+  like:"bruxaria", likeSpeed:0.8,
+  origin:"Online phonk scene", era:"2020s", tempo:"Ultra slowed",
+  tags:["dark funk","ultra slowed","phonk upload"],
+  about:["\"MORTIS FUNK (ULTRA SLOWED)\" turns up on music sites as a phonk upload (credited on Last.fm to GPhonk73). Details about its original artist and release are hard to pin down, which is common for viral phonk edits.",
+         "By its name and sound it fits the dark side of funk/phonk, close to funk bruxaria played ultra slowed, so that's the style this button plays."],
+  artists:["GPhonk73 (as listed on Last.fm)"],
+  fact:"'Ultra slowed' versions drop the speed and pitch way down. It's the same idea as the 'Slowed + Reverb' button here.",
+  search:"MORTIS FUNK ultra slowed" },
+{ id:"shenanigans", group:"Tracks You Asked About", track:true, name:"FUNK SHENANIGANS", aka:"Track by Nisvanis & JXXR · funk / phonk", color:"#ff5ec4",
+  like:"brphonk", likeSpeed:1,
+  origin:"Online phonk / funk scene", era:"July 2026", tempo:"Funk / Brazilian-phonk feel",
+  tags:["Nisvanis","JXXR","slowed / ultra slowed / sped up versions","2026"],
+  about:["\"FUNK SHENANIGANS\" is a track by Nisvanis & JXXR, released on July 3, 2026.",
+         "Like most viral funk/phonk tracks, it was released alongside Slowed, Super Slowed, Ultra Slowed and Sped Up versions, and other uploaders have made their own edits (such as an 'Extreme Slowed' one)."],
+  artists:["Nisvanis","JXXR"],
+  fact:"Releasing slowed and sped-up versions on day one is now standard in phonk. Different versions blow up on different apps.",
+  search:"Nisvanis JXXR FUNK SHENANIGANS" },
+{ id:"icantsay", group:"Latex Fruit", track:true, realOnly:true, name:"i cant say", aka:"latex fruit (feat. technopagan) · played slowed", color:"#ff8fd8",
+  like:"phonk", likeSpeed:0.8, full:"latex fruit i cant say slowed",
+  origin:"Online electronic / trance scene", era:"June 30, 2025", tempo:"Trance, here slowed down",
+  tags:["latex fruit","technopagan","trance","slowed + reverb"],
+  about:["\"i cant say\" is a single by latex fruit featuring technopagan, released June 30, 2025. The store files it under Trance.",
+         "There's no official slowed version, so this page slows the real recording down for you: Slowed + Reverb drops the speed and pitch and adds reverb, just like a slowed edit."],
+  artists:["latex fruit","technopagan (feature)"],
+  fact:"Slowing a song without keeping the pitch is what makes slowed edits sound deeper and dreamier. It's the same thing as playing a record at the wrong speed.",
+  search:"latex fruit i cant say slowed" },
+{ id:"m4gic", group:"Latex Fruit", track:true, realOnly:true, name:"#m4gicfeel", aka:"latex fruit · played slowed", color:"#c78bff",
+  like:"phonk", likeSpeed:0.8, full:"latex fruit #m4gicfeel slowed",
+  origin:"Online electronic scene", era:"February 14, 2023", tempo:"Dance, here slowed down",
+  tags:["latex fruit","#m4gicfeel","hashtag titles","slowed + reverb"],
+  about:["\"#m4gicfeel\" is a single by latex fruit, released February 14, 2023. Many latex fruit titles are styled like hashtags (#Seraphic, #Healingheart, #voyuitwaaien).",
+         "There's no official slowed version in the catalog, so this page slows the real recording itself with Slowed + Reverb."],
+  artists:["latex fruit"],
+  fact:"latex fruit often releases a track several times over: original, slowed, SUPER slowed, and other versions.",
+  search:"latex fruit m4gicfeel slowed" },
+{ id:"djplay", group:"Latex Fruit", track:true, realOnly:true, name:"dj play this song", aka:"latex fruit · official slowed versions", color:"#5ee0ff",
+  like:"phonk", likeSpeed:0.8, full:"latex fruit dj play this song slowed",
+  origin:"Online electronic scene", era:"2024 → 2026 versions", tempo:"Slowed & SUPER slowed",
+  tags:["latex fruit","official slowed","SUPER slowed","hardtekk version"],
+  about:["\"dj play this song\" by latex fruit first came out in October 2024. In February 2026 an 'Alt Versions' single added official slowed and SUPER slowed versions, and a hardtekk version (also with slowed cuts) followed in May 2026.",
+         "The official slowed versions are already slowed, so they play at normal speed here. Turning on Slowed + Reverb won't slow them twice."],
+  artists:["latex fruit"],
+  fact:"Hardtekk is a fast, hard German-rooted dance style. Hearing it slowed way down is very different from the original.",
+  search:"latex fruit dj play this song slowed" },
+];
+
+const ALL = [...GENRES, ...TRACKS];
+
+/* Real recordings: 30-second previews from the iTunes Store catalog (needs internet). Each query adds its top hits. */
+const REAL = {
+  memphis:["Three 6 Mafia","Tommy Wright III","DJ Spanish Fly","Kingpin Skinny Pimp"],
+  phonk:["SpaceGhostPurrp","DJ Smokey","Soudiere","Ghostface Playa"],
+  drift:["Kordhell Murder In My Mind","DVRST Close Eyes","PlayaPhonk Phonky Town","INTERWORLD Metamorphosis"],
+  brphonk:["montagem phonk","brazilian phonk"],
+  carioca:["DJ Marlboro","Anitta funk","Ludmilla funk","MC Marcinho"],
+  f150:["Rennan da Penha","MC Kevin o Chris"],
+  mandelao:["funk mandelão","MC Lan"],
+  auto:["funk automotivo","automotivo"],
+  bruxaria:["funk bruxaria","DJ MALÉVOLO"],
+  montagem:["montagem funk","montagem"],
+  brega:["MC Loma e as Gêmeas Lacração","Shevchenko e Elloco","Dadá Boladão"],
+  ostentacao:["MC Guimê","MC Daleste"],
+  miami:["DJ Magic Mike","Maggotron","Afro-Rican Give It All You Got"],
+  usfunk:["James Brown Get Up","Parliament Give Up the Funk","Sly & the Family Stone","Bootsy Collins"],
+  gozalo:["Ariis GOZALO"],
+  mortis:["GPhonk73 Mortis Funk"],
+  shenanigans:["Nisvanis JXXR FUNK SHENANIGANS"],
+  icantsay:["latex fruit i cant say"],
+  m4gic:["latex fruit m4gicfeel"],
+  djplay:["latex fruit dj play this song slowed"],
+};
+const songCache = new Map();
+async function itunes(term, limit){
+  const key = term+"|"+limit;
+  if (songCache.has(key)) return songCache.get(key);
+  const u = "https://itunes.apple.com/search?media=music&entity=song&explicit=No&limit="+limit+"&term="+encodeURIComponent(term);
+  const r = await fetch(u); if (!r.ok) throw new Error("HTTP "+r.status);
+  const list = (await r.json()).results.filter(x=>x.previewUrl);
+  songCache.set(key, list); return list;
+}
+async function songsFor(e){
+  const qs = REAL[e.id] || [e.search];
+  const per = qs.length===1 ? 8 : qs.length===2 ? 4 : 2;
+  let res = await Promise.all(qs.map(q=>itunes(q, per*2).catch(()=>[])));
+  if (e.group==="Latex Fruit") res = res.map(l=>l.filter(x=>/latex fruit/i.test(x.artistName)));
+  if (e.id==="djplay") res = res.map(l=>l.filter(x=>/slow/i.test(x.trackName)).concat(l.filter(x=>!/slow/i.test(x.trackName))));
+  const seen = new Set(), out=[];
+  for (const list of res){ let n=0; for (const x of list){ if (n>=per) break; if (seen.has(x.trackId)) continue; seen.add(x.trackId); out.push(x); n++; } }
+  return out.slice(0,8);
+}
+
+/* ============================================================
+   PATTERN PARSING
+   ============================================================ */
+const STEPS = 16;
+function parseDrum(s){ return [...s].map(c => c==="x"?1 : c==="o"?.55 : 0); }
+function parseMel(s){
+  const t = s.trim().split(/\s+/), out = new Array(t.length).fill(null);
+  for (let i=0;i<t.length;i++){
+    if (t[i]==="." || t[i]==="_") continue;
+    let len = 1; while (i+len<t.length && t[i+len]==="_") len++;
+    out[i] = {n:+t[i], len};
+  }
+  return {notes:out, raw:t};
+}
+function layersOf(b){ return Object.keys(LAYER_INFO).filter(k => typeof b[k]==="string"); }
+const problems = [];
+for (const g of GENRES){
+  for (const k of layersOf(g.beat)){
+    const len = DRUMS.has(k) ? g.beat[k].length : g.beat[k].trim().split(/\s+/).length;
+    if (len!==STEPS) problems.push(`${g.id}.${k} has ${len} steps`);
+    if (!DRUMS.has(k)) for (const tok of g.beat[k].trim().split(/\s+/)) if (tok!=="."&&tok!=="_"&&isNaN(+tok)) problems.push(`${g.id}.${k} bad token ${tok}`);
+  }
+}
+if (problems.length){ const e=document.getElementById("err"); e.style.display="block"; e.textContent=problems.join("; "); console.error(problems.join("; ")); }
+
+/* ============================================================
+   AUDIO ENGINE (everything is synthesized; no samples)
+   ============================================================ */
+let ctx=null, bus, lofiF, comp, master, analyser, revSend, rev, noiseBuf, hissSrc=null, hissGain;
+const curves = {};
+function curve(k){
+  k = Math.round(k*100)/100; if (curves[k]) return curves[k];
+  const n=2048, c=new Float32Array(n), amt=1+k*60;
+  for (let i=0;i<n;i++){ const x=i/(n-1)*2-1; c[i]=Math.tanh(x*amt)/Math.tanh(amt); }
+  return curves[k]=c;
+}
+function initAudio(){
+  if (ctx) return;
+  ctx = new (window.AudioContext||window.webkitAudioContext)();
+  bus = ctx.createGain();
+  lofiF = ctx.createBiquadFilter(); lofiF.type="lowpass"; lofiF.frequency.value=20000;
+  comp = ctx.createDynamicsCompressor(); comp.threshold.value=-14; comp.ratio.value=4; comp.attack.value=.003; comp.release.value=.2;
+  master = ctx.createGain(); master.gain.value = +document.getElementById("vol").value;
+  analyser = ctx.createAnalyser(); analyser.fftSize=2048; analyser.smoothingTimeConstant=.75;
+  bus.connect(lofiF); lofiF.connect(comp); comp.connect(master); master.connect(analyser); analyser.connect(ctx.destination);
+  // reverb send
+  revSend = ctx.createGain(); revSend.gain.value=.15;
+  rev = ctx.createConvolver();
+  const len = ctx.sampleRate*3, ir = ctx.createBuffer(2,len,ctx.sampleRate);
+  for (let ch=0;ch<2;ch++){ const d=ir.getChannelData(ch); for (let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.2); }
+  rev.buffer = ir; revSend.connect(rev); rev.connect(lofiF);
+  noiseBuf = ctx.createBuffer(1, ctx.sampleRate*2, ctx.sampleRate);
+  const nd = noiseBuf.getChannelData(0); for (let i=0;i<nd.length;i++) nd[i]=Math.random()*2-1;
+}
+const mtof = m => 440*Math.pow(2,(m-69)/12);
+function out(node, wet=1){ node.connect(bus); if (wet>0){ const s=ctx.createGain(); s.gain.value=wet; node.connect(s); s.connect(revSend); } }
+function vca(t, peak, a, d, hold=0){
+  const g=ctx.createGain(); g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(peak,t+a);
+  if (hold) g.gain.setValueAtTime(peak,t+a+hold);
+  g.gain.exponentialRampToValueAtTime(.0001,t+a+hold+d);
+  return g;
+}
+function noise(t, dur){ const s=ctx.createBufferSource(); s.buffer=noiseBuf; s.start(t, Math.random()*1.5); s.stop(t+dur); return s; }
+function shaper(k){ const w=ctx.createWaveShaper(); w.curve=curve(k); w.oversample="2x"; return w; }
+
+const I = {
+  kick(t,v,P,sp){
+    const k=P.kk, o=ctx.createOscillator(); o.type="sine";
+    o.frequency.setValueAtTime(k.hi*sp,t); o.frequency.exponentialRampToValueAtTime(k.lo*sp,t+.07);
+    const g=vca(t,1.1*v,.002,k.dec); o.connect(g);
+    let last=g; if (k.dist>0){ const w=shaper(k.dist); g.connect(w); const m=ctx.createGain(); m.gain.value=.75; w.connect(m); last=m; }
+    out(last,0); o.start(t); o.stop(t+k.dec+.05);
+    // click
+    const c=noise(t,.01), f=ctx.createBiquadFilter(); f.type="highpass"; f.frequency.value=2000; const cg=vca(t,.25*v,.0005,.012); c.connect(f); f.connect(cg); out(cg,0);
+  },
+  snare(t,v,P){
+    const n=noise(t,.25), f=ctx.createBiquadFilter(); f.type="bandpass"; f.frequency.value=1900; f.Q.value=.7;
+    const g=vca(t,.55*v,.001,.17); n.connect(f); f.connect(g); out(g,.25);
+    const o=ctx.createOscillator(); o.type="triangle"; o.frequency.setValueAtTime(200,t); o.frequency.exponentialRampToValueAtTime(140,t+.08);
+    const og=vca(t,.45*v,.001,.09); o.connect(og); out(og,.1); o.start(t); o.stop(t+.15);
+  },
+  clap(t,v){
+    const f=ctx.createBiquadFilter(); f.type="bandpass"; f.frequency.value=1150; f.Q.value=.9; out(f,.3);
+    const g=ctx.createGain(); g.gain.setValueAtTime(0,t);
+    for (const [dt,a] of [[0,.8],[.011,.7],[.022,.9]]){ g.gain.setValueAtTime(a*v,t+dt); g.gain.exponentialRampToValueAtTime(.05,t+dt+.009); }
+    g.gain.setValueAtTime(.7*v,t+.031); g.gain.exponentialRampToValueAtTime(.0001,t+.2);
+    const n=noise(t,.25); n.connect(g); g.connect(f);
+  },
+  hat(t,v,P,sp,open){
+    const n=noise(t,open?.35:.08), f=ctx.createBiquadFilter(); f.type="highpass"; f.frequency.value=7500;
+    const g=vca(t,(open?.22:.18)*v,.001,open?.28:.045); n.connect(f); f.connect(g); out(g,.1);
+  },
+  ohat(t,v,P,sp){ I.hat(t,v,P,sp,true); },
+  bass(t,f,dur,P){
+    const o=ctx.createOscillator(); o.type="sine";
+    o.frequency.setValueAtTime(f*1.5,t); o.frequency.exponentialRampToValueAtTime(f,t+.04);
+    const g=vca(t,.85,.004,.12,Math.max(.01,dur-.1)); o.connect(g);
+    let last=g;
+    if (P.bassDist>0){ const w=shaper(P.bassDist); const lp=ctx.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=1600+P.bassDist*2000; const m=ctx.createGain(); m.gain.value=.55-P.bassDist*.15; g.connect(w); w.connect(lp); lp.connect(m); last=m; }
+    out(last,0); o.start(t); o.stop(t+dur+.2);
+  },
+  cowbell(t,f,dur,P){
+    const bp=ctx.createBiquadFilter(); bp.type="bandpass"; bp.frequency.value=f*1.25; bp.Q.value=2.5;
+    const g=vca(t,.32,.001,.32);
+    for (const r of [1,1.48]){ const o=ctx.createOscillator(); o.type="square"; o.frequency.value=f*r; o.connect(bp); o.start(t); o.stop(t+.4); }
+    bp.connect(g);
+    let last=g; if (P.cowDist){ const w=shaper(P.cowDist), m=ctx.createGain(); m.gain.value=.45; g.connect(w); w.connect(m); last=m; }
+    out(last,.35);
+  },
+  tom(t,f,dur){
+    const o=ctx.createOscillator(); o.type="sine"; o.frequency.setValueAtTime(f*1.7,t); o.frequency.exponentialRampToValueAtTime(f,t+.05);
+    const g=vca(t,.6,.001,.22); o.connect(g); out(g,.2); o.start(t); o.stop(t+.3);
+    const n=noise(t,.03), bp=ctx.createBiquadFilter(); bp.type="bandpass"; bp.frequency.value=f*6; const ng=vca(t,.2,.001,.025); n.connect(bp); bp.connect(ng); out(ng,.1);
+  },
+  tuin(t,f,dur,P){
+    const o=ctx.createOscillator(); o.type="sine";
+    const len=Math.max(.14,dur);
+    o.frequency.setValueAtTime(f*2.2,t); o.frequency.exponentialRampToValueAtTime(f*.7,t+len);
+    const g=vca(t,.22,.003,.06,len-.06); o.connect(g);
+    let last=g; if (P.tuinDist){ const w=shaper(P.tuinDist), m=ctx.createGain(); m.gain.value=.6; g.connect(w); w.connect(m); last=m; }
+    out(last,.45); o.start(t); o.stop(t+len+.1);
+  },
+  vox(t,f,dur,P,sp){
+    const F={a:[800,1150,2900],e:[400,1700,2600],o:[450,800,2830],u:[325,700,2530]}[P.vowel||"a"];
+    const o=ctx.createOscillator(); o.type="sawtooth"; o.frequency.value=f;
+    const lfo=ctx.createOscillator(), lg=ctx.createGain(); lfo.frequency.value=5.5; lg.gain.value=f*.012; lfo.connect(lg); lg.connect(o.frequency);
+    const len=Math.max(.12,dur*.9), g=vca(t,.5,.02,.12,len-.1), sum=ctx.createGain(); sum.gain.value=1;
+    F.forEach((fr,i)=>{ const bp=ctx.createBiquadFilter(); bp.type="bandpass"; bp.frequency.value=fr*sp; bp.Q.value=9; const a=ctx.createGain(); a.gain.value=[1,.6,.3][i]; o.connect(bp); bp.connect(a); a.connect(sum); });
+    sum.connect(g); out(g,.4); o.start(t); lfo.start(t); o.stop(t+len+.2); lfo.stop(t+len+.2);
+  },
+  clav(t,f,dur){
+    const o=ctx.createOscillator(); o.type="square"; o.frequency.value=f;
+    const lp=ctx.createBiquadFilter(); lp.type="lowpass"; lp.Q.value=6; lp.frequency.setValueAtTime(3200,t); lp.frequency.exponentialRampToValueAtTime(500,t+.12);
+    const g=vca(t,.2,.002,.16); o.connect(lp); lp.connect(g); out(g,.25); o.start(t); o.stop(t+.22);
+  },
+  slap(t,f,dur){
+    const o=ctx.createOscillator(); o.type="sawtooth"; o.frequency.value=f;
+    const lp=ctx.createBiquadFilter(); lp.type="lowpass"; lp.Q.value=4; lp.frequency.setValueAtTime(2600,t); lp.frequency.exponentialRampToValueAtTime(260,t+.18);
+    const g=vca(t,.5,.002,.2,Math.max(0,dur*.5-.05)); o.connect(lp); lp.connect(g); out(g,.05);
+    const s=ctx.createOscillator(); s.type="sine"; s.frequency.value=f; const sg=vca(t,.45,.003,.22,Math.max(0,dur*.5-.05)); s.connect(sg); out(sg,0);
+    o.start(t); s.start(t); o.stop(t+dur+.3); s.stop(t+dur+.3);
+  },
+  pad(t,f,dur,P){
+    const ch = P.padDim ? [0,3,6,10] : [0,3,7,10];
+    const lp=ctx.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=900; lp.Q.value=1;
+    const g=ctx.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.08,t+.35); g.gain.setValueAtTime(.08,t+dur-.05); g.gain.linearRampToValueAtTime(0,t+dur+.4);
+    lp.connect(g); out(g,.6);
+    for (const iv of ch) for (const det of [-8,8]){ const o=ctx.createOscillator(); o.type="sawtooth"; o.frequency.value=f*Math.pow(2,iv/12); o.detune.value=det; o.connect(lp); o.start(t); o.stop(t+dur+.5); }
+  },
+};
+
+/* ============================================================
+   SEQUENCER
+   ============================================================ */
+let cur = null;           // current entry (genre or track)
+let playing = false, speed = 1, step = 0, nextT = 0, timer = null;
+const muted = {};         // id -> Set(layers)
+const visQ = [];          // {step, t}
+let shownStep = -1;
+
+function beatOf(e){ return e.track ? GENRES.find(g=>g.id===e.like).beat : e.beat; }
+let parsed = null;        // {layers:[{k, drum, data}]}
+function prepare(){
+  const B = beatOf(cur);
+  parsed = { B, layers: layersOf(B).map(k => DRUMS.has(k) ? {k, drum:true, data:parseDrum(B[k])} : {k, drum:false, ...parseMel(B[k])}) };
+}
+function stepDur(){ return 60/(parsed.B.bpm*speed)/4; }
+function schedule(){
+  const B=parsed.B, sd=stepDur();
+  while (nextT < ctx.currentTime + .12){
+    const swingOff = (step%2===1) ? sd*(B.swing||0) : 0, t = nextT + swingOff;
+    const mute = muted[cur.id] || new Set();
+    for (const L of parsed.layers){
+      if (mute.has(L.k)) continue;
+      if (L.drum){ const v=L.data[step]; if (v) I[L.k](t, v*(B.live? .85+Math.random()*.25 : 1), B, speed); }
+      else { const nt=L.notes[step]; if (nt){ const f=mtof(B.root+OCT[L.k]+nt.n)*speed; I[L.k](t, f, nt.len*sd, B, speed); } }
+    }
+    visQ.push({step, t});
+    nextT += sd; step = (step+1)%STEPS;
+  }
+}
+function applyMix(){
+  if (!ctx) return;
+  const B=parsed.B, now=ctx.currentTime;
+  const slowed = speed<1;
+  revSend.gain.setTargetAtTime((B.reverb||.1) + (slowed?.55:0), now, .05);
+  lofiF.frequency.setTargetAtTime(B.lofi ? 4200 : (slowed?9000:20000), now, .05);
+  if (B.lofi && !hissSrc){
+    hissSrc=ctx.createBufferSource(); hissSrc.buffer=noiseBuf; hissSrc.loop=true;
+    const hp=ctx.createBiquadFilter(); hp.type="highpass"; hp.frequency.value=3000;
+    hissGain=ctx.createGain(); hissGain.gain.value=.018; hissSrc.connect(hp); hp.connect(hissGain); hissGain.connect(bus); hissSrc.start();
+  } else if (!B.lofi && hissSrc){ hissSrc.stop(); hissSrc=null; }
+}
+function start(){
+  initAudio(); ctx.resume();
+  if (playing) return;
+  stopPreview();
+  playing = true; step = 0; nextT = ctx.currentTime + .06; visQ.length=0;
+  applyMix(); schedule();
+  timer = setInterval(schedule, 25);
+  ui.playState();
+}
+function stop(){
+  playing=false; clearInterval(timer); timer=null; visQ.length=0; shownStep=-1;
+  if (hissSrc){ hissSrc.stop(); hissSrc=null; }
+  ui.playState(); ui.drawPlayhead(-1);
+}
+function select(id, autoplay){
+  const was = playing;
+  if (playing) stop();
+  const prev = cur;
+  cur = ALL.find(e=>e.id===id) || ALL[0];
+  if (cur.track && cur.likeSpeed) setSpeed(cur.likeSpeed, true);
+  else if (prev && prev.track) setSpeed(1, true);
+  prepare(); ui.render();
+  try{ localStorage.setItem("pv.last", cur.id); }catch(e){}
+  if (was || autoplay) start();
+}
+function setSpeed(s, silent){
+  speed = s;
+  document.querySelectorAll("#speed button").forEach(b=>b.classList.toggle("on", +b.dataset.s===s));
+  if (!silent && playing){ applyMix(); }
+  if (!prev.paused) applyPreviewMix();
+}
+
+/* ---------- real-recording preview player ---------- */
+const prev = new Audio(); prev.preload="none"; prev.crossOrigin="anonymous";
+let prevId = null, prevSong = null, prevNode = null, prevWet = null;
+function prevRate(){ return (speed<1 && prevSong && /slow/i.test(prevSong.trackName)) ? 1 : speed; }
+function applyPreviewMix(){
+  prev.preservesPitch = false; prev.webkitPreservesPitch = false; prev.mozPreservesPitch = false;
+  prev.playbackRate = prevRate();
+  if (!ctx || prev.paused) return;
+  const now=ctx.currentTime, slowedFx = prevRate()<1;
+  prevWet.gain.setTargetAtTime(slowedFx ? .5 : 0, now, .05);
+  revSend.gain.setTargetAtTime(1, now, .05);
+  lofiF.frequency.setTargetAtTime(slowedFx ? 11000 : 20000, now, .05);
+}
+function playPreview(x){
+  if (prevId===x.trackId && !prev.paused){ prev.pause(); return; }
+  if (playing) stop();
+  initAudio(); ctx.resume();
+  if (!prevNode){
+    prevNode = ctx.createMediaElementSource(prev);
+    const dry = ctx.createGain(); dry.gain.value=.75; prevNode.connect(dry); dry.connect(bus);
+    prevWet = ctx.createGain(); prevWet.gain.value=0; prevNode.connect(prevWet); prevWet.connect(revSend);
+  }
+  prevId = x.trackId; prevSong = x; prev.src = x.previewUrl; prev.load();
+  applyPreviewMix();
+  const go = (tries) => prev.play().then(applyPreviewMix).catch(err=>{
+    // WebKit sometimes aborts the first play() while the file is still loading: try again once it can play
+    if (tries>0 && prevSong===x) prev.addEventListener("canplay", ()=>{ if (prevSong===x) go(tries-1); }, {once:true});
+    else console.error("preview", err);
+  });
+  go(2);
+  songUI();
+}
+function fullURL(x){
+  let q = x.artistName+" "+x.trackName;
+  if (speed<1 && !/slow/i.test(x.trackName)) q += " slowed";
+  return "https://www.youtube.com/results?search_query="+encodeURIComponent(q);
+}
+function stopPreview(){ if (!prev.paused) prev.pause(); }
+function songUI(){
+  if (cur && cur.realOnly) ui.playState();
+  document.querySelectorAll(".song").forEach(b=>{
+    const on = +b.dataset.tid===prevId && !prev.paused;
+    b.classList.toggle("on", on); b.querySelector(".pi").textContent = on ? "❚❚" : "▶";
+    if (+b.dataset.tid!==prevId) b.querySelector(".bar").style.width="0";
+  });
+}
+["play","pause","ended"].forEach(ev=>prev.addEventListener(ev, songUI));
+prev.addEventListener("timeupdate", ()=>{ const b=document.querySelector(`.song[data-tid="${prevId}"] .bar`); if (b&&prev.duration) b.style.width=(prev.currentTime/prev.duration*100)+"%"; });
+let songsShown = [];
+function renderSongs(list, label){
+  songsShown = list;
+  const box = document.getElementById("songs"); if (!box) return;
+  document.getElementById("songlbl").textContent = label;
+  box.innerHTML = list.length ? list.map((x,i)=>`<div class="song" role="button" data-i="${i}" data-tid="${x.trackId}">
+      <img src="${esc((x.artworkUrl100||"").replace("100x100","200x200"))}" alt="">
+      <span class="t"><b>${esc(x.trackName)}</b><span>${esc(x.artistName)}</span></span>
+      <a class="full" target="_blank" data-i="${i}" title="Play the full song">FULL</a>
+      <span class="pi">▶</span><span class="bar"></span></div>`).join("")
+    : `<div class="small">No songs found.</div>`;
+  songUI();
+}
+async function loadSongs(e){
+  const box = document.getElementById("songs"); if (!box) return;
+  box.innerHTML = `<div class="small">Loading real songs…</div>`;
+  try { const list = await songsFor(e); if (cur===e) renderSongs(list, e.track ? "The actual track (and its versions)" : "Real "+e.name+" songs"); }
+  catch(err){ if (cur===e) box.innerHTML = `<div class="small">Couldn't reach the music catalog. Check your internet connection. The beat above still works offline.</div>`; }
+}
+
+/* ============================================================
+   UI
+   ============================================================ */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const ui = {
+  list(filter=""){
+    const f = filter.trim().toLowerCase();
+    let html="", lastG="";
+    for (const e of ALL){
+      const hay = (e.name+" "+e.aka+" "+e.tags.join(" ")+" "+e.origin+" "+e.artists.join(" ")).toLowerCase();
+      if (f && !hay.includes(f)) continue;
+      if (e.group!==lastG){ html+=`<div class="group">${esc(e.group)}</div>`; lastG=e.group; }
+      const bpm = beatOf(e).bpm;
+      html+=`<button class="item${cur&&cur.id===e.id?" on":""}${cur&&cur.id===e.id&&playing?" playing":""}" data-id="${e.id}" style="color:${e.color}">
+        <span class="dot" style="background:${e.color}"></span><span class="nm" style="color:var(--text)">${esc(e.name)}</span>
+        <span class="bp">${e.realOnly?"slowed":e.track?"track":bpm+" bpm"}</span><span class="eq"><i></i><i></i><i></i></span></button>`;
+    }
+    $("#list").innerHTML = html || `<div class="group">No matches</div>`;
+  },
+  render(){
+    const e=cur, B=parsed.B;
+    document.documentElement.style.setProperty("--c", e.color);
+    $("#kicker").textContent = e.group;
+    $("#title").textContent = e.name;
+    $("#aka").textContent = e.aka;
+    $("#tags").innerHTML = e.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join("");
+    $("#stage").style.display = e.realOnly ? "none" : "";
+    $("#note").textContent = e.realOnly
+      ? `▶ plays the real song${e.likeSpeed<1?", slowed with reverb (switch to Normal for the original speed)":""}. Click FULL on any song to hear the whole thing.`
+      : e.track
+      ? `This plays an original beat in the closest style (${GENRES.find(g=>g.id===e.like).name}${e.likeSpeed<1?", slowed":""}). It isn't the actual song. The real track is in Real Recordings just below.`
+      : `This is an original beat made live in the style of ${e.name}. Turn layers on and off to hear what each one does. Real songs are in Real Recordings just below.`;
+    // grid
+    const mute = muted[e.id] || new Set();
+    $("#grid").innerHTML = parsed.layers.map(L=>{
+      let cells="";
+      for (let i=0;i<STEPS;i++){
+        let cls="cell"+(i%4===0?" beat":"");
+        if (L.drum){ if (L.data[i]) cls+=" hit"; }
+        else { if (L.notes[i]) cls+=" hit"; else if (L.raw[i]==="_") cls+=" hold"; }
+        cells+=`<div class="${cls}" data-i="${i}"></div>`;
+      }
+      return `<div class="row${mute.has(L.k)?" muted":""}" data-k="${L.k}" title="${esc(LAYER_INFO[L.k].what)}">
+        <button class="name"><span class="sw"></span>${esc(LAYER_INFO[L.k].name)}</button>
+        <div class="cells" style="grid-template-columns:repeat(${STEPS},1fr)">${cells}</div></div>`;
+    }).join("");
+    // info cards
+    const recipe = parsed.layers.map(L=>`<li><b>${esc(LAYER_INFO[L.k].name)}</b>: ${esc(LAYER_INFO[L.k].what)}</li>`).join("");
+    const like = e.track ? GENRES.find(g=>g.id===e.like) : null;
+    $("#realwrap").innerHTML = `
+      <div class="card span2" id="real"><div class="realhead"><h3>🎧 Real Recordings</h3><input id="songq" placeholder="Search any song or artist…" autocomplete="off"></div>
+        <div class="small" id="songlbl"></div><div class="songs" id="songs"></div>
+        <div class="small">Click a song for a 30-second preview of the real recording (iTunes Store catalog, clean versions only). Slowed + Reverb slows real songs too. Hit <b>FULL</b> to play the whole song from YouTube${speed<1?" (slowed versions)":""}.</div></div>`;
+    $("#info").innerHTML = `
+      <div class="card"><h3>About</h3>${e.about.map(p=>`<p>${esc(p)}</p>`).join("")}
+        <a class="ext" target="_blank" href="https://www.youtube.com/results?search_query=${encodeURIComponent(e.search)}">More on YouTube ↗</a>
+        ${like&&!e.realOnly?`<div><button class="goto" data-id="${like.id}">Learn about ${esc(like.name)} →</button></div>`:""}
+      </div>
+      <div class="card"><h3>Quick Facts</h3><dl class="facts">
+        <dt>From</dt><dd>${esc(e.origin)}</dd><dt>Era</dt><dd>${esc(e.era)}</dd><dt>Tempo</dt><dd>${esc(e.tempo)}</dd>
+        ${e.realOnly?"":`<dt>Demo beat</dt><dd>${B.bpm} BPM</dd>`}</dl></div>
+      <div class="card"><h3>${e.track?"Artist":"Artists to check out"}</h3><ul>${e.artists.map(a=>`<li>${esc(a)}</li>`).join("")}</ul></div>
+      <div class="card"><h3>Did you know?</h3><p class="fact">${esc(e.fact)}</p></div>
+      ${e.realOnly?"":`<div class="card span2"><h3>Sound recipe: what you're hearing</h3><ul>${recipe}</ul></div>`}`;
+    ui.list($("#search").value);
+    ui.playState();
+    loadSongs(e);
+  },
+  playState(){
+    const on = cur && cur.realOnly ? !prev.paused : playing;
+    $("#playIcon").setAttribute("d", on ? "M6 5h4v14H6zM14 5h4v14h-4z" : "M7 4l14 8-14 8z");
+    document.querySelectorAll(".item").forEach(b=>b.classList.toggle("playing", playing && cur && b.dataset.id===cur.id));
+  },
+  drawPlayhead(s){
+    document.querySelectorAll(".cell.now").forEach(c=>c.classList.remove("now"));
+    if (s<0) return;
+    document.querySelectorAll(`.cell[data-i="${s}"]`).forEach(c=>c.classList.add("now"));
+  },
+};
+
+/* visualizer */
+const cv=$("#viz"), g2=cv.getContext("2d");
+let fbuf=null, tbuf=null;
+function frame(){
+  requestAnimationFrame(frame);
+  const dpr=window.devicePixelRatio||1, w=cv.clientWidth, h=cv.clientHeight;
+  if (cv.width!==w*dpr||cv.height!==h*dpr){ cv.width=w*dpr; cv.height=h*dpr; }
+  g2.setTransform(dpr,0,0,dpr,0,0); g2.clearRect(0,0,w,h);
+  const col = getComputedStyle(document.documentElement).getPropertyValue("--c").trim()||"#b45cff";
+  if (ctx && (playing || !prev.paused)){
+    while (visQ.length && visQ[0].t <= ctx.currentTime){ const v=visQ.shift(); if (v.step!==shownStep){ shownStep=v.step; ui.drawPlayhead(v.step); } }
+    if (!fbuf){ fbuf=new Uint8Array(analyser.frequencyBinCount); tbuf=new Uint8Array(analyser.fftSize); }
+    analyser.getByteFrequencyData(fbuf); analyser.getByteTimeDomainData(tbuf);
+    const bars=72, bw=w/bars;
+    for (let i=0;i<bars;i++){
+      const idx=Math.floor(Math.pow(i/bars,2.2)*fbuf.length*.6)+1, v=fbuf[idx]/255, bh=v*h*.9;
+      g2.fillStyle=col; g2.globalAlpha=.25+v*.6; g2.fillRect(i*bw+1,h-bh,bw-2,bh);
+    }
+    g2.globalAlpha=1; g2.strokeStyle="#fff"; g2.lineWidth=1.5; g2.beginPath();
+    for (let i=0;i<tbuf.length;i+=4){ const x=i/tbuf.length*w, y=h/2+(tbuf[i]-128)/128*h*.45; i?g2.lineTo(x,y):g2.moveTo(x,y); }
+    g2.stroke();
+  } else {
+    g2.fillStyle="#9a90ad"; g2.globalAlpha=1; g2.font="600 13px -apple-system,sans-serif"; g2.textAlign="center";
+    g2.fillText("Press ▶ or Space to hear it", w/2, h/2+4);
+  }
+}
+
+/* events */
+$("#list").addEventListener("click", ev=>{ const b=ev.target.closest(".item"); if (b) select(b.dataset.id, true); });
+$("#info").addEventListener("click", ev=>{ const b=ev.target.closest(".goto"); if (b){ select(b.dataset.id, playing); $("#main").scrollTop=0; } });
+$("#realwrap").addEventListener("click", ev=>{
+  const f=ev.target.closest(".full");
+  if (f){ ev.preventDefault(); stopPreview(); if (playing) stop(); window.open(fullURL(songsShown[+f.dataset.i]), "_blank"); return; }
+  const b=ev.target.closest(".song"); if (b) playPreview(songsShown[+b.dataset.i]);
+});
+let sqT=null;
+$("#realwrap").addEventListener("input", ev=>{
+  if (ev.target.id!=="songq") return;
+  clearTimeout(sqT); const q=ev.target.value.trim();
+  sqT=setTimeout(async()=>{
+    if (!q){ loadSongs(cur); return; }
+    try { renderSongs(await itunes(q, 12), `Results for "${q}"`); } catch(err){ renderSongs([], "Couldn't reach the music catalog"); }
+  }, 350);
+});
+function heroToggle(){
+  if (cur.realOnly){ if (!prev.paused) prev.pause(); else if (songsShown[0]) playPreview(prevSong && songsShown.find(x=>x.trackId===prevSong.trackId) || songsShown[0]); return; }
+  playing?stop():start();
+}
+$("#play").addEventListener("click", heroToggle);
+$("#speed").addEventListener("click", ev=>{ const b=ev.target.closest("button"); if (b) setSpeed(+b.dataset.s); });
+$("#vol").addEventListener("input", ev=>{ prev.volume=+ev.target.value; if (master) master.gain.setTargetAtTime(+ev.target.value, ctx.currentTime, .02); });
+$("#search").addEventListener("input", ev=>ui.list(ev.target.value));
+$("#grid").addEventListener("click", ev=>{
+  const row=ev.target.closest(".row"); if (!row || !ev.target.closest(".name")) return;
+  const set = muted[cur.id] || (muted[cur.id]=new Set()), k=row.dataset.k;
+  set.has(k)?set.delete(k):set.add(k); row.classList.toggle("muted", set.has(k));
+});
+document.addEventListener("keydown", ev=>{
+  if (ev.target.tagName==="INPUT" && ev.target.type!=="range") return;
+  if (ev.code==="Space"){ ev.preventDefault(); heroToggle(); }
+  if (ev.key==="ArrowDown"||ev.key==="ArrowUp"){
+    ev.preventDefault();
+    const vis=[...document.querySelectorAll(".item")].map(b=>b.dataset.id), i=vis.indexOf(cur.id);
+    const n = vis[(i+(ev.key==="ArrowDown"?1:-1)+vis.length)%vis.length]; if (n) select(n, playing);
+  }
+});
+
+/* boot */
+const q = new URLSearchParams(location.search);
+let first = q.get("g"); if (!first){ try{ first=localStorage.getItem("pv.last"); }catch(e){} }
+select(first || "drift", false);
+if (q.get("speed")) setSpeed(+q.get("speed"));
+requestAnimationFrame(frame);
+if (q.get("test")) setTimeout(async()=>{ // test hook: load real songs, play one, report
+  console.log("songs", songsShown.length, songsShown[0]&&songsShown[0].trackName);
+  if (songsShown[0]) playPreview(songsShown[0]);
+  const lvl=()=>{const b=new Float32Array(analyser.fftSize);analyser.getFloatTimeDomainData(b);let m=0;for(const v of b)m=Math.max(m,Math.abs(v));return m.toFixed(3)};
+  await new Promise(r=>setTimeout(r,3000)); console.log("previewPeak", lvl(), "ctx", ctx.state); console.log("previewTime", prev.currentTime.toFixed(1), "rate", prev.playbackRate, "song", prevSong&&prevSong.trackName, "full", songsShown[0]&&fullURL(songsShown[0])); prev.pause();
+  start(); await new Promise(r=>setTimeout(r,1500)); console.log("synth", ctx.state, playing, "peak", lvl()); stop();
+  if (q.get("full") && songsShown[0]) window.open(fullURL(songsShown[0]), "_blank");
+}, 4000);
+window.PV = { prev, playPreview, songsShown:()=>songsShown, ALL, GENRES, select, start, stop, problems, state:()=>({playing, cur:cur.id, step, speed}) };
+</script>
+</body>
+</html>

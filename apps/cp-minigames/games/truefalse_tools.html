@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-minigames", "home": "/coded-hub/", "apps": [{"id": "cp-minigames", "pad": {"left": "arrows", "buttons": [["Space", "SPACE"], ["ShiftLeft", "SHIFT", "hold"], ["Enter", "OK"]]}}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Tools: True or False</title>
+<style>
+:root{
+  --bg-1:#070912; --bg-2:#0d1224;
+  --panel:rgba(255,255,255,0.05); --panel-border:rgba(255,255,255,0.09);
+  --text:#eef1ff; --sub:#8b93b8;
+  --accent:#5ee7ff; --accent2:#c084fc;
+  --good:#4ade80; --bad:#f87171; --gold:#fbbf24;
+  --shadow:0 10px 30px rgba(0,0,0,0.45);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  margin:0; font-family:'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  background:
+    radial-gradient(circle at 15% 0%, #1a2350 0%, transparent 45%),
+    radial-gradient(circle at 85% 100%, #2a1548 0%, transparent 45%),
+    linear-gradient(180deg, var(--bg-1), var(--bg-2));
+  color:var(--text); overflow:hidden; height:100vh; display:flex; flex-direction:column; user-select:none;
+}
+#app{ display:flex; flex-direction:column; height:100%; max-width:900px; margin:0 auto; width:100%; position:relative; }
+#topbar{ display:flex; align-items:center; gap:10px; padding:12px 14px; background:linear-gradient(180deg, rgba(255,255,255,0.04), transparent); border-bottom:1px solid var(--panel-border); flex-shrink:0; position:relative; z-index:20; }
+#titleText{ font-size:15px; font-weight:800; letter-spacing:3px; margin:0; flex:1; text-align:center; background:linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.iconBtn{ background:var(--panel); border:1px solid var(--panel-border); color:var(--text); width:36px;height:36px; border-radius:10px; font-size:16px; display:flex;align-items:center;justify-content:center; cursor:pointer; text-decoration:none; flex-shrink:0; transition:transform .12s ease; }
+.iconBtn:active{ transform:scale(0.9); }
+.iconBtn.muted{ opacity:0.4; }
+#saveFlash{ position:absolute; top:52px; right:14px; background:rgba(74,222,128,0.15); border:1px solid rgba(74,222,128,0.4); color:var(--good); font-size:11px; font-weight:700; letter-spacing:1px; padding:4px 10px; border-radius:20px; opacity:0; pointer-events:none; transform:translateY(-6px); transition:opacity .3s ease, transform .3s ease; z-index:30; }
+#saveFlash.show{ opacity:1; transform:translateY(0); }
+main{ flex:1; position:relative; padding:16px; overflow-y:auto; display:flex; flex-direction:column; min-height:0; }
+.hud{ display:flex; justify-content:space-between; align-items:center; padding:4px 4px 14px; font-size:13px; color:var(--sub); flex-wrap:wrap; gap:8px; }
+.hud .stat{ background:var(--panel); border:1px solid var(--panel-border); padding:6px 12px; border-radius:10px; }
+.hud .stat b{ color:var(--text); font-size:15px; }
+.stage{ flex:1; position:relative; border-radius:20px; border:1px solid var(--panel-border); background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.15)); overflow:hidden; box-shadow:inset 0 0 40px rgba(0,0,0,0.3); min-height:280px; }
+.overlay{ position:absolute; inset:0; background:rgba(6,8,18,0.72); backdrop-filter:blur(4px); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; padding:20px; z-index:15; }
+.overlay.hidden{ display:none; }
+.overlay h2{ margin:0; font-size:22px; }
+.overlay p{ margin:0; color:var(--sub); font-size:13px; max-width:340px; }
+.overlay .bigScore{ font-size:40px; font-weight:800; color:var(--gold); margin:4px 0; text-shadow:0 0 20px rgba(251,191,36,0.4); }
+.btn{ background:linear-gradient(135deg, var(--accent), var(--accent2)); color:#0a0e1c; border:none; font-weight:800; font-size:14px; padding:12px 26px; border-radius:14px; cursor:pointer; box-shadow:0 6px 18px rgba(94,231,255,0.25); transition:transform .12s ease; letter-spacing:.4px; }
+.btn:active{ transform:scale(0.95); }
+.btn.secondary{ background:var(--panel); color:var(--text); border:1px solid var(--panel-border); box-shadow:none; }
+.particle{ position:absolute; width:6px; height:6px; border-radius:50%; pointer-events:none; }
+::-webkit-scrollbar{ width:0; height:0; }
+/* MOBILE-HARDENING */
+input, textarea, select { font-size:16px; }
+button, a, .btn, .iconBtn { touch-action: manipulation; }
+#topbar { padding-top: calc(12px + env(safe-area-inset-top)); }
+#app { padding-bottom: env(safe-area-inset-bottom); }
+@media (max-width:480px){
+  .overlay h2{ font-size:19px; }
+  .overlay .bigScore{ font-size:32px; }
+  .btn{ padding:13px 22px; font-size:14px; }
+}
+
+/* ---- Tools game-specific ---- */
+#tfWrap{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:26px; padding:20px; position:relative; z-index:2; }
+#toolboxCorner{ position:absolute; top:10px; left:14px; font-size:26px; opacity:0.5; z-index:1; }
+#pegboard{ position:absolute; inset:0; z-index:1; opacity:0.06; background-image: radial-gradient(circle, #fff 1.5px, transparent 1.6px); background-size: 26px 26px; pointer-events:none; }
+#statementCard{
+  background:var(--panel); border:1px solid var(--panel-border); border-radius:14px;
+  padding:26px 22px; font-size:19px; font-weight:600; line-height:1.5; text-align:center;
+  max-width:520px; width:100%; transition:background .2s ease, border-color .2s ease;
+  border-left: 5px solid var(--accent2);
+}
+#statementCard.flashGood{ background:rgba(74,222,128,0.18); border-color:var(--good); border-left-color:var(--good); }
+#statementCard.flashBad{ background:rgba(248,113,113,0.18); border-color:var(--bad); border-left-color:var(--bad); }
+#topicTag{ font-size:11px; letter-spacing:2px; text-transform:uppercase; color:var(--accent); margin-bottom:10px; display:block; }
+#tfButtons{ display:flex; gap:16px; width:100%; max-width:440px; }
+.tfBtn{
+  flex:1; font-size:20px; font-weight:800; padding:20px 10px; border-radius:10px; cursor:pointer;
+  touch-action:manipulation; min-height:56px; border:2px solid; transition:transform .1s ease, filter .15s ease;
+}
+.tfBtn:active{ transform:scale(0.94) rotate(-2deg); }
+#trueBtn{ background:rgba(74,222,128,0.14); border-color:var(--good); color:var(--good); }
+#falseBtn{ background:rgba(248,113,113,0.14); border-color:var(--bad); color:var(--bad); }
+.stage.shake{ animation:shakeIt .3s ease; }
+@keyframes shakeIt{
+  10%,90%{ transform:translateX(-3px); }
+  20%,80%{ transform:translateX(6px); }
+  30%,50%,70%{ transform:translateX(-9px); }
+  40%,60%{ transform:translateX(9px); }
+}
+#streakBadge{ font-size:12px; color:var(--gold); font-weight:700; min-height:16px; }
+#explainBox{ background:var(--panel); border:1px solid var(--panel-border); border-radius:12px; padding:10px 14px; font-size:12px; color:var(--sub); max-width:340px; }
+#explainBox b{ color:var(--text); }
+@keyframes wrenchSpin{ from{ transform:rotate(0deg); } to{ transform:rotate(360deg); } }
+#toolboxCorner.spin{ animation:wrenchSpin .5s ease; }
+@media (max-width:480px){
+  #statementCard{ font-size:16px; padding:20px 16px; }
+  .tfBtn{ font-size:17px; padding:18px 8px; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <a class="iconBtn" href="../index.html" aria-label="Back to Minigames">←</a>
+    <h1 id="titleText">TOOLS: TRUE OR FALSE</h1>
+    <button id="musicBtn" class="iconBtn" aria-label="Toggle music">🎵</button>
+    <button id="sfxBtn" class="iconBtn" aria-label="Toggle sound effects">🔊</button>
+    <div id="saveFlash">SAVED</div>
+  </header>
+  <main>
+    <div class="hud">
+      <div class="stat">Streak: <b id="streakVal">0</b></div>
+      <div class="stat">Score: <b id="scoreVal">0</b></div>
+      <div class="stat">Best Streak: <b id="bestVal">0</b></div>
+    </div>
+    <div class="stage" id="stage">
+      <div id="pegboard"></div>
+      <div id="toolboxCorner">🧰</div>
+      <div id="tfWrap">
+        <div id="statementCard">
+          <span id="topicTag">Hand Tools</span>
+          <span id="statementText">Loading…</span>
+        </div>
+        <div id="tfButtons">
+          <button class="tfBtn" id="trueBtn">TRUE</button>
+          <button class="tfBtn" id="falseBtn">FALSE</button>
+        </div>
+        <div id="streakBadge"></div>
+      </div>
+      <div class="overlay" id="startOverlay">
+        <h2>🔧 Tools: True or False</h2>
+        <p>Read the tool fact and tap TRUE or FALSE. Keep a correct streak going for bonus points — one wrong answer drops the toolbox and ends the shift.</p>
+        <button class="btn" id="startBtn">Start</button>
+      </div>
+      <div class="overlay hidden" id="overOverlay">
+        <h2 id="overTitle">Shift Over</h2>
+        <div class="bigScore" id="finalScore">0</div>
+        <p id="bestText">Best Streak: 0</p>
+        <div id="explainBox"></div>
+        <button class="btn" id="retryBtn">Play Again</button>
+        <a class="btn secondary" href="../index.html">Home</a>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+const Audio1 = (function(){
+  let ctx = null, master, musicGain, sfxGain;
+  let musicMuted = false, sfxMuted = false;
+  let musicVol = 0.3, sfxVol = 0.6;
+  let musicPlaying = false;
+  let schedulerTimer = null;
+  let nextStepTime = 0, stepCounter = 0;
+  const stepDur = 60 / 100 / 4;
+
+  const chords = [
+    { root: 220.00, notes: [220.00, 261.63, 329.63] },
+    { root: 174.61, notes: [174.61, 220.00, 261.63] },
+    { root: 261.63, notes: [261.63, 329.63, 392.00] },
+    { root: 196.00, notes: [196.00, 246.94, 293.66] },
+  ];
+
+  function ensure(){
+    if(ctx) return;
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain(); master.gain.value = 1; master.connect(ctx.destination);
+    musicGain = ctx.createGain(); musicGain.gain.value = musicMuted ? 0 : musicVol; musicGain.connect(master);
+    sfxGain = ctx.createGain(); sfxGain.gain.value = sfxMuted ? 0 : sfxVol; sfxGain.connect(master);
+  }
+  function resume(){ ensure(); if(ctx.state === 'suspended') ctx.resume(); }
+
+  function playTone(when, freq, dur, type, vol, gainNode, slideTo){
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, when);
+    if(slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), when + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0005, vol), when + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    osc.connect(g); g.connect(gainNode);
+    osc.start(when); osc.stop(when + dur + 0.03);
+  }
+  function playNoise(when, dur, vol, gainNode){
+    const bufferSize = Math.floor(ctx.sampleRate * dur);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for(let i=0;i<bufferSize;i++){ data[i] = (Math.random()*2-1) * (1 - i/bufferSize); }
+    const src = ctx.createBufferSource(); src.buffer = buffer;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, when);
+    g.gain.exponentialRampToValueAtTime(0.0005, when + dur);
+    src.connect(g); g.connect(gainNode);
+    src.start(when);
+  }
+  function tone(opts){
+    ensure();
+    const when = ctx.currentTime + (opts.start || 0);
+    playTone(when, opts.freq, opts.dur !== undefined ? opts.dur : 0.15, opts.type || 'sine', opts.vol !== undefined ? opts.vol : 0.4, sfxGain, opts.slideTo);
+  }
+  function noise(opts){
+    ensure();
+    const when = ctx.currentTime + (opts.start || 0);
+    playNoise(when, opts.dur !== undefined ? opts.dur : 0.2, opts.vol !== undefined ? opts.vol : 0.4, sfxGain);
+  }
+
+  const sfx = {
+    click(){ tone({freq:700, dur:0.05, type:'square', vol:0.22}); },
+    select(){ tone({freq:340, dur:0.06, type:'sine', vol:0.22}); },
+    success(){ [523.25,659.25,783.99].forEach((f,i)=>tone({freq:f, start:i*0.08, dur:0.15, type:'triangle', vol:0.28})); },
+    fail(){ tone({freq:220, slideTo:80, dur:0.25, type:'sawtooth', vol:0.28}); },
+    win(){ [523.25,659.25,783.99,1046.5].forEach((f,i)=>tone({freq:f, start:i*0.1, dur:0.2, type:'triangle', vol:0.32})); },
+    gameOver(){ [392,329.63,261.63,196].forEach((f,i)=>tone({freq:f, start:i*0.12, dur:0.18, type:'sawtooth', vol:0.28})); },
+    countdownGo(){ tone({freq:880, dur:0.2, type:'square', vol:0.32}); },
+    streak(){ tone({freq:988, dur:0.09, type:'triangle', vol:0.3}); },
+    clang(){ tone({freq:520, dur:0.12, type:'square', vol:0.28}); tone({freq:1040, start:0.02, dur:0.1, type:'square', vol:0.14}); },
+  };
+
+  function scheduleStep(idx, when){
+    const barIndex = Math.floor(idx/16) % chords.length;
+    const chord = chords[barIndex];
+    const pos = idx % 16;
+    if(pos === 0) chord.notes.forEach(f => playTone(when, f, stepDur*15.2, 'sine', 0.05, musicGain));
+    if(pos === 0 || pos === 8) playTone(when, chord.root/2, stepDur*3.4, 'triangle', 0.11, musicGain);
+    if(pos % 2 === 0){
+      const arpIdx = (pos/2) % chord.notes.length;
+      playTone(when, chord.notes[arpIdx]*2, stepDur*0.85, 'triangle', 0.07, musicGain);
+    }
+  }
+  function schedulerTick(){
+    while(nextStepTime < ctx.currentTime + 0.2){
+      scheduleStep(stepCounter, nextStepTime);
+      nextStepTime += stepDur;
+      stepCounter++;
+    }
+  }
+  function startMusic(){
+    ensure(); resume();
+    if(musicPlaying) return;
+    musicPlaying = true;
+    stepCounter = 0;
+    nextStepTime = ctx.currentTime + 0.1;
+    schedulerTick();
+    schedulerTimer = setInterval(schedulerTick, 50);
+  }
+  function stopMusic(){ musicPlaying = false; if(schedulerTimer){ clearInterval(schedulerTimer); schedulerTimer = null; } }
+  function setMusicMuted(m){ musicMuted = m; if(musicGain) musicGain.gain.value = m ? 0 : musicVol; }
+  function setSfxMuted(m){ sfxMuted = m; if(sfxGain) sfxGain.gain.value = m ? 0 : sfxVol; }
+
+  return { ensure, resume, sfx, startMusic, stopMusic, setMusicMuted, setSfxMuted };
+})();
+
+let musicOn = true, sfxOn = true;
+document.getElementById('musicBtn').addEventListener('click', ()=>{
+  Audio1.resume();
+  musicOn = !musicOn;
+  Audio1.setMusicMuted(!musicOn);
+  document.getElementById('musicBtn').classList.toggle('muted', !musicOn);
+  document.getElementById('musicBtn').textContent = musicOn ? '🎵' : '🔇';
+});
+document.getElementById('sfxBtn').addEventListener('click', ()=>{
+  Audio1.resume();
+  sfxOn = !sfxOn;
+  Audio1.setSfxMuted(!sfxOn);
+  document.getElementById('sfxBtn').classList.toggle('muted', !sfxOn);
+  if(sfxOn) Audio1.sfx.click();
+});
+let musicStarted = false;
+function kickstartAudio(){
+  if(musicStarted) return;
+  musicStarted = true;
+  Audio1.resume();
+  Audio1.startMusic();
+  window.removeEventListener('pointerdown', kickstartAudio);
+  window.removeEventListener('keydown', kickstartAudio);
+}
+window.addEventListener('pointerdown', kickstartAudio, {once:true});
+window.addEventListener('keydown', kickstartAudio, {once:true});
+
+const SAVE_KEY = 'minigames-save-v1';
+function loadAll(){ try{ return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; }catch(e){ return {}; } }
+function saveField(field, value){
+  const all = loadAll();
+  all[field] = value;
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(all)); }catch(e){}
+}
+let dirty = false;
+function markDirty(){ dirty = true; }
+function flashSaved(){
+  const el = document.getElementById('saveFlash');
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), 1400);
+}
+setInterval(()=>{ if(dirty){ dirty = false; flashSaved(); } }, 30000);
+
+function burstParticles(container, x, y, color, count){
+  count = count || 10;
+  for(let i=0;i<count;i++){
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = x+'px'; p.style.top = y+'px';
+    p.style.background = color; p.style.boxShadow = '0 0 6px '+color;
+    container.appendChild(p);
+    const angle = Math.random()*Math.PI*2;
+    const dist = 30 + Math.random()*50;
+    const dx = Math.cos(angle)*dist, dy = Math.sin(angle)*dist;
+    const dur = 400 + Math.random()*300;
+    p.animate([
+      { transform:'translate(0,0) scale(1)', opacity:1 },
+      { transform:`translate(${dx}px, ${dy}px) scale(0)`, opacity:0 }
+    ], { duration:dur, easing:'cubic-bezier(.2,.7,.3,1)' });
+    setTimeout(()=>p.remove(), dur+50);
+  }
+}
+
+/* ---------------- Tools: True or False game logic ---------------- */
+
+const STATEMENTS = [
+  { topic:'Hand Tools', text:"A Phillips head screwdriver has a flat, single-slot tip.", answer:false, explain:"A Phillips head has a cross-shaped (X) tip; a flat single slot describes a standard/slotted screwdriver." },
+  { topic:'Measuring', text:"A standard tape measure typically shows both inches and centimeters.", answer:true, explain:"Most tape measures sold today include both imperial and metric markings on opposite edges." },
+  { topic:'Power Tools', text:"A circular saw and a jigsaw are the exact same type of tool.", answer:false, explain:"A jigsaw makes curved or intricate cuts with a thin reciprocating blade, while a circular saw makes straight cuts with a spinning blade." },
+  { topic:'Hand Tools', text:"A hammer's claw is primarily used for pulling out nails.", answer:true, explain:"The curved claw on the back of a hammer is designed to grip and remove nails." },
+  { topic:'Fasteners', text:"A hex key is also commonly called an Allen wrench.", answer:true, explain:"Both names refer to the same L-shaped hexagonal tool used for hex socket screws." },
+  { topic:'Measuring', text:"A spirit level uses a bubble in liquid to indicate whether a surface is level.", answer:true, explain:"The bubble centers in the vial when the surface is perfectly level or plumb." },
+  { topic:'Power Tools', text:"A cordless drill can typically also function as a screwdriver.", answer:true, explain:"Most cordless drills have adjustable clutches and driver bits, letting them drive screws as well as drill holes." },
+  { topic:'Hand Tools', text:"Pliers are mainly designed for cutting wood.", answer:false, explain:"Pliers are designed for gripping, bending, or cutting wire and small objects, not for cutting wood." },
+  { topic:'Fasteners', text:"A washer is placed under a nut or bolt to help distribute pressure.", answer:true, explain:"Washers spread the load and can help prevent damage to the surface being fastened." },
+  { topic:'Power Tools', text:"An angle grinder can be fitted with different discs for cutting, grinding, or polishing.", answer:true, explain:"Interchangeable discs let an angle grinder handle multiple tasks depending on the attachment used." },
+  { topic:'Hand Tools', text:"A chisel is typically struck with a mallet to cut or shape wood.", answer:true, explain:"Chisels are often paired with a mallet for controlled cutting or carving of wood." },
+  { topic:'Measuring', text:"A caliper is used to measure the exact temperature of a material.", answer:false, explain:"A caliper measures precise physical dimensions, like thickness or diameter — not temperature." },
+  { topic:'Fasteners', text:"A wood screw and a machine screw are designed to be used identically.", answer:false, explain:"Wood screws have a tapered shank for embedding in wood; machine screws are meant to pair with a nut or threaded hole." },
+  { topic:'Power Tools', text:"A router (the woodworking tool) is used to shape edges and cut grooves in wood.", answer:true, explain:"Woodworking routers use a spinning bit to carve decorative edges, grooves, and joints." },
+  { topic:'Hand Tools', text:"A vice or clamp is used to hold a workpiece steady while it's cut or shaped.", answer:true, explain:"Clamps and vices free up both hands by securing material in place during work." },
+  { topic:'Measuring', text:"A stud finder is used to detect wooden or metal framing behind a wall.", answer:true, explain:"Stud finders detect density changes or metal to help locate studs behind drywall." },
+  { topic:'Power Tools', text:"An impact driver and a standard drill deliver torque in exactly the same way.", answer:false, explain:"An impact driver delivers rotational force in rapid bursts, giving extra torque for stubborn fasteners, unlike a standard drill's constant rotation." },
+  { topic:'Fasteners', text:"Rivets can only be removed and reused, never installed permanently.", answer:false, explain:"Rivets are generally a permanent fastening method; removing one usually means drilling it out and destroying it." },
+  { topic:'Hand Tools', text:"A hacksaw is designed mainly for cutting through metal.", answer:true, explain:"Its fine-toothed replaceable blade is built to cut metal, plastic, and pipe." },
+  { topic:'Measuring', text:"A protractor is used to measure and draw angles.", answer:true, explain:"Protractors have a semicircular scale marked in degrees for measuring angles." },
+  { topic:'Power Tools', text:"A bandsaw uses a continuous looped blade to make cuts.", answer:true, explain:"Bandsaws use a long flexible blade formed into a loop, running over two or more wheels." },
+  { topic:'Hand Tools', text:"A crowbar is mainly used for tightening bolts.", answer:false, explain:"A crowbar (or pry bar) is primarily used for prying, lifting, or demolition, not tightening fasteners." },
+  { topic:'Fasteners', text:"Wing nuts are designed to be tightened by hand without extra tools.", answer:true, explain:"Their wing-shaped flanges let them be turned by hand, making a wrench unnecessary." },
+  { topic:'Measuring', text:"A torque wrench is used to apply a specific, controlled amount of rotational force.", answer:true, explain:"Torque wrenches are calibrated to stop or signal once a set torque value is reached." },
+  { topic:'Power Tools', text:"A table saw's blade height and angle are typically fixed and cannot be adjusted.", answer:false, explain:"Most table saws let the user raise, lower, and tilt the blade for different cut types." },
+  { topic:'Hand Tools', text:"A putty knife is typically used for scraping and applying filler material.", answer:true, explain:"Its flat, flexible blade is designed to spread or scrape compounds like putty or spackle." },
+  { topic:'Fasteners', text:"A cotter pin is used to secure a nut permanently by welding it in place.", answer:false, explain:"A cotter pin is a simple bent metal fastener inserted through a hole to prevent parts from sliding off, not a welded connection." },
+  { topic:'Power Tools', text:"A heat gun works by using an open flame to generate heat.", answer:false, explain:"A heat gun uses an electric heating element and fan to blow hot air, with no open flame involved." },
+  { topic:'Measuring', text:"A plumb bob is used to establish a perfectly vertical reference line.", answer:true, explain:"Gravity pulls the weighted bob straight down, creating a true vertical line for alignment." },
+  { topic:'Hand Tools', text:"A socket wrench uses interchangeable sockets to fit different sized nuts and bolts.", answer:true, explain:"Sockets snap onto a ratcheting handle, letting one wrench fit many fastener sizes." },
+  { topic:'Fasteners', text:"Self-tapping screws can create their own threads as they're driven into material.", answer:true, explain:"Their sharp threads cut into materials like sheet metal or plastic without needing a pre-threaded hole." },
+  { topic:'Power Tools', text:"A miter saw is designed specifically to make precise angled crosscuts.", answer:true, explain:"Miter saws pivot to cut boards at set or adjustable angles, common for trim and framing work." },
+  { topic:'Hand Tools', text:"A file (the hand tool) is used to smooth or shape material by abrasion.", answer:true, explain:"Files have ridged surfaces that remove small amounts of material through friction." },
+  { topic:'Measuring', text:"A multimeter can measure electrical voltage, current, and resistance.", answer:true, explain:"Multimeters combine several electrical measurement functions into one handheld device." },
+  { topic:'Power Tools', text:"A nail gun and a staple gun always fire the exact same type of fastener.", answer:false, explain:"Nail guns drive nails while staple guns drive U-shaped staples — different fastener types entirely." },
+  { topic:'Hand Tools', text:"Tin snips are designed for cutting sheet metal.", answer:true, explain:"Their sturdy, sharp blades are built to slice through thin metal sheeting." },
+  { topic:'Fasteners', text:"A toggle bolt is often used to anchor something into hollow drywall.", answer:true, explain:"Its spring-loaded wings open behind the wall to grip and support weight in hollow spaces." },
+  { topic:'Power Tools', text:"A soldering iron is primarily used to join pieces of wood together.", answer:false, explain:"A soldering iron melts solder to join electrical components or metal, not wood." },
+  { topic:'Measuring', text:"A combination square can be used to check for a right angle and mark lines.", answer:true, explain:"Its adjustable ruler and fixed 90-degree edge make it useful for both squaring and marking." },
+  { topic:'Hand Tools', text:"A utility knife typically has a fixed, non-replaceable blade.", answer:false, explain:"Most utility knives use retractable or replaceable blades so a dull one can be swapped out." },
+];
+
+const statementText = document.getElementById('statementText');
+const topicTag = document.getElementById('topicTag');
+const statementCard = document.getElementById('statementCard');
+const streakVal = document.getElementById('streakVal');
+const scoreVal = document.getElementById('scoreVal');
+const bestVal = document.getElementById('bestVal');
+const streakBadge = document.getElementById('streakBadge');
+const stage = document.getElementById('stage');
+const toolboxCorner = document.getElementById('toolboxCorner');
+const startOverlay = document.getElementById('startOverlay');
+const overOverlay = document.getElementById('overOverlay');
+const overTitle = document.getElementById('overTitle');
+const finalScore = document.getElementById('finalScore');
+const bestText = document.getElementById('bestText');
+const explainBox = document.getElementById('explainBox');
+const startBtn = document.getElementById('startBtn');
+const retryBtn = document.getElementById('retryBtn');
+const trueBtn = document.getElementById('trueBtn');
+const falseBtn = document.getElementById('falseBtn');
+
+let best = loadAll()['truefalse_tools'] || 0;
+bestVal.textContent = best;
+
+let streak = 0, score = 0, playing = false, roundLocked = false, currentStatement = null;
+let deck = [], deckPos = 0;
+let roundTimeouts = [];
+function clearRoundTimeouts(){ roundTimeouts.forEach(id=>clearTimeout(id)); roundTimeouts = []; }
+function after(ms, fn){ const id = setTimeout(fn, ms); roundTimeouts.push(id); return id; }
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function refillDeck(){
+  deck = shuffle(STATEMENTS);
+  deckPos = 0;
+}
+
+function updateHud(){
+  streakVal.textContent = streak;
+  scoreVal.textContent = score;
+  streakBadge.textContent = streak >= 3 ? ('🔩 ' + streak + ' in a row!') : '';
+}
+
+function nextStatement(){
+  if(deckPos >= deck.length) refillDeck();
+  currentStatement = deck[deckPos++];
+  topicTag.textContent = currentStatement.topic;
+  statementText.textContent = currentStatement.text;
+  statementCard.classList.remove('flashGood','flashBad');
+  roundLocked = false;
+}
+
+function answer(choice){
+  if(!playing || roundLocked) return;
+  roundLocked = true;
+  const correct = choice === currentStatement.answer;
+  const rect = statementCard.getBoundingClientRect();
+  const stageRect = stage.getBoundingClientRect();
+  const cx = rect.left + rect.width/2 - stageRect.left;
+  const cy = rect.top + rect.height/2 - stageRect.top;
+
+  if(correct){
+    streak += 1;
+    score += 10 + Math.min(streak,15)*3;
+    statementCard.classList.add('flashGood');
+    toolboxCorner.classList.add('spin');
+    after(500, ()=>toolboxCorner.classList.remove('spin'));
+    burstParticles(stage, cx, cy, 'var(--good)', 14);
+    if(sfxOn){ Audio1.sfx.success(); Audio1.sfx.clang(); if(streak>=3 && streak%3===0) Audio1.sfx.streak(); }
+    updateHud();
+    after(420, ()=>{ if(playing) nextStatement(); });
+  } else {
+    statementCard.classList.add('flashBad');
+    stage.classList.add('shake');
+    burstParticles(stage, cx, cy, 'var(--bad)', 12);
+    if(sfxOn) Audio1.sfx.fail();
+    after(400, ()=>stage.classList.remove('shake'));
+    after(650, endGame);
+  }
+}
+
+trueBtn.addEventListener('pointerdown', ()=>answer(true));
+falseBtn.addEventListener('pointerdown', ()=>answer(false));
+
+function startGame(){
+  clearRoundTimeouts();
+  streak = 0; score = 0; playing = true;
+  refillDeck();
+  updateHud();
+  startOverlay.classList.add('hidden');
+  overOverlay.classList.add('hidden');
+  nextStatement();
+  if(sfxOn) Audio1.sfx.countdownGo();
+}
+
+function endGame(){
+  playing = false;
+  clearRoundTimeouts();
+  const wasStatement = currentStatement;
+  if(streak > best){
+    best = streak;
+    saveField('truefalse_tools', best);
+    markDirty();
+    bestVal.textContent = best;
+    overTitle.textContent = '🎉 New Best Streak!';
+  } else {
+    overTitle.textContent = 'Shift Over';
+  }
+  finalScore.textContent = streak;
+  bestText.textContent = 'Best Streak: ' + best;
+  if(wasStatement){
+    explainBox.innerHTML = 'Correct answer: <b>' + (wasStatement.answer ? 'TRUE' : 'FALSE') + '</b><br>' + wasStatement.explain;
+  } else {
+    explainBox.innerHTML = '';
+  }
+  overOverlay.classList.remove('hidden');
+  if(sfxOn) Audio1.sfx.gameOver();
+}
+
+startBtn.addEventListener('click', ()=>{ Audio1.resume(); startGame(); });
+retryBtn.addEventListener('click', ()=>{ Audio1.resume(); startGame(); });
+</script>
+</body>
+</html>

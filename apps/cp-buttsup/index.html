@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-buttsup", "home": "/coded-hub/", "apps": [{"id": "cp-buttsup", "pad": null}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Butts Up</title>
+<link rel="icon" href="icon.png">
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #000; }
+  body { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+         -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+  canvas { display: block; position: fixed; left: 0; top: 0; touch-action: none; outline: none; }
+  #hud { z-index: 2; }
+  #vignette { position: fixed; inset: 0; pointer-events: none; z-index: 1;
+              background: radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(0,0,0,0.38) 100%); }
+  #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 3;
+             color: rgb(255,158,128); font: 800 54px "Avenir Next", "Helvetica Neue", Arial, sans-serif; background: #1a2533;
+             text-shadow: 0 4px 0 #000; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="vignette"></div>
+<canvas id="hud"></canvas>
+<div id="loading">BUTTS UP…</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-xgoal", "home": "/coded-hub/", "apps": [{"id": "cp-xgoal", "pad": null}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Xgoal</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#0d1117;--card:#161b22;--text:#e6edf3;--muted:#8b949e;
+  --border:#30363d;--green:#3fb950;--radius:18px;
+  --w1:#4fc3f7;--w2:#0288d1; /* liquid colors, swapped by shop */
+}
+html,body{height:100%;overscroll-behavior:none}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+     background:var(--bg);color:var(--text);min-height:100vh;
+     display:flex;flex-direction:column;align-items:center}
+
+/* ── header ── */
+header{width:100%;max-width:480px;padding:14px 18px 6px;
+       display:flex;justify-content:space-between;align-items:center;gap:10px}
+.logo{font-size:24px;font-weight:900;letter-spacing:-1px;
+      background:linear-gradient(135deg,#29b6f6,#0277bd);
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hdr-right{display:flex;align-items:center;gap:8px}
+.coins-badge{display:flex;align-items:center;gap:6px;background:#161b22;
+             border:1px solid #30363d;padding:7px 12px 7px 9px;border-radius:100px;
+             box-shadow:0 2px 10px rgba(0,0,0,.4);font-weight:800;font-size:16px}
+.coin-drop{width:24px;height:24px;background:linear-gradient(135deg,#29b6f6,#0288d1);
+           border-radius:50% 50% 50% 50%/40% 40% 60% 60%;display:flex;
+           align-items:center;justify-content:center;font-size:11px}
+.btn-shop{background:#161b22;border:1px solid #30363d;border-radius:100px;
+          padding:7px 13px;font-size:13px;font-weight:700;color:#ffd54f;
+          cursor:pointer;transition:all .2s}
+.btn-shop:active{background:#21262d}
+
+/* ── main ── */
+main{width:100%;max-width:480px;padding:0 18px 110px;
+     display:flex;flex-direction:column;align-items:center;gap:16px}
+
+/* ── pills row ── */
+.pills{display:flex;gap:8px;align-items:center;width:100%;flex-wrap:wrap}
+.pill{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+      padding:4px 12px;border-radius:100px}
+.pill-world{color:#a78bfa;background:rgba(167,139,250,.12);border:1px solid rgba(167,139,250,.25)}
+.pill-phase{color:#29b6f6;background:rgba(41,182,246,.12);border:1px solid rgba(41,182,246,.2)}
+
+/* ── cup area ── */
+.cup-area{display:flex;align-items:center;justify-content:center;gap:12px;width:100%}
+#cupWrap{flex-shrink:0;transform-origin:80% 88%}
+@keyframes tipRight{
+  0%  {transform:rotate(0)}
+  18% {transform:rotate(-9deg)}
+  52% {transform:rotate(105deg) translate(12px,8px)}
+  78% {transform:rotate(105deg) translate(12px,8px)}
+  100%{transform:rotate(0)}
+}
+.tipping{animation:tipRight 1.7s cubic-bezier(.4,0,.2,1) forwards}
+
+/* water stream */
+.stream-wrap{display:flex;align-items:center;opacity:0;width:0;overflow:hidden;transition:none}
+@keyframes streamAnim{
+  0%  {opacity:0;width:0}
+  20% {opacity:1;width:60px}
+  70% {opacity:1;width:60px}
+  100%{opacity:0;width:0}
+}
+.stream-active{animation:streamAnim 1.2s ease forwards;animation-delay:.5s}
+.stream-line{height:6px;width:60px;
+  background:linear-gradient(90deg,var(--w1),var(--w2));
+  border-radius:3px;flex-shrink:0}
+
+/* container icon (right of stream) */
+.ctn-icon{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:52px}
+.ctn-emoji{font-size:28px;transition:transform .3s}
+@keyframes ctPulse{0%{transform:scale(1)}50%{transform:scale(1.3)}100%{transform:scale(1)}}
+.ctn-pulse{animation:ctPulse .4s ease}
+.ctn-count{font-size:11px;font-weight:700;color:var(--muted);text-align:center}
+
+/* glass stat */
+.glass-stat{font-size:12px;font-weight:600;color:var(--muted);text-align:center}
+
+/* water animation inside cup */
+.water-fill{transition:y .9s cubic-bezier(.34,1.4,.64,1)}
+@keyframes waveMove{0%{transform:translateX(0)}100%{transform:translateX(-140px)}}
+.wave-anim{animation:waveMove 2.4s linear infinite}
+
+/* ── progress card ── */
+.prog-card{background:var(--card);border-radius:var(--radius);padding:16px 18px;
+           width:100%;box-shadow:0 2px 16px rgba(0,0,0,.07);border:1px solid var(--border)}
+.prog-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.prog-title{font-size:14px;font-weight:700}
+.prog-num{font-size:13px;font-weight:800;color:#29b6f6}
+.prog-bar-bg{background:#21262d;border-radius:100px;height:8px;overflow:hidden}
+.prog-bar-fill{height:100%;border-radius:100px;
+  background:linear-gradient(90deg,var(--w1),var(--w2));
+  transition:width .7s cubic-bezier(.34,1.4,.64,1)}
+.prog-sub{margin-top:7px;font-size:12px;color:var(--muted);display:flex;justify-content:space-between}
+.stats-row{display:flex;gap:10px;width:100%;margin-top:-4px}
+.stat-box{flex:1;background:var(--card);border:1px solid var(--border);
+          border-radius:13px;padding:11px 14px;text-align:center}
+.stat-num{font-size:20px;font-weight:900;color:var(--text)}
+.stat-lbl{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;
+          color:var(--muted);margin-top:2px}
+
+/* ── goals card ── */
+.card{background:var(--card);border-radius:var(--radius);padding:18px;
+      width:100%;box-shadow:0 2px 16px rgba(0,0,0,.07);border:1px solid var(--border)}
+.card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.card-title{font-size:16px;font-weight:800}
+.count-badge{font-size:11px;font-weight:700;color:#29b6f6;
+             background:rgba(41,182,246,.12);border:1px solid rgba(41,182,246,.2);
+             padding:3px 9px;border-radius:100px}
+.goal-item{display:flex;align-items:center;gap:11px;padding:12px 0;
+           border-bottom:1px solid #21262d}
+.goal-item:last-child{border-bottom:none}
+@keyframes popIn{from{opacity:0;transform:scale(.93) translateY(-5px)}to{opacity:1;transform:none}}
+.goal-item{animation:popIn .2s ease}
+.goal-check{width:25px;height:25px;flex-shrink:0;border-radius:50%;
+            border:2.5px solid #444c56;display:flex;align-items:center;justify-content:center;
+            cursor:pointer;transition:all .2s;font-size:13px;color:white;user-select:none}
+.goal-check.done{background:var(--green);border-color:var(--green)}
+.goal-check.cant{cursor:default}
+.goal-text{flex:1;font-size:14px;line-height:1.4;transition:all .25s}
+.goal-text.done{text-decoration:line-through;color:var(--muted)}
+.goal-del{background:none;border:none;font-size:18px;color:#f85149;cursor:pointer;
+          opacity:0;padding:4px 6px;border-radius:6px;transition:opacity .15s;line-height:1}
+.goal-item:hover .goal-del,.goal-item:focus-within .goal-del{opacity:1}
+@media(hover:none){.goal-del{opacity:.45}}
+.empty-state{text-align:center;padding:18px 0 6px;color:var(--muted);font-size:13px}
+.add-row{display:flex;gap:8px;margin-top:12px}
+.add-input{flex:1;padding:12px 14px;border:2px solid #30363d;border-radius:12px;font-size:14px;
+           outline:none;background:#0d1117;transition:border-color .2s;color:var(--text);
+           -webkit-appearance:none}
+.add-input::placeholder{color:#484f58}
+.add-input:focus{border-color:#29b6f6}
+.add-btn{width:46px;height:46px;background:linear-gradient(135deg,#29b6f6,#0288d1);color:white;
+         border:none;border-radius:12px;font-size:22px;cursor:pointer;display:flex;
+         align-items:center;justify-content:center;transition:opacity .2s,transform .1s;flex-shrink:0}
+.add-btn:disabled{opacity:.4;cursor:not-allowed}
+.add-btn:not(:disabled):active{transform:scale(.94)}
+
+/* ── bottom bar ── */
+.bottom-bar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);
+            width:100%;max-width:480px;padding:10px 18px 22px;
+            background:rgba(13,17,23,.93);backdrop-filter:blur(14px);
+            -webkit-backdrop-filter:blur(14px);border-top:1px solid #21262d;
+            display:flex;gap:10px}
+.btn-main{flex:1;padding:15px;background:linear-gradient(135deg,#29b6f6,#0277bd);color:white;
+          border:none;border-radius:14px;font-size:15px;font-weight:800;cursor:pointer;
+          transition:opacity .2s,transform .1s;box-shadow:0 4px 14px rgba(2,119,189,.35)}
+.btn-main:disabled{opacity:.4;box-shadow:none;cursor:not-allowed}
+.btn-main:not(:disabled):active{transform:scale(.97)}
+.btn-search{padding:15px 16px;background:#161b22;border:2px solid #30363d;border-radius:14px;
+            font-size:13px;font-weight:800;color:#29b6f6;cursor:pointer;display:flex;
+            align-items:center;gap:5px;white-space:nowrap;transition:all .2s}
+.btn-search.dimmed{opacity:.4;cursor:not-allowed}
+.btn-search:not(.dimmed):active{background:#29b6f6;color:white;border-color:#29b6f6}
+
+/* ── LEFT PANEL (confirm + completed) ── */
+.left-panel{position:fixed;top:0;left:-340px;width:min(320px,90vw);height:100vh;
+            background:#161b22;border-right:1px solid #30363d;z-index:300;
+            padding:56px 22px 30px;display:flex;flex-direction:column;gap:16px;
+            transition:left .32s cubic-bezier(.34,1.2,.64,1)}
+.left-panel.open{left:0}
+.left-dim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:299;
+          opacity:0;pointer-events:none;transition:opacity .3s}
+.left-dim.open{opacity:1;pointer-events:all}
+.lp-title{font-size:20px;font-weight:900}
+.lp-goal-text{font-size:15px;color:var(--muted);line-height:1.5;
+              border-left:3px solid #29b6f6;padding-left:12px}
+.lp-btns{display:flex;flex-direction:column;gap:10px;margin-top:4px}
+.lp-yes{padding:14px;background:linear-gradient(135deg,#3fb950,#2ea043);color:white;
+        border:none;border-radius:13px;font-size:15px;font-weight:800;cursor:pointer;
+        box-shadow:0 4px 12px rgba(63,185,80,.3)}
+.lp-no{padding:14px;background:#21262d;color:var(--muted);border:none;
+       border-radius:13px;font-size:15px;font-weight:700;cursor:pointer}
+
+/* completed indicator (left side, used as toast) */
+.completed-left{position:fixed;left:16px;top:50%;transform:translateY(-50%) translateX(-160px);
+                background:var(--green);color:white;padding:10px 16px;border-radius:12px;
+                font-weight:800;font-size:14px;z-index:400;pointer-events:none;
+                transition:transform .35s cubic-bezier(.34,1.4,.64,1)}
+.completed-left.show{transform:translateY(-50%) translateX(0)}
+
+/* ── sheets (bottom) ── */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;
+         align-items:flex-end;justify-content:center;z-index:200;animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.sheet{background:#161b22;border-top:1px solid #30363d;border-radius:24px 24px 0 0;
+       padding:26px 20px 34px;width:100%;max-width:480px;
+       animation:slideUp .28s cubic-bezier(.34,1.2,.64,1);max-height:90vh;overflow-y:auto}
+@keyframes slideUp{from{transform:translateY(100%);opacity:.7}to{transform:translateY(0);opacity:1}}
+.sheet-handle{width:36px;height:4px;background:#30363d;border-radius:2px;margin:-8px auto 18px}
+.sheet-title{font-size:21px;font-weight:900;margin-bottom:6px}
+.sheet-sub{font-size:13px;color:var(--muted);margin-bottom:18px}
+
+/* search results */
+.result-item{display:flex;align-items:center;gap:11px;padding:12px 13px;
+             background:#0d1117;border:1px solid #21262d;border-radius:12px;
+             margin-bottom:8px;cursor:pointer;transition:all .18s}
+.result-item:active{background:rgba(41,182,246,.1);border-color:#29b6f6}
+.result-icon{font-size:24px;flex-shrink:0}
+.result-text{flex:1;font-size:13px;font-weight:500;line-height:1.4}
+.result-add{font-size:20px;font-weight:700;color:#29b6f6;flex-shrink:0}
+
+/* reward */
+.reward-center{text-align:center;padding:14px 0 22px}
+.reward-big{font-size:68px;font-weight:900;line-height:1;
+  background:linear-gradient(135deg,#ffd54f,#f9a825);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+@keyframes popBounce{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.1)}100%{transform:scale(1);opacity:1}}
+.reward-big{animation:popBounce .5s cubic-bezier(.34,1.6,.64,1) both}
+.reward-unit{font-size:15px;color:var(--muted);margin-top:4px}
+.reward-msg{font-size:22px;font-weight:900;margin-top:12px}
+
+/* level up */
+.levelup-icon{font-size:64px;text-align:center;padding:8px 0}
+@keyframes lvlBounce{0%{transform:scale(.4) rotate(-10deg);opacity:0}
+  65%{transform:scale(1.15) rotate(3deg)}100%{transform:scale(1) rotate(0);opacity:1}}
+.levelup-icon{animation:lvlBounce .6s cubic-bezier(.34,1.6,.64,1) both}
+
+/* shop */
+.shop-item{display:flex;align-items:center;gap:12px;padding:13px 14px;
+           background:#0d1117;border:1px solid #21262d;border-radius:13px;
+           margin-bottom:8px;cursor:pointer;transition:all .2s}
+.shop-item.owned{border-color:#3fb950;background:rgba(63,185,80,.07)}
+.shop-item.active-liquid{border-color:#29b6f6;background:rgba(41,182,246,.08)}
+.shop-liquid{width:34px;height:34px;border-radius:50%;flex-shrink:0}
+.shop-name{flex:1;font-size:14px;font-weight:700}
+.shop-price{font-size:13px;font-weight:800;color:#ffd54f}
+.shop-owned{font-size:12px;font-weight:700;color:var(--green)}
+
+/* saved toast */
+.saved-toast{position:fixed;top:14px;left:50%;
+  transform:translateX(-50%) translateY(-65px);background:var(--green);color:white;
+  padding:7px 18px;border-radius:100px;font-size:12px;font-weight:700;letter-spacing:.05em;
+  z-index:999;pointer-events:none;transition:transform .3s cubic-bezier(.34,1.4,.64,1)}
+.saved-toast.show{transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<div class="saved-toast" id="savedToast">✓ SAVED</div>
+<div class="completed-left" id="completedLeft">✓ Completed!</div>
+
+<!-- LEFT PANEL backdrop + panel -->
+<div class="left-dim" id="leftDim" onclick="closeLeft()"></div>
+<div class="left-panel" id="leftPanel">
+  <div class="lp-title" id="lpTitle">Did you actually do it? 👀</div>
+  <div class="lp-goal-text" id="lpGoalText"></div>
+  <div class="lp-btns">
+    <button class="lp-yes" onclick="confirmDone(true)">Yes, I did it ✓</button>
+    <button class="lp-no" onclick="confirmDone(false)">Not yet</button>
+  </div>
+</div>
+
+<header>
+  <div class="logo">Xgoal</div>
+  <div class="hdr-right">
+    <button class="btn-shop" onclick="openShop()">💧 Shop</button>
+    <div class="coins-badge">
+      <div class="coin-drop">💧</div>
+      <span id="coinsNum">0</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="pills" id="pillsRow">
+    <span class="pill pill-world" id="worldPill">☕ Cup World</span>
+    <span class="pill pill-phase" id="phasePill">Set Goals</span>
+  </div>
+
+  <!-- Cup tip area -->
+  <div class="cup-area">
+    <div id="cupWrap">
+      <svg id="glass" width="110" height="165" viewBox="0 0 130 190">
+        <defs>
+          <clipPath id="gc">
+            <path d="M13 8 L4 178 Q4 187 14 187 L116 187 Q126 187 126 178 L117 8 Z"/>
+          </clipPath>
+          <linearGradient id="wg" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" id="wgTop" stop-color="#4fc3f7"/>
+            <stop offset="100%" id="wgBot" stop-color="#0288d1"/>
+          </linearGradient>
+          <linearGradient id="shineG" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="white" stop-opacity=".16"/>
+            <stop offset="100%" stop-color="white" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <g clip-path="url(#gc)">
+          <rect class="water-fill" id="waterFill" x="0" y="187" width="130" height="190" fill="url(#wg)" opacity=".88"/>
+          <g id="waveGroup" style="transform:translateY(0px);transition:transform .9s cubic-bezier(.34,1.4,.64,1)">
+            <path class="wave-anim" d="M-10,0 Q22,-12 55,0 Q88,12 121,0 Q154,-12 187,0 Q220,12 253,0 L253,200 L-10,200 Z"
+              fill="rgba(255,255,255,.18)"/>
+          </g>
+        </g>
+        <path d="M13 8 L4 178 Q4 187 14 187 L116 187 Q126 187 126 178 L117 8 Z"
+              fill="none" stroke="#444c56" stroke-width="2.5" stroke-linejoin="round"/>
+        <rect x="10" y="4" width="110" height="10" rx="5" fill="none" stroke="#444c56" stroke-width="2.5"/>
+        <rect x="14" y="9" width="110" height="177" rx="2" fill="url(#shineG)"/>
+        <path d="M19 18 L13 170" stroke="white" stroke-opacity=".4" stroke-width="3.5" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="stream-wrap" id="streamWrap"><div class="stream-line"></div></div>
+    <div class="ctn-icon" id="ctnIcon">
+      <span id="ctnEmoji">🔫</span>
+      <span class="ctn-count" id="ctnCount">0/10</span>
+    </div>
+  </div>
+  <div class="glass-stat" id="glassStat">Add goals below</div>
+
+  <!-- Progress card -->
+  <div class="prog-card">
+    <div class="prog-head">
+      <span class="prog-title" id="progTitle">🔫 Filling Water Gun</span>
+      <span class="prog-num" id="progNum">0 / 10</span>
+    </div>
+    <div class="prog-bar-bg"><div class="prog-bar-fill" id="progFill" style="width:0%"></div></div>
+    <div class="prog-sub">
+      <span id="progLeft">0 cups filled</span>
+      <span id="progRight">10 to go</span>
+    </div>
+  </div>
+
+  <!-- Stats row -->
+  <div class="stats-row">
+    <div class="stat-box"><div class="stat-num" id="statDays">0</div><div class="stat-lbl">Days Done</div></div>
+    <div class="stat-box"><div class="stat-num" id="statCups">0</div><div class="stat-lbl">Total Cups</div></div>
+    <div class="stat-box"><div class="stat-num" id="statCoins">0</div><div class="stat-lbl">Total Coins</div></div>
+  </div>
+
+  <!-- Goals card -->
+  <div class="card">
+    <div class="card-head">
+      <span class="card-title" id="cardTitle">Tomorrow's Goals</span>
+      <span class="count-badge" id="countBadge">0/5</span>
+    </div>
+    <div id="goalsList"></div>
+    <div class="add-row" id="addRow">
+      <input class="add-input" id="goalInput" type="text" placeholder="Add a goal…"
+             maxlength="80" autocomplete="off" autocorrect="on" spellcheck="true"/>
+      <button class="add-btn" id="addBtn" onclick="addGoal()">+</button>
+    </div>
+  </div>
+</main>
+
+<div class="bottom-bar">
+  <button class="btn-search" id="searchBtn" onclick="openSearch()">🔍 5💧</button>
+  <button class="btn-main" id="mainBtn" onclick="mainAction()">Start Day →</button>
+</div>
+
+<!-- Search sheet -->
+<div class="overlay" id="searchOverlay" style="display:none" onclick="sheetClose(event,'searchOverlay')">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">Discover Harder Goals</div>
+    <div class="sheet-sub" id="searchSub">Costs 5 💧 per search</div>
+    <div id="searchResults"></div>
+    <button class="btn-main" id="searchAgain" onclick="doSearch()" style="margin-top:12px">Search Again (5💧)</button>
+  </div>
+</div>
+
+<!-- Reward sheet -->
+<div class="overlay" id="rewardOverlay" style="display:none">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">Day Complete!</div>
+    <div class="reward-center">
+      <div class="reward-big" id="rewardAmt">+100</div>
+      <div class="reward-unit">water coins earned</div>
+      <div class="reward-msg" id="rewardMsg">Perfect day! 🏆</div>
+    </div>
+    <button class="btn-main" onclick="claimReward()" style="margin-top:6px">Claim &amp; Set New Goals</button>
+  </div>
+</div>
+
+<!-- Level-up sheet -->
+<div class="overlay" id="lvlOverlay" style="display:none">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">Level Up! 🎉</div>
+    <div class="levelup-icon" id="lvlIcon">🔫</div>
+    <div class="sheet-sub" id="lvlDesc" style="margin-top:8px;font-size:15px;color:var(--text)"></div>
+    <button class="btn-main" onclick="dismissLevelUp()" style="margin-top:14px">Let's go! →</button>
+  </div>
+</div>
+
+<!-- Shop sheet -->
+<div class="overlay" id="shopOverlay" style="display:none" onclick="sheetClose(event,'shopOverlay')">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">💧 Liquid Shop</div>
+    <div class="sheet-sub">Change what fills your cup. Purely cosmetic.</div>
+    <div id="shopItems"></div>
+  </div>
+</div>
+
+<script>
+// ─── Level definitions ────────────────────────────────────────────────────────
+const LEVELS = [
+  {goals:5,  name:'Cups',        icon:'🥤', world:'☕ Cup World',    target:10,  ctn:'🔫 Water Gun',  ctnIcon:'🔫', coinBase:100},
+  {goals:6,  name:'Water Guns',  icon:'🔫', world:'☕ Cup World',    target:12,  ctn:'🏊 Pool',        ctnIcon:'🏊', coinBase:120},
+  {goals:8,  name:'Pool',        icon:'🏊', world:'☕ Cup World',    target:1,   ctn:'🏗️ Upper Cups', ctnIcon:'🏗️', coinBase:160},
+  {goals:15, name:'Cups',        icon:'🥤', world:'🏗️ Upper Cups',  target:500, ctn:'🎢 Water Park',  ctnIcon:'🎢', coinBase:300},
+  {goals:15, name:'Water Parks', icon:'🎢', world:'🏗️ Upper Cups',  target:30,  ctn:'🌊 Ocean',        ctnIcon:'🌊', coinBase:350},
+  {goals:20, name:'Oceans',      icon:'🌊', world:'🌊 The Ocean',    target:30,  ctn:'✨ The Liquid',  ctnIcon:'✨', coinBase:500},
+  {goals:25, name:'The Liquid',  icon:'✨', world:'✨ The Liquid',   target:null, finale:true,          ctnIcon:'✨', coinBase:1000},
+];
+
+// ─── Liquid shop ──────────────────────────────────────────────────────────────
+const LIQUIDS = [
+  {id:'water',    name:'Water',             color1:'#4fc3f7', color2:'#0288d1', price:0,     emoji:'💧'},
+  {id:'apple',    name:'Apple Juice',       color1:'#ffca28', color2:'#f57f17', price:1200,  emoji:'🍎'},
+  {id:'orange',   name:'Orange Juice',      color1:'#ff9800', color2:'#e65100', price:3000,  emoji:'🍊'},
+  {id:'lemonade', name:'Sweet Lemonade',    color1:'#d4e157', color2:'#9e9d24', price:5000,  emoji:'🍋'},
+  {id:'soy',      name:'Soy & Fish Sauce',  color1:'#8d6e63', color2:'#3e2723', price:7500,  emoji:'🫙'},
+  {id:'soup',     name:'Chicken Soup',      color1:'#ffc107', color2:'#e65100', price:15000, emoji:'🍲'},
+  {id:'lava',     name:'Lava',              color1:'#ff7043', color2:'#b71c1c', price:50000, emoji:'🌋'},
+];
+
+// ─── Goal bank ────────────────────────────────────────────────────────────────
+const BANK=[
+  {e:'🏋️',t:'Complete 100 push-ups in sets throughout the day'},
+  {e:'💪',t:'200 bodyweight squats throughout the day'},
+  {e:'🧲',t:'Do 50 pull-ups throughout the day'},
+  {e:'🤸',t:'Hold a handstand for 10 seconds'},
+  {e:'🦵',t:'100 lunges — 50 each leg'},
+  {e:'🏋️',t:'Deadlift your bodyweight for 5 reps'},
+  {e:'🔥',t:'100 burpees for time — beat your personal best'},
+  {e:'🪨',t:'Farmer\'s carry — walk 400m holding heavy weights'},
+  {e:'🧱',t:'Hold a plank for 3 minutes total in sets'},
+  {e:'🏃',t:'Run 5km under 25 minutes'},
+  {e:'🚴',t:'Cycle 20km without stopping'},
+  {e:'🚶',t:'Walk 15,000 steps today'},
+  {e:'⚡',t:'Sprint 10 × 100m with 1-min rest between each'},
+  {e:'🏃',t:'Run 10km at a comfortable pace'},
+  {e:'🚵',t:'Mountain bike for 1 hour on a trail'},
+  {e:'🏔️',t:'Hike a route with 500m elevation gain'},
+  {e:'🪂',t:'Jump rope for 20 minutes total'},
+  {e:'🏊',t:'Swim 1km in a pool'},
+  {e:'🏄',t:'Try surfing or paddleboarding for 1 hour'},
+  {e:'🛶',t:'Go kayaking or rowing for 30 minutes'},
+  {e:'🏊',t:'Swim 50 laps without stopping'},
+  {e:'🌊',t:'Open-water swim for at least 500m'},
+  {e:'⚽',t:'Play a full 90-minute football match'},
+  {e:'🎾',t:'Play 2 sets of tennis'},
+  {e:'🏸',t:'Play badminton for 1 hour straight'},
+  {e:'🏀',t:'Shoot 200 basketball free throws'},
+  {e:'🏐',t:'Play a full volleyball game'},
+  {e:'⛳',t:'Play 9 holes of golf, walking the whole course'},
+  {e:'🏓',t:'Play table tennis for 45 minutes'},
+  {e:'🎱',t:'Play 10 games of pool or snooker'},
+  {e:'🏹',t:'Try an archery session and hit the target 10 times'},
+  {e:'🪃',t:'Try frisbee or ultimate disc for 1 hour'},
+  {e:'🥊',t:'30-minute boxing or kickboxing session'},
+  {e:'🥋',t:'Attend a martial arts class (BJJ, judo, karate)'},
+  {e:'🤼',t:'Spar or wrestle for 3 rounds'},
+  {e:'🥊',t:'Hit the heavy bag for 10 × 3-minute rounds'},
+  {e:'🧘',t:'30-minute morning meditation, no phone'},
+  {e:'🧠',t:'Solve 5 chess puzzles or logic problems'},
+  {e:'🧩',t:'Solve a Rubik\'s cube or speed puzzle'},
+  {e:'📝',t:'Write 1000 words in a journal or essay'},
+  {e:'🎯',t:'Complete an online course module start to finish'},
+  {e:'📖',t:'Study a hard topic for 2 hours with no distractions'},
+  {e:'♟️',t:'Play 5 rated chess games and analyse each one'},
+  {e:'🗺️',t:'Navigate somewhere new without using GPS'},
+  {e:'📚',t:'Read 50 pages of a non-fiction book'},
+  {e:'🌍',t:'Learn 20 words in a new language'},
+  {e:'🎸',t:'Practice an instrument for 45 minutes'},
+  {e:'🍳',t:'Cook a brand new recipe completely from scratch'},
+  {e:'🎨',t:'Draw or paint something for 1 hour'},
+  {e:'📸',t:'Take 50 intentional photos and edit 5 of them'},
+  {e:'🎭',t:'Perform or record a 3-min spoken word piece'},
+  {e:'✍️',t:'Write and finish a short story under 800 words'},
+  {e:'🎬',t:'Film and edit a 60-second video about your day'},
+  {e:'🔧',t:'Fix or build something physical with your hands'},
+  {e:'🌿',t:'Eat only whole foods for the entire day'},
+  {e:'💧',t:'Drink 3 liters of water today'},
+  {e:'🌊',t:'Take a 2-minute cold shower first thing'},
+  {e:'🌅',t:'Wake up before 6am and go outside'},
+  {e:'🌙',t:'No screens after 9pm — read or reflect instead'},
+  {e:'🥗',t:'Meal prep healthy food for the next 3 days'},
+  {e:'😴',t:'Be in bed by 10pm and get 8 hours of sleep'},
+  {e:'🌬️',t:'Do 10 minutes of breathwork (box breathing or Wim Hof)'},
+  {e:'🤝',t:'Start a genuine conversation with someone new'},
+  {e:'📞',t:'Call 3 people you haven\'t spoken to in months'},
+  {e:'🙋',t:'Volunteer for 2 hours at a local organisation'},
+  {e:'🧭',t:'Explore a part of your city you\'ve never visited'},
+  {e:'🤾',t:'Do a full 45-min HIIT workout without quitting'},
+  {e:'🧗',t:'Try a rock-climbing gym session'},
+  {e:'💣',t:'Tabata: 8 rounds of 8 different exercises'},
+  {e:'⛰️',t:'Climb stairs equivalent to a 50-floor skyscraper'},
+  {e:'🦈',t:'Swim in open water for at least 20 minutes'},
+  {e:'🪵',t:'Chop wood or do heavy manual labour for 1 hour'},
+  {e:'🏋️',t:'Complete a 20-rep squat programme at near max weight'},
+  {e:'🪖',t:'Military morning: cold shower + run + 100 burpees'},
+];
+
+// ─── State ────────────────────────────────────────────────────────────────────
+let S = {
+  coins:0, goals:[], phase:'setup', _pending:0,
+  level:0, levelProgress:0,
+  liquid:'water', ownedLiquids:['water'],
+  totalDays:0, totalCups:0, totalCoins:0,
+  _confirmId:null,
+};
+let _usedSearch = new Set();
+let _seed = 12345;
+function prng(){_seed=(_seed*1103515245+12345)&0x7fffffff;return _seed/0x7fffffff}
+
+// ─── Persist ──────────────────────────────────────────────────────────────────
+function load(){try{const r=localStorage.getItem('xgoal2');if(r){const d=JSON.parse(r);S={...S,...d};if(!S.ownedLiquids)S.ownedLiquids=['water'];}}catch(_){}}
+function save(){localStorage.setItem('xgoal2',JSON.stringify(S))}
+function flashSaved(){const t=document.getElementById('savedToast');t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1300)}
+setInterval(()=>{save();flashSaved()},30000);
+
+// ─── Liquid colors ────────────────────────────────────────────────────────────
+function applyLiquid(id){
+  const lq=LIQUIDS.find(l=>l.id===id)||LIQUIDS[0];
+  document.getElementById('wgTop').setAttribute('stop-color',lq.color1);
+  document.getElementById('wgBot').setAttribute('stop-color',lq.color2);
+  document.querySelector('.prog-bar-fill').style.background=`linear-gradient(90deg,${lq.color1},${lq.color2})`;
+}
+
+// ─── Render ───────────────────────────────────────────────────────────────────
+function render(){
+  const{goals,phase,coins,level,levelProgress,totalDays,totalCups,totalCoins}=S;
+  const lv=LEVELS[level]||LEVELS[LEVELS.length-1];
+  const done=goals.filter(g=>g.done).length;
+  const total=goals.length;
+
+  // header
+  document.getElementById('coinsNum').textContent=coins;
+
+  // pills
+  document.getElementById('worldPill').textContent=lv.world;
+  document.getElementById('phasePill').textContent=
+    phase==='setup'?'Set Goals':phase==='active'?'Active Day':'Day Done ✓';
+
+  // glass stat
+  document.getElementById('glassStat').textContent=
+    phase==='setup'?(total===0?'Add goals below':`${total} goal${total!==1?'s':''} set`)
+    :`${done} / ${total} complete`;
+
+  // water level
+  setWater(done,total,phase);
+
+  // container icon + count
+  const tgt=lv.target;
+  document.getElementById('ctnEmoji').textContent=lv.ctnIcon||'✨';
+  document.getElementById('ctnCount').textContent=tgt?`${levelProgress}/${tgt}`:'MAX';
+
+  // progress card
+  if(lv.finale){
+    document.getElementById('progTitle').textContent='✨ You reached The Liquid!';
+    document.getElementById('progNum').textContent='∞';
+    document.getElementById('progFill').style.width='100%';
+    document.getElementById('progLeft').textContent='Ultimate stage';
+    document.getElementById('progRight').textContent='Keep going!';
+  } else {
+    document.getElementById('progTitle').textContent=`${lv.ctnIcon} Filling ${lv.ctn||'next'}`;
+    document.getElementById('progNum').textContent=`${levelProgress} / ${tgt}`;
+    const pct=tgt?Math.min(100,levelProgress/tgt*100):100;
+    document.getElementById('progFill').style.width=pct+'%';
+    document.getElementById('progLeft').textContent=`${levelProgress} ${lv.name.toLowerCase()} filled`;
+    document.getElementById('progRight').textContent=tgt?`${tgt-levelProgress} to go`:'done!';
+  }
+
+  // stats
+  document.getElementById('statDays').textContent=totalDays;
+  document.getElementById('statCups').textContent=totalCups;
+  document.getElementById('statCoins').textContent=totalCoins;
+
+  // card title + count
+  document.getElementById('cardTitle').textContent=phase==='setup'?"Tomorrow's Goals":"Today's Goals";
+  document.getElementById('countBadge').textContent=
+    phase==='setup'?`${total}/${lv.goals}`:`${done}/${total} done`;
+
+  // goals list
+  const list=document.getElementById('goalsList');
+  list.innerHTML='';
+  if(total===0){
+    list.innerHTML='<div class="empty-state">No goals yet — add some below</div>';
+  } else {
+    goals.forEach(g=>{
+      const row=document.createElement('div');
+      row.className='goal-item';
+      const canToggle=phase==='active';
+      const canDel=phase==='setup';
+      row.innerHTML=`
+        <div class="goal-check ${g.done?'done':''} ${!canToggle?'cant':''}"
+             ${canToggle?`onclick="toggle('${g.id}')"`:''}>${g.done?'✓':''}</div>
+        <span class="goal-text ${g.done?'done':''}">${esc(g.text)}</span>
+        ${canDel?`<button class="goal-del" onclick="del('${g.id}')">×</button>`:''}`;
+      list.appendChild(row);
+    });
+  }
+
+  // add row
+  document.getElementById('addRow').style.display=phase==='setup'?'flex':'none';
+  document.getElementById('addBtn').disabled=total>=lv.goals;
+
+  // main button
+  const mb=document.getElementById('mainBtn');
+  if(phase==='setup'){mb.textContent='Start Day →';mb.disabled=total===0;}
+  else if(phase==='active'){mb.textContent=done===total&&total>0?'Claim Reward 🏆':'Finish Day';mb.disabled=false;}
+  else{mb.textContent='Set New Goals →';mb.disabled=false;}
+
+  // search
+  document.getElementById('searchBtn').classList.toggle('dimmed',coins<5);
+
+  // liquid colors
+  applyLiquid(S.liquid);
+}
+
+function setWater(done,total,phase){
+  const H=179,BOT=187;
+  let pct=(phase==='active'||phase==='done')&&total>0?done/total:0;
+  const y=BOT-H*pct;
+  document.getElementById('waterFill').setAttribute('y',y);
+  document.getElementById('waveGroup').style.transform=`translateY(${y-12}px)`;
+}
+
+// ─── Goal actions ─────────────────────────────────────────────────────────────
+function addGoal(){
+  const inp=document.getElementById('goalInput');
+  const text=inp.value.trim();
+  const lv=LEVELS[S.level]||LEVELS[LEVELS.length-1];
+  if(!text||S.goals.length>=lv.goals)return;
+  S.goals.push({id:String(Date.now()),text,done:false});
+  inp.value='';save();render();inp.focus();
+}
+function del(id){S.goals=S.goals.filter(g=>g.id!==id);save();render();}
+
+// LEFT PANEL confirm
+function toggle(id){
+  if(S.phase!=='active')return;
+  const g=S.goals.find(g=>g.id===id);
+  if(!g)return;
+  if(g.done){g.done=false;save();render();return;}
+  S._confirmId=id;
+  document.getElementById('lpGoalText').textContent=`"${g.text}"`;
+  document.getElementById('leftPanel').classList.add('open');
+  document.getElementById('leftDim').classList.add('open');
+}
+function closeLeft(){
+  document.getElementById('leftPanel').classList.remove('open');
+  document.getElementById('leftDim').classList.remove('open');
+}
+function confirmDone(yes){
+  closeLeft();
+  if(!yes||!S._confirmId){S._confirmId=null;return;}
+  const g=S.goals.find(g=>g.id===S._confirmId);
+  S._confirmId=null;
+  if(!g)return;
+  g.done=true;
+  save();render();
+  // flash completed indicator on left
+  const cl=document.getElementById('completedLeft');
+  cl.classList.add('show');
+  setTimeout(()=>cl.classList.remove('show'),1400);
+  if(S.goals.length>0&&S.goals.every(g=>g.done))setTimeout(showReward,700);
+}
+
+// ─── Phase ────────────────────────────────────────────────────────────────────
+function mainAction(){
+  if(S.phase==='setup'){
+    if(S.goals.length===0)return;
+    S.phase='active';save();render();
+  } else if(S.phase==='active'){
+    showReward();
+  } else {
+    S.phase='setup';S.goals=[];save();render();
+  }
+}
+
+// ─── Reward → tip → level ─────────────────────────────────────────────────────
+function showReward(){
+  const total=S.goals.length;
+  const done=S.goals.filter(g=>g.done).length;
+  const ratio=total>0?done/total:0;
+  const lv=LEVELS[S.level]||LEVELS[LEVELS.length-1];
+  const base=lv.coinBase||100;
+  let coins,msg,contributed=false;
+  if(ratio===1&&total>0){coins=base;msg='Perfect day! 🏆';contributed=true;}
+  else if(ratio>=0.6){coins=Math.round(base*.5);msg='Great effort! 💪';contributed=true;}
+  else if(done>0){coins=Math.round(base*.1);msg='Good try! Keep going 🌱';contributed=false;}
+  else{coins=0;msg="Tomorrow is a new day 🌅";contributed=false;}
+  S._pending=coins;
+  S._contributed=contributed;
+  document.getElementById('rewardAmt').textContent=coins>0?`+${coins}`:'0';
+  document.getElementById('rewardMsg').textContent=msg;
+  document.getElementById('rewardOverlay').style.display='flex';
+}
+
+function claimReward(){
+  S.coins+=S._pending||0;
+  S.totalCoins+=S._pending||0;
+  S.totalDays++;
+  S._pending=0;
+  S.phase='done';
+  document.getElementById('rewardOverlay').style.display='none';
+  save();render();
+  if(S._contributed)setTimeout(tipCupAndAdvance,300);
+}
+
+// ─── Cup tip animation + level progress ───────────────────────────────────────
+function tipCupAndAdvance(){
+  const wrap=document.getElementById('cupWrap');
+  const stream=document.getElementById('streamWrap');
+  wrap.classList.add('tipping');
+  stream.classList.add('stream-active');
+  setTimeout(()=>{
+    // increment progress
+    S.levelProgress++;
+    S.totalCups++;
+    const lv=LEVELS[S.level];
+    // pulse container icon
+    const icon=document.getElementById('ctnEmoji');
+    icon.classList.remove('ctn-pulse');
+    void icon.offsetWidth;
+    icon.classList.add('ctn-pulse');
+    save();render();
+    // check level up
+    if(lv&&lv.target&&S.levelProgress>=lv.target){
+      setTimeout(()=>{
+        const prevLevel=S.level;
+        S.level=Math.min(S.level+1,LEVELS.length-1);
+        S.levelProgress=0;
+        save();render();
+        showLevelUp(prevLevel,S.level);
+      },500);
+    }
+  },950);
+  setTimeout(()=>{
+    wrap.classList.remove('tipping');
+    stream.classList.remove('stream-active');
+  },1750);
+}
+
+function showLevelUp(prev,next){
+  const lv=LEVELS[next]||LEVELS[LEVELS.length-1];
+  document.getElementById('lvlIcon').textContent=lv.icon||'🎉';
+  document.getElementById('lvlDesc').innerHTML=
+    `<strong>${lv.world}</strong> unlocked!<br>`+
+    `You can now set up to <strong>${lv.goals} goals</strong> per day.<br>`+
+    (lv.finale?'You\'ve reached the ultimate stage!':
+    `Fill <strong>${lv.target} ${lv.name.toLowerCase()}</strong> to unlock ${lv.ctn||'the next stage'}.`);
+  document.getElementById('lvlOverlay').style.display='flex';
+}
+function dismissLevelUp(){document.getElementById('lvlOverlay').style.display='none';}
+
+// ─── Search ───────────────────────────────────────────────────────────────────
+function openSearch(){
+  if(S.coins<5){alert('Need 5 💧 coins to search!');return;}
+  _usedSearch.clear();
+  document.getElementById('searchResults').innerHTML='';
+  document.getElementById('searchOverlay').style.display='flex';
+  doSearch();
+}
+function doSearch(){
+  if(S.coins<5){alert('Not enough coins!');return;}
+  S.coins-=5;save();render();
+  const pool=BANK.map((b,i)=>({...b,i})).filter(b=>!_usedSearch.has(b.i));
+  const picks=[];
+  while(picks.length<3&&pool.length>0){
+    const r=Math.floor(prng()*pool.length);picks.push(pool.splice(r,1)[0]);
+  }
+  picks.forEach(p=>_usedSearch.add(p.i));
+  const ct=document.getElementById('searchResults');ct.innerHTML='';
+  picks.forEach(p=>{
+    const d=document.createElement('div');d.className='result-item';
+    d.innerHTML=`<span class="result-icon">${p.e}</span><span class="result-text">${esc(p.t)}</span><span class="result-add">+</span>`;
+    d.onclick=()=>addFromSearch(p.t);ct.appendChild(d);
+  });
+  document.getElementById('searchSub').textContent=`${S.coins} 💧 coins remaining`;
+  document.getElementById('searchAgain').disabled=S.coins<5;
+}
+function addFromSearch(text){
+  if(S.phase!=='setup'){alert('You can only add goals during Set Goals phase!');return;}
+  const lv=LEVELS[S.level]||LEVELS[LEVELS.length-1];
+  if(S.goals.length>=lv.goals){alert(`Max ${lv.goals} goals at this level!`);return;}
+  S.goals.push({id:String(Date.now()),text,done:false});
+  save();render();
+  document.getElementById('searchOverlay').style.display='none';
+}
+
+// ─── Shop ─────────────────────────────────────────────────────────────────────
+function openShop(){
+  const ct=document.getElementById('shopItems');ct.innerHTML='';
+  LIQUIDS.forEach(lq=>{
+    const owned=S.ownedLiquids.includes(lq.id);
+    const active=S.liquid===lq.id;
+    const div=document.createElement('div');
+    div.className='shop-item'+(owned?' owned':'')+(active?' active-liquid':'');
+    div.innerHTML=`
+      <div class="shop-liquid" style="background:linear-gradient(135deg,${lq.color1},${lq.color2})"></div>
+      <span style="font-size:20px">${lq.emoji}</span>
+      <span class="shop-name">${lq.name}</span>
+      ${active?'<span class="shop-owned">✓ Active</span>':
+        owned?`<button class="btn-main" style="padding:8px 14px;font-size:12px;flex:0 0 auto" onclick="useLiquid('${lq.id}')">Use</button>`:
+        S.coins>=lq.price?`<button class="btn-main" style="padding:8px 14px;font-size:12px;flex:0 0 auto;background:linear-gradient(135deg,#ffd54f,#f9a825);color:#000" onclick="buyLiquid('${lq.id}')">Buy</button>`:
+        `<span class="shop-price">${lq.price.toLocaleString()}💧</span>`}`;
+    ct.appendChild(div);
+  });
+  document.getElementById('shopOverlay').style.display='flex';
+}
+function buyLiquid(id){
+  const lq=LIQUIDS.find(l=>l.id===id);
+  if(!lq||S.coins<lq.price)return;
+  S.coins-=lq.price;
+  if(!S.ownedLiquids.includes(id))S.ownedLiquids.push(id);
+  S.liquid=id;
+  save();render();openShop();
+}
+function useLiquid(id){
+  S.liquid=id;save();render();openShop();
+}
+
+// ─── Utils ────────────────────────────────────────────────────────────────────
+function esc(s){const d=document.createElement('div');d.appendChild(document.createTextNode(s));return d.innerHTML;}
+function sheetClose(e,id){if(e.target.classList.contains('overlay'))document.getElementById(id).style.display='none';}
+document.getElementById('goalInput').addEventListener('keydown',e=>{if(e.key==='Enter')addGoal();});
+
+// ─── Boot ─────────────────────────────────────────────────────────────────────
+load();render();
+</script>
+</body>
+</html>

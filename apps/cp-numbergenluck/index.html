@@ -1,0 +1,2682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-numbergenluck", "home": "/coded-hub/", "apps": [{"id": "cp-numbergenluck", "pad": {"buttons": [["Space", "SPACE", "big"], ["Escape", "ESC"]]}}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NUMBER GENERATOR LUCK</title>
+<style>
+  :root{
+    --bg:#080a12;
+    --panel:#121527;
+    --panel2:#171b30;
+    --border:#282e4d;
+    --text:#e9ecf7;
+    --dim:#8b93b2;
+    --accent:#7dd3fc;
+    --accent2:#f472b6;
+    --t0:#7e8aa6;
+    --t1:#4ade80;
+    --t2:#60a5fa;
+    --t3:#c084fc;
+    --t4:#fbbf24;
+    --t5:#ff5ea8;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0;padding:0;width:100%;min-height:100%;
+    background:
+      radial-gradient(900px 600px at 50% -10%, #1b2140 0%, transparent 70%),
+      radial-gradient(700px 500px at 90% 110%, #241631 0%, transparent 70%),
+      var(--bg);
+    color:var(--text);
+    font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+    user-select:none;-webkit-user-select:none;
+  }
+  body{overflow-x:hidden;}
+  #shake{min-height:100vh;}
+  #shake.hit{animation:shake .38s ease-out;}
+  @keyframes shake{
+    0%{transform:translate(0,0)}
+    15%{transform:translate(-9px,5px)}
+    30%{transform:translate(8px,-6px)}
+    45%{transform:translate(-6px,-3px)}
+    60%{transform:translate(5px,4px)}
+    80%{transform:translate(-3px,1px)}
+    100%{transform:translate(0,0)}
+  }
+  #fx{position:fixed;inset:0;pointer-events:none;z-index:60;}
+
+  header{
+    display:flex;align-items:center;justify-content:space-between;
+    gap:14px;padding:14px 20px;flex-wrap:wrap;
+    border-bottom:1px solid var(--border);
+    background:rgba(9,11,20,.6);backdrop-filter:blur(6px);
+    position:sticky;top:0;z-index:20;
+  }
+  h1{
+    margin:0;font-size:16px;letter-spacing:6px;font-weight:800;
+    background:linear-gradient(100deg,var(--accent),var(--accent2));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    white-space:nowrap;
+  }
+  .tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+  #modes{display:flex;gap:6px;}
+  #modes button{padding:8px 16px;letter-spacing:2px;font-size:11px;}
+  #modes button.on{
+    color:var(--accent);border-color:var(--accent);background:rgba(125,211,252,.10);
+  }
+  .view[hidden]{display:none;}
+  #letCard{text-align:center;position:relative;overflow:hidden;}
+  #letCard #hint,.hint{margin-top:10px;}
+  #letTier{font-size:13px;letter-spacing:6px;font-weight:800;min-height:18px;}
+  #letTags{
+    display:flex;gap:7px;flex-wrap:wrap;justify-content:center;
+    margin:12px 0 4px;min-height:26px;
+  }
+  #letGain{font-size:15px;font-weight:800;min-height:22px;letter-spacing:1px;}
+  #letSpin{
+    margin-top:14px;font-size:17px;letter-spacing:5px;padding:16px 40px;
+    border-radius:14px;font-weight:800;
+    background:linear-gradient(135deg,#1e3a5f,#4a2050);
+    border:1px solid #3d4a7a;box-shadow:0 0 30px rgba(125,211,252,.12);
+  }
+  #letSpin:hover:not(:disabled){box-shadow:0 0 44px rgba(244,114,182,.28);}
+  #letColl{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;
+    max-height:250px;overflow-y:auto;padding-right:4px;
+  }
+  #letColl::-webkit-scrollbar{width:7px;}
+  #letColl::-webkit-scrollbar-thumb{background:#2a3050;border-radius:9px;}
+  .card.blown #letColl{max-height:none;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));}
+  .card.blown #letReel{font-size:clamp(40px,9vw,110px);}
+  #letHist{display:grid;gap:5px;font-family:ui-monospace,Menlo,monospace;font-size:12px;}
+  #letLvl{font-size:26px;font-weight:800;letter-spacing:1px;}
+  #letXpTxt{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums;}
+  #letXpBar{height:100%;width:0;border-radius:999px;
+    background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .45s;}
+  #letPacks{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:10px;}
+  #letPacks button{
+    padding:8px 5px;font-size:10px;line-height:1.45;text-align:center;
+    border-color:#4a4270;letter-spacing:.5px;
+  }
+  #letPacks button b{display:block;font-size:12px;letter-spacing:1.5px;color:var(--t4);}
+  #letPacks button.dim b{color:var(--dim);}
+  #letPacks button i{display:block;font-style:normal;font-size:8.5px;letter-spacing:1px;
+    color:var(--t1);margin-top:2px;font-weight:800;}
+  #letTradeFill{height:100%;width:0;border-radius:999px;
+    background:linear-gradient(90deg,var(--t4),var(--t5));transition:width .4s;}
+  #letWheel{
+    width:100%;height:100%;border-radius:50%;border:3px solid var(--border);
+    background:conic-gradient(
+      #4ade80 0deg 72deg, #60a5fa 72deg 144deg, #c084fc 144deg 216deg,
+      #fbbf24 216deg 288deg, #ff5ea8 288deg 360deg);
+    box-shadow:0 0 34px rgba(125,211,252,.10), inset 0 0 30px rgba(0,0,0,.45);
+    transition:transform 4.3s cubic-bezier(.12,.85,.16,1);
+  }
+  #letPrizes{display:grid;gap:4px;}
+  #letBuffs{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px;}
+  #letWheelBtn{padding:11px;font-size:12px;letter-spacing:3px;border-color:#4a4270;}
+  #letTop{display:grid;gap:6px;max-height:430px;overflow-y:auto;padding-right:4px;}
+  #letTop::-webkit-scrollbar{width:7px;}
+  #letTop::-webkit-scrollbar-thumb{background:#2a3050;border-radius:9px;}
+  .card.blown #letTop{max-height:none;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));}
+  #letFind{
+    flex:1;min-width:0;font-family:ui-monospace,Menlo,monospace;font-size:12px;
+    padding:8px 10px;border-radius:9px;color:var(--text);text-transform:uppercase;
+    background:#0c0f1c;border:1px solid var(--border);
+  }
+  #letFind:focus{outline:none;border-color:var(--accent);}
+  #letFind::placeholder{color:#39405e;font-family:'Segoe UI',system-ui,sans-serif;text-transform:none;}
+  #letFindClear{padding:6px 10px;font-size:11px;}
+  #letFindNote{font-size:10.5px;color:var(--dim);margin-bottom:8px;line-height:1.45;}
+  #letFindNote b{color:var(--text);}
+  #letReel{
+    font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+    font-size:clamp(26px,6.4vw,62px);font-weight:800;line-height:1.05;
+    letter-spacing:8px;padding-left:8px;margin:6px 0 4px;color:var(--letC,var(--dim));
+    text-shadow:0 0 42px var(--letS,rgba(125,211,252,.2));position:relative;z-index:1;
+  }
+  #letReel.pop{animation:pop .45s cubic-bezier(.2,1.7,.4,1);}
+  #letReel .lt{display:inline-block;color:var(--dim);transition:color .18s;}
+  #letReel .lt.set{color:var(--text);}
+  #letReel .lt.fin{color:inherit;}
+  #letReel .lt.lock{animation:digLock .34s cubic-bezier(.2,1.6,.4,1);}
+  #letReel.rainbow{
+    background:linear-gradient(90deg,#ff5ea8,#fbbf24,#4ade80,#60a5fa,#c084fc,#ff5ea8);
+    background-size:300% 100%;-webkit-background-clip:text;background-clip:text;
+    color:transparent !important;animation:shimmer 2.2s linear infinite;text-shadow:none;
+  }
+  #letReel.rainbow .lt{color:transparent;opacity:1;}
+  #letWord{
+    font-size:13px;letter-spacing:4px;font-weight:800;min-height:18px;color:var(--t1);
+  }
+  #ver{
+    font-size:9.5px;letter-spacing:2px;font-weight:800;color:var(--dim);
+    border:1px solid var(--border);border-radius:999px;padding:4px 9px;
+  }
+  button{
+    font-family:inherit;color:var(--text);cursor:pointer;
+    background:var(--panel2);border:1px solid var(--border);
+    border-radius:10px;padding:8px 12px;font-size:12px;font-weight:600;
+    letter-spacing:1px;transition:border-color .15s,background .15s,transform .08s;
+  }
+  button:hover:not(:disabled){border-color:var(--accent);background:#1d2340;}
+  button:active:not(:disabled){transform:translateY(1px);}
+  button:disabled{opacity:.45;cursor:default;}
+  button.off{color:var(--dim);}
+
+  main{max-width:1180px;margin:0 auto;padding:18px 16px 60px;}
+  .view{
+    display:grid;gap:16px;
+    grid-template-columns:minmax(0,1fr) 320px;
+    align-items:start;
+  }
+  .stack{display:grid;gap:16px;min-width:0;}
+  .card{
+    background:linear-gradient(180deg,var(--panel),var(--panel2));
+    border:1px solid var(--border);border-radius:16px;padding:16px;
+  }
+  .card h2{
+    margin:0 0 12px;font-size:11px;letter-spacing:3px;color:var(--dim);
+    font-weight:700;text-transform:uppercase;
+  }
+
+  /* ---- reel ---- */
+  #reelCard{text-align:center;position:relative;overflow:hidden;}
+  #reelCard::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(closest-side,var(--glow,transparent),transparent 72%);
+    opacity:var(--glowA,0);transition:opacity .4s;
+  }
+  #reel{
+    font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+    font-size:clamp(34px,8.2vw,78px);font-weight:800;line-height:1.05;
+    letter-spacing:2px;margin:6px 0 4px;
+    color:var(--reelC,var(--text));
+    text-shadow:0 0 42px var(--reelS,rgba(125,211,252,.25));
+    transition:color .2s;position:relative;z-index:1;
+  }
+  #reel.pop{animation:pop .45s cubic-bezier(.2,1.7,.4,1);}
+  #reel .dig{display:inline-block;color:var(--dim);transition:color .18s;}
+  #reel .dig.set{color:var(--text);text-shadow:0 0 26px rgba(255,255,255,.3);}
+  #reel .sep{opacity:.4;}
+  #reel .dig.fin{color:inherit;}
+  #reel .dig.z{opacity:.22;}
+  #reel .dig.lock{animation:digLock .34s cubic-bezier(.2,1.6,.4,1);}
+  @keyframes digLock{
+    0%{transform:translateY(-.16em) scale(1.3);opacity:.35}
+    60%{transform:translateY(0) scale(1.06)}
+    100%{transform:none;opacity:1}
+  }
+  @keyframes pop{0%{transform:scale(.82)}55%{transform:scale(1.12)}100%{transform:scale(1)}}
+  #tier{
+    font-size:13px;letter-spacing:6px;font-weight:800;min-height:18px;
+    color:var(--reelC,var(--dim));position:relative;z-index:1;
+  }
+  .rainbow, #reel.rainbow{
+    background:linear-gradient(90deg,#ff5ea8,#fbbf24,#4ade80,#60a5fa,#c084fc,#ff5ea8);
+    background-size:300% 100%;
+    -webkit-background-clip:text;background-clip:text;
+    color:transparent !important;
+    animation:shimmer 2.2s linear infinite;
+  }
+  #reel.rainbow{text-shadow:none;filter:drop-shadow(0 0 26px rgba(255,255,255,.35));}
+  /* a child with its own opacity drops out of the parent's text-gradient clip,
+     so in rainbow mode every glyph renders at full opacity */
+  #reel.rainbow .dig,#reel.rainbow .dig.fin,#reel.rainbow .dig.set,#reel.rainbow .sep{
+    color:transparent;opacity:1;
+  }
+  .tr.imp{
+    border-color:#fff;
+    box-shadow:0 0 18px rgba(255,255,255,.15), inset 0 0 22px rgba(255,255,255,.05);
+  }
+  .fchip.imp{border-color:#fff;background:rgba(255,255,255,.07);}
+  #tier.impossible{
+    background:linear-gradient(90deg,#ff5ea8,#fbbf24,#4ade80,#60a5fa,#c084fc,#ff5ea8);
+    background-size:300% 100%;
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    animation:shimmer 2.4s linear infinite;
+  }
+  @keyframes shimmer{to{background-position:300% 0;}}
+  #tierRow{
+    display:flex;align-items:center;justify-content:center;gap:9px;
+    position:relative;z-index:1;
+  }
+  #dupe{
+    font-size:10px;font-weight:800;letter-spacing:1.5px;padding:3px 8px;
+    border-radius:999px;border:1px solid var(--border);color:var(--dim);
+    background:rgba(255,255,255,.03);font-variant-numeric:tabular-nums;
+  }
+  #dupe[hidden]{display:none;}
+  .rep{
+    font-size:10px;font-weight:800;letter-spacing:.5px;margin-left:6px;
+    opacity:.6;font-variant-numeric:tabular-nums;
+  }
+  #tags{
+    display:flex;gap:7px;flex-wrap:wrap;justify-content:center;
+    margin:12px 0 4px;min-height:26px;position:relative;z-index:1;
+  }
+  .tag{
+    font-size:10.5px;letter-spacing:1.4px;font-weight:700;padding:5px 9px;
+    border-radius:999px;border:1px solid currentColor;background:rgba(255,255,255,.04);
+    animation:tagIn .3s backwards;
+  }
+  @keyframes tagIn{from{opacity:0;transform:translateY(8px) scale(.9)}to{opacity:1}}
+  .tag.new::after{content:" NEW";color:var(--accent2);}
+  .tag em{
+    font-style:normal;font-weight:800;font-size:9.5px;margin-left:5px;
+    opacity:.62;font-variant-numeric:tabular-nums;
+  }
+  #gain{
+    font-size:15px;font-weight:800;min-height:22px;letter-spacing:1px;
+    color:var(--t1);position:relative;z-index:1;
+  }
+  #spin{
+    margin-top:14px;font-size:17px;letter-spacing:5px;padding:16px 44px;
+    border-radius:14px;font-weight:800;position:relative;z-index:1;
+    background:linear-gradient(135deg,#1e3a5f,#4a2050);
+    border:1px solid #3d4a7a;box-shadow:0 0 30px rgba(125,211,252,.12);
+  }
+  #spin:hover:not(:disabled){box-shadow:0 0 44px rgba(244,114,182,.28);}
+  #hint{font-size:11px;color:var(--dim);letter-spacing:2px;margin-top:10px;}
+
+  /* ---- stats ---- */
+  .row{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:4px 0;}
+  .row span:first-child{color:var(--dim);letter-spacing:1px;}
+  .row b{font-variant-numeric:tabular-nums;}
+  #xpOuter,.xpOuter{height:12px;border-radius:999px;background:#0c0f1c;border:1px solid var(--border);overflow:hidden;margin:8px 0 6px;}
+  #xpBar{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .45s cubic-bezier(.2,.9,.3,1);}
+  #lvlRow,.lvlRow{display:flex;align-items:baseline;justify-content:space-between;}
+  #lvl{font-size:26px;font-weight:800;letter-spacing:1px;}
+  #lvl small{font-size:11px;color:var(--dim);letter-spacing:3px;font-weight:700;}
+  #xpTxt{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums;}
+  #streakBadge{color:var(--t4);font-weight:800;}
+
+  /* ---- upgrades ---- */
+  .up{
+    display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;
+    padding:9px;border:1px solid var(--border);border-radius:11px;margin-bottom:8px;
+    background:rgba(255,255,255,.015);
+  }
+  .up .nm{font-size:12px;font-weight:700;letter-spacing:1px;}
+  .up .ds{font-size:10.5px;color:var(--dim);margin-top:3px;line-height:1.35;}
+  .up .pips{display:flex;gap:3px;margin-top:5px;}
+  .pip{width:11px;height:4px;border-radius:2px;background:#242a44;}
+  .pip.on{background:var(--accent);}
+  .up button{padding:7px 9px;font-size:11px;white-space:nowrap;}
+  #trade,.trade{
+    display:grid;grid-template-columns:1fr auto;gap:9px;align-items:center;
+    padding:10px;border:1px solid #3a3357;border-radius:11px;margin-bottom:12px;
+    background:linear-gradient(120deg,rgba(251,191,36,.07),rgba(244,114,182,.05));
+  }
+  #trade .nm,.trade .nm{font-size:12px;font-weight:700;letter-spacing:1px;color:var(--t4);}
+  #trade .ds,.trade .ds{font-size:10.5px;color:var(--dim);margin-top:3px;line-height:1.35;}
+  #tradeBar,.tradeBar{height:5px;border-radius:999px;background:#0c0f1c;margin-top:7px;overflow:hidden;}
+  #tradeFill{height:100%;width:0;background:linear-gradient(90deg,var(--t4),var(--t5));transition:width .4s;}
+  #trade{grid-template-columns:1fr;}
+  #packs{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:10px;}
+  .card.blown #packs{grid-template-columns:repeat(4,1fr);}
+  #packs button{
+    padding:8px 5px;font-size:10px;line-height:1.45;text-align:center;
+    border-color:#4a4270;letter-spacing:.5px;
+  }
+  #packs button:hover:not(:disabled){border-color:var(--t4);}
+  #packs button b{display:block;font-size:12px;letter-spacing:1.5px;color:var(--t4);}
+  #packs button.dim b{color:var(--dim);}
+  #rateNote{font-size:10px;color:var(--dim);margin-top:7px;letter-spacing:.5px;}
+  #packs button i{
+    display:block;font-style:normal;font-size:8.5px;letter-spacing:1px;
+    color:var(--t1);margin-top:2px;font-weight:800;
+  }
+
+  /* ---- collection ---- */
+  .cnt{color:var(--dim);font-weight:400;letter-spacing:1px;}
+  #coll{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;
+    max-height:250px;overflow-y:auto;padding-right:4px;
+  }
+  #fameHint{font-size:11px;color:var(--dim);line-height:1.5;margin-bottom:10px;}
+  #fame{display:flex;flex-wrap:wrap;gap:6px;max-height:190px;overflow-y:auto;padding-right:4px;}
+  .fchip{
+    font-size:10px;letter-spacing:.8px;font-weight:700;padding:5px 8px;border-radius:8px;
+    border:1px solid var(--t4);color:var(--t4);background:rgba(251,191,36,.06);
+  }
+  .fchip.myth{border-color:var(--t5);color:var(--t5);background:rgba(255,94,168,.06);}
+  .fchip b{font-variant-numeric:tabular-nums;opacity:.75;font-weight:600;}
+  #coll::-webkit-scrollbar,#fame::-webkit-scrollbar{width:7px;}
+  #coll::-webkit-scrollbar-thumb,#fame::-webkit-scrollbar-thumb{background:#2a3050;border-radius:9px;}
+  .cell{
+    border:1px solid var(--border);border-radius:9px;padding:7px;
+    font-size:9.5px;letter-spacing:.6px;font-weight:700;text-align:center;
+    color:#39405e;background:#0d1020;line-height:1.3;
+  }
+  .cell.got{background:rgba(255,255,255,.04);}
+  .cell .c{display:block;font-size:9px;font-weight:600;opacity:.75;margin-top:2px;}
+
+  /* ---- history ---- */
+  #findRow,.findRow{display:flex;gap:6px;margin-bottom:8px;}
+  #find{
+    flex:1;min-width:0;font-family:ui-monospace,Menlo,monospace;font-size:12px;
+    padding:8px 10px;border-radius:9px;color:var(--text);
+    background:#0c0f1c;border:1px solid var(--border);
+  }
+  #find:focus{outline:none;border-color:var(--accent);}
+  #find::placeholder{color:#39405e;font-family:'Segoe UI',system-ui,sans-serif;}
+  #findClear{padding:6px 10px;font-size:11px;}
+  #findNote{font-size:10.5px;color:var(--dim);margin-bottom:8px;line-height:1.45;}
+  #findNote b{color:var(--text);font-variant-numeric:tabular-nums;}
+  #top{display:grid;gap:6px;max-height:430px;overflow-y:auto;padding-right:4px;}
+  .card h2{display:flex;align-items:center;gap:8px;}
+  .sorts{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px;}
+  .sorts button{
+    padding:5px 9px;font-size:9.5px;letter-spacing:1.2px;border-radius:999px;
+    color:var(--dim);font-weight:700;
+  }
+  .sorts button.on{color:var(--accent);border-color:var(--accent);background:rgba(125,211,252,.10);}
+  .sorts.tiers{margin-top:-4px;}
+  .sorts.tiers button{font-size:9px;padding:4px 8px;}
+  .sorts.tiers button.on{background:rgba(255,255,255,.07);}
+  .sorts.tiers button:disabled{opacity:.3;}
+  #modalHead .sorts{margin:0;}
+  #modal[hidden]{display:none;}
+  #modal{
+    position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;
+    background:radial-gradient(900px 600px at 50% 0%,#1b2140 0%,#070910 70%);
+    padding:18px clamp(12px,4vw,40px) 26px;
+  }
+  #modalHead{
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+    padding-bottom:14px;border-bottom:1px solid var(--border);margin-bottom:14px;
+  }
+  #modalHead h3{
+    margin:0;font-size:15px;letter-spacing:6px;font-weight:800;
+    background:linear-gradient(100deg,var(--accent),var(--accent2));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  #modalClose{margin-left:auto;}
+  #modalBody{flex:1;overflow-y:auto;display:flex;padding-right:6px;}
+  #modalBody::-webkit-scrollbar{width:7px;}
+  #modalBody::-webkit-scrollbar-thumb{background:#2a3050;border-radius:9px;}
+  /* the real card is moved in here, so it keeps updating live */
+  .card.blown{flex:1;border:none;background:transparent;padding:0;}
+  .card.blown > h2{display:none;}
+  .card.blown #coll{max-height:none;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));}
+  .card.blown #fame{max-height:none;}
+  .card.blown #top{
+    max-height:none;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));align-content:start;
+  }
+  .card.blown #top .tr .nn{font-size:16px;}
+  .card.blown #reel{font-size:clamp(46px,10.5vw,132px);}
+  .card.blown #hist{font-size:14px;}
+  .card.blown .cell{padding:10px;font-size:10.5px;}
+  .expandBtn{
+    margin-left:auto;padding:3px 8px;font-size:13px;line-height:1;
+    border-radius:7px;color:var(--dim);
+  }
+  .expandBtn:hover{color:var(--accent);}
+  #top::-webkit-scrollbar{width:7px;}
+  #top::-webkit-scrollbar-thumb{background:#2a3050;border-radius:9px;}
+  .tr{
+    display:grid;grid-template-columns:26px 1fr auto;gap:8px;align-items:center;
+    padding:7px 9px;border-radius:9px;background:#0d1020;
+    border:1px solid currentColor;border-left-width:3px;
+  }
+  .tr .rk{font-size:11px;font-weight:800;opacity:.65;font-variant-numeric:tabular-nums;}
+  .tr .nn{
+    display:block;font-family:ui-monospace,Menlo,monospace;font-size:14px;font-weight:700;
+    font-variant-numeric:tabular-nums;
+  }
+  .tr .tt{
+    display:block;font-size:9px;letter-spacing:.6px;color:var(--dim);
+    margin-top:3px;line-height:1.35;
+  }
+  .tr .xx{font-size:10.5px;font-weight:700;font-variant-numeric:tabular-nums;text-align:right;}
+  .tr .xx small{display:block;font-size:8.5px;letter-spacing:1.2px;opacity:.8;font-weight:800;}
+  #hist{display:grid;gap:5px;font-family:ui-monospace,Menlo,monospace;font-size:12px;}
+  .h{
+    display:flex;justify-content:space-between;gap:8px;padding:5px 8px;
+    border-radius:8px;background:#0d1020;border-left:3px solid currentColor;
+  }
+  .h .n{font-variant-numeric:tabular-nums;font-weight:700;}
+  .h .x{color:var(--dim);font-size:11px;}
+
+  #wheelRow,.wheelRow{display:flex;gap:16px;align-items:center;flex-wrap:wrap;}
+  #wheelWrap,.wheelWrap{position:relative;width:168px;height:168px;flex:0 0 auto;}
+  #wheel{
+    width:100%;height:100%;border-radius:50%;border:3px solid var(--border);
+    background:conic-gradient(
+      #4ade80 0deg 72deg, #60a5fa 72deg 144deg, #c084fc 144deg 216deg,
+      #fbbf24 216deg 288deg, #ff5ea8 288deg 360deg);
+    box-shadow:0 0 34px rgba(125,211,252,.10), inset 0 0 30px rgba(0,0,0,.45);
+    transition:transform 4.3s cubic-bezier(.12,.85,.16,1);
+  }
+  #wheelPin,.wheelPin{
+    position:absolute;top:-9px;left:50%;transform:translateX(-50%);z-index:2;
+    width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;
+    border-top:16px solid var(--text);filter:drop-shadow(0 2px 3px rgba(0,0,0,.6));
+  }
+  #wheelSide,.wheelSide{flex:1;min-width:180px;display:flex;flex-direction:column;gap:9px;}
+  #prizes{display:grid;gap:4px;}
+  .pz{display:flex;align-items:center;gap:7px;font-size:10px;letter-spacing:.6px;}
+  .pz i{width:9px;height:9px;border-radius:2px;flex:0 0 auto;font-style:normal;}
+  .pz b{font-weight:700;}
+  .pz span{color:var(--dim);}
+  #wheelBtn{padding:11px;font-size:12px;letter-spacing:3px;border-color:#4a4270;}
+  #wheelBtn:hover:not(:disabled){border-color:var(--t4);}
+  #buffs{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px;}
+  .buff{
+    font-size:9.5px;letter-spacing:1px;font-weight:700;padding:5px 9px;border-radius:999px;
+    border:1px solid currentColor;background:rgba(255,255,255,.04);
+  }
+  .save-flash{
+    position:fixed;right:16px;bottom:14px;z-index:50;
+    font-size:11px;letter-spacing:3px;font-weight:700;color:var(--t1);
+    opacity:0;transition:opacity .3s;pointer-events:none;
+  }
+  .save-flash.show{opacity:1;}
+
+  #toast{
+    position:fixed;left:50%;top:7%;transform:translate(-50%,-14px);z-index:70;
+    font-size:clamp(18px,3.4vw,26px);font-weight:800;letter-spacing:6px;
+    pointer-events:none;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis;
+    opacity:0;text-shadow:0 0 30px currentColor;
+  }
+  #toast.show{animation:toast 1.6s ease-out;}
+  @keyframes toast{
+    0%{opacity:0;transform:translate(-50%,10px) scale(.8)}
+    18%{opacity:1;transform:translate(-50%,-14px) scale(1.06)}
+    70%{opacity:1;transform:translate(-50%,-18px) scale(1)}
+    100%{opacity:0;transform:translate(-50%,-46px) scale(1)}
+  }
+
+  @media (max-width:880px){
+    .view{grid-template-columns:minmax(0,1fr);}
+    #modes button{padding:7px 11px;}
+  }
+</style>
+</head>
+<body>
+<div id="shake">
+  <header>
+    <h1>NUMBER GENERATOR LUCK</h1>
+    <div id="modes">
+      <button id="tabNum" class="on">NUMBERS</button>
+      <button id="tabLet">LETTERS</button>
+    </div>
+    <div class="tools">
+      <span id="ver">BUILD 10</span>
+      <button id="musicBtn">♪ MUSIC</button>
+      <button id="sfxBtn">♪ SFX</button>
+    </div>
+  </header>
+
+  <main>
+   <div class="view" id="numView">
+    <div class="stack">
+      <section class="card" id="reelCard">
+        <h2>Roll 0 → 1,000,000</h2>
+        <div id="reel">0,000,000</div>
+        <div id="tierRow">
+          <div id="tier">PULL THE NUMBER</div>
+          <span id="dupe" hidden></span>
+        </div>
+        <div id="tags"></div>
+        <div id="gain"></div>
+        <button id="spin">SPIN</button>
+        <div id="hint">SPACE to spin &nbsp;·&nbsp; doubles, triples, quads, quints &amp; up all pay XP</div>
+      </section>
+
+      <section class="card">
+        <h2>Pattern Collection <span class="cnt" id="collCount"></span></h2>
+        <div id="coll"></div>
+      </section>
+
+      <section class="card">
+        <h2>Hall of Fame <span class="cnt" id="fameCount"></span></h2>
+        <div id="fameHint">Land exactly on a named number &mdash; 777, PI, THE ANSWER, a
+          Fibonacci, a perfect number &mdash; for a jackpot payout.</div>
+        <div id="fame"></div>
+      </section>
+
+      <section class="card" id="wheelCard">
+        <h2>Daily Wheel <span class="cnt" id="wheelWhen"></span></h2>
+        <div id="wheelRow">
+          <div id="wheelWrap">
+            <div id="wheelPin"></div>
+            <div id="wheel"></div>
+          </div>
+          <div id="wheelSide">
+            <div id="prizes"></div>
+            <button id="wheelBtn">SPIN THE WHEEL</button>
+          </div>
+        </div>
+        <div id="buffs"></div>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="card">
+        <h2>Profile</h2>
+        <div id="lvlRow"><div id="lvl">LV 1</div><div id="xpTxt">0 / 80 XP</div></div>
+        <div id="xpOuter"><div id="xpBar"></div></div>
+        <div class="row"><span>SHARDS</span><b id="shards">0</b></div>
+        <div class="row"><span>XP BANK</span><b id="bank">0</b></div>
+        <div class="row"><span>STREAK</span><b id="streak"><span id="streakBadge">0</span> · ×1.00</b></div>
+        <div class="row"><span>SPINS</span><b id="spins">0</b></div>
+        <div class="row"><span>BEST HIT</span><b id="best">—</b></div>
+        <div class="row"><span>LUCK RATE</span><b id="rate">0%</b></div>
+      </section>
+
+      <section class="card">
+        <h2>Upgrades <span class="cnt">· shards</span></h2>
+        <div id="trade">
+          <div>
+            <div class="nm">EXCHANGE</div>
+            <div class="ds">Cash banked XP in for shards. Your level keeps every point
+              you have ever earned &mdash; only the bank is spent.</div>
+            <div id="tradeBar"><div id="tradeFill"></div></div>
+            <div id="rateNote"></div>
+          </div>
+          <div id="packs"></div>
+        </div>
+        <div id="ups"></div>
+      </section>
+
+      <section class="card">
+        <h2>Rarest Rolls <span class="cnt" id="topCount">· top 50</span>
+</h2>
+        <div class="sorts" id="sorts"></div>
+        <div class="sorts tiers" id="tiers"></div>
+        <div id="findRow">
+          <input id="find" type="text" inputmode="numeric" autocomplete="off"
+                 placeholder="search a number you rolled…">
+          <button id="findClear" title="Clear">✕</button>
+        </div>
+        <div id="findNote"></div>
+        <div id="top"></div>
+      </section>
+
+      <section class="card">
+        <h2>Last Rolls</h2>
+        <div id="hist"></div>
+      </section>
+    </div>
+   </div>
+
+   <div class="view" id="letView" hidden>
+    <div class="stack">
+      <section class="card" id="letCard">
+        <h2>Letter Generator · 7 slots</h2>
+        <div id="letReel">· · · · · · ·</div>
+        <div id="letTier">PULL THE LETTERS</div>
+        <div id="letWord"></div>
+        <div id="letTags"></div>
+        <div id="letGain"></div>
+        <button id="letSpin">GENERATE</button>
+        <div class="hint">words, runs and repeats pay into the letter bank</div>
+      </section>
+
+      <section class="card">
+        <h2>Letter Patterns <span class="cnt" id="letCollCount"></span></h2>
+        <div id="letColl"></div>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="card">
+        <h2>Letter Profile</h2>
+        <div class="lvlRow"><div id="letLvl">LV 1</div><div id="letXpTxt">0 / 80 XP</div></div>
+        <div class="xpOuter"><div id="letXpBar"></div></div>
+        <div class="row"><span>LETTER SHARDS</span><b id="letShards">0</b></div>
+        <div class="row"><span>XP BANK</span><b id="letBank">0</b></div>
+        <div class="row"><span>STREAK</span><b id="letStreak">0 · ×1.00</b></div>
+        <div class="row"><span>PULLS</span><b id="letSpins">0</b></div>
+        <div class="row"><span>BEST PULL</span><b id="letBest">—</b></div>
+        <div class="row"><span>LONGEST WORD</span><b id="letWordBest">—</b></div>
+        <div class="row"><span>WORDS FOUND</span><b id="letWords">0</b></div>
+      </section>
+
+      <section class="card">
+        <h2>Letter Upgrades <span class="cnt">· letter shards</span></h2>
+        <div class="trade">
+          <div>
+            <div class="nm">EXCHANGE</div>
+            <div class="ds">Cash banked letter XP in for letter shards.</div>
+            <div class="tradeBar"><div id="letTradeFill"></div></div>
+          </div>
+          <div id="letPacks"></div>
+        </div>
+        <div id="letUps"></div>
+      </section>
+
+      <section class="card" id="letWheelCard">
+        <h2>Letter Wheel <span class="cnt" id="letWheelWhen"></span></h2>
+        <div class="wheelRow">
+          <div class="wheelWrap">
+            <div class="wheelPin"></div>
+            <div id="letWheel"></div>
+          </div>
+          <div class="wheelSide">
+            <div id="letPrizes"></div>
+            <button id="letWheelBtn">SPIN THE WHEEL</button>
+          </div>
+        </div>
+        <div id="letBuffs"></div>
+      </section>
+
+      <section class="card">
+        <h2>Rarest Pulls <span class="cnt" id="letTopCount">· top 50</span></h2>
+        <div class="sorts" id="letSorts"></div>
+        <div class="sorts tiers" id="letTiers"></div>
+        <div class="findRow">
+          <input id="letFind" type="text" autocomplete="off" placeholder="search letters you pulled…">
+          <button id="letFindClear" title="Clear">✕</button>
+        </div>
+        <div id="letFindNote"></div>
+        <div id="letTop"></div>
+      </section>
+
+      <section class="card">
+        <h2>Last Pulls</h2>
+        <div id="letHist"></div>
+      </section>
+    </div>
+   </div>
+  </main>
+</div>
+
+<div id="modal" hidden>
+  <div id="modalHead">
+    <h3 id="modalTitle"></h3>
+    <button id="modalClose">✕ CLOSE</button>
+  </div>
+  <div id="modalBody"></div>
+</div>
+
+<canvas id="fx"></canvas>
+<div id="toast"></div>
+<div id="save-flash" class="save-flash">● SAVED</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ============================ CONSTANTS ============================ */
+var MAX = 1000000;
+var SAVE_KEY = "numbergenluck.save.v1";
+var TIER_NAME  = ["COMMON","UNCOMMON","RARE","EPIC","LEGENDARY","MYTHIC","IMPOSSIBLE","π"];
+var TIER_COLOR = ["#7e8aa6","#4ade80","#60a5fa","#c084fc","#fbbf24","#ff5ea8","#ffffff","#ffe8a3"];
+var TIER_XP    = [3,20,100,500,2500,15000,250000,3141592];
+var TIER_SHARD = [0,0,1,5,25,150,2000,31415];
+var PI_NUMBER  = 314159;
+
+/* Every pattern the generator can hit. Order = collection grid order. */
+var PATTERNS = [
+  {id:"million", nm:"THE MILLION"},
+  {id:"repdigit",nm:"REPDIGIT"},
+  {id:"double",   nm:"DOUBLE"},
+  {id:"triple",   nm:"TRIPLE"},
+  {id:"quad",     nm:"QUAD"},
+  {id:"quint",    nm:"QUINT"},
+  {id:"sext",     nm:"SEXTUPLE"},
+  {id:"sept",     nm:"SEPTUPLE"},
+  {id:"twopair",  nm:"TWO PAIR"},
+  {id:"threepair",nm:"THREE PAIR"},
+  {id:"fullhouse",nm:"FULL HOUSE"},
+  {id:"twotriples",nm:"TWO TRIPLES"},
+  {id:"run3",     nm:"3 IN A ROW"},
+  {id:"run4",     nm:"4 IN A ROW"},
+  {id:"run5",     nm:"5 IN A ROW"},
+  {id:"sevens",  nm:"LUCKY SEVENS"},
+  {id:"asc",     nm:"STAIRCASE UP"},
+  {id:"desc",    nm:"STAIRCASE DOWN"},
+  {id:"palin",   nm:"PALINDROME"},
+  {id:"block",   nm:"ECHO"},
+  {id:"pairs",   nm:"STACKED PAIRS"},
+  {id:"round",   nm:"ROUND"},
+  {id:"prime",   nm:"PRIME"},
+  {id:"square",  nm:"PERFECT SQUARE"},
+  {id:"cube",    nm:"PERFECT CUBE"},
+  {id:"pow2",    nm:"POWER OF TWO"},
+  {id:"fib",     nm:"FIBONACCI"},
+  {id:"tri",     nm:"TRIANGULAR"},
+  {id:"unique",  nm:"ALL UNIQUE"},
+  {id:"even",    nm:"ALL EVEN"},
+  {id:"odd",     nm:"ALL ODD"},
+  {id:"sorted",  nm:"ASCENT"},
+  {id:"answer",  nm:"DIGIT SUM 42"},
+  {id:"cursed",  nm:"CURSED 666"},
+  {id:"leet",    nm:"LEET 1337"},
+  {id:"nice",    nm:"NICE 69"},
+  {id:"blaze",   nm:"420"},
+  {id:"thirteen",nm:"UNLUCKY 13"},
+  {id:"close",   nm:"SO CLOSE"},
+  {id:"micro",   nm:"MICRO ROLL"},
+  {id:"tiny",    nm:"TINY ROLL"},
+  {id:"small",   nm:"SMALL ROLL"},
+  {id:"trip0",nm:"000 VOID"},{id:"trip1",nm:"111 ONES"},{id:"trip2",nm:"222 TWOS"},
+  {id:"trip3",nm:"333 THREES"},{id:"trip4",nm:"444 FOURS"},{id:"trip5",nm:"555 FIVES"},
+  {id:"trip6",nm:"666 BEAST"},{id:"trip7",nm:"777 JACKPOT"},{id:"trip8",nm:"888 EIGHTS"},
+  {id:"trip9",nm:"999 NINES"},
+  {id:"div7",nm:"÷ 7"},{id:"div11",nm:"÷ 11"},{id:"div13",nm:"÷ 13"},{id:"div42",nm:"÷ 42"},
+  {id:"div69",nm:"÷ 69"},{id:"div111",nm:"÷ 111"},{id:"div420",nm:"÷ 420"},
+  {id:"div666",nm:"÷ 666"},{id:"div777",nm:"÷ 777"},{id:"div1001",nm:"÷ 1001"},
+  {id:"div1337",nm:"÷ 1337"},{id:"div12345",nm:"÷ 12345"},{id:"div99999",nm:"÷ 99999"},
+  {id:"primedig",nm:"PRIME DIGITS"},{id:"binary",nm:"BINARY LOOK"},{id:"high",nm:"HIGH ROLLER"},
+  {id:"low",nm:"LOW ROLLER"},{id:"nozero",nm:"ZERO FREE"},{id:"zebra",nm:"ZEBRA PARITY"},
+  {id:"descent",nm:"DESCENT"},
+  {id:"sum7",nm:"LUCKY SUM 7"},{id:"sum13",nm:"SUM OF 13"},{id:"sum21",nm:"BLACKJACK SUM"},
+  {id:"sumbig",nm:"HEAVY SUM"},{id:"sumsq",nm:"SQUARE SUM"},{id:"bigprod",nm:"BIG PRODUCT"},
+  {id:"harshad",nm:"HARSHAD"},{id:"happy",nm:"HAPPY NUMBER"},{id:"emirp",nm:"EMIRP"},
+  {id:"palprime",nm:"PALINDROMIC PRIME"},{id:"twin",nm:"TWIN PRIME"},{id:"penta",nm:"PENTAGONAL"},
+  {id:"bond",nm:"AGENT 007"},{id:"notfound",nm:"404"},{id:"emerg",nm:"911"},
+  {id:"seq123",nm:"123 SEQUENCE"},{id:"seq321",nm:"321 COUNTDOWN"},{id:"has42",nm:"ANSWER INSIDE"},
+  {id:"seq1234",nm:"1234 RUN"},{id:"dnice",nm:"6969"},
+  {id:"balanced",nm:"BALANCED HALVES"},{id:"thousand",nm:"HALVES = 1000"},
+  {id:"nearpal",nm:"NEAR PALINDROME"},{id:"hof",nm:"HALL OF FAME"}
+];
+
+/* ============================================================
+   HALL OF FAME - named exact numbers. Hitting one on the nose is
+   a jackpot (legendary, or mythic for the elite few). ~550 entries,
+   part hand-picked, part generated families.
+   ============================================================ */
+var SPECIALS = {}, SPEC_KEYS = [];
+function spec(n,nm,tier){
+  n = Math.round(n);
+  if(n>=0 && n<=MAX && !SPECIALS[n]) SPECIALS[n] = {nm:nm, tier:(tier==null?4:tier)};
+}
+(function buildSpecials(){
+  var i,k,v;
+
+  /* ---- memes & internet ---- */
+  var memes = [
+    [69,"NICE"],[420,"BLAZE IT"],[666,"THE BEAST"],[777,"777 JACKPOT!",5],[1337,"LEET"],
+    [9001,"OVER 9000"],[8008,"CALCULATOR CLASSIC"],[80085,"CALCULATOR DELUXE"],
+    [42069,"NICE ANSWER",5],[69420,"THE ULTIMATE",5],[6969,"DOUBLE NICE"],[696969,"TRIPLE NICE",5],
+    [420420,"DOUBLE BLAZE"],[133700,"LEET ROUND"],[404,"NOT FOUND"],
+    [418,"I'M A TEAPOT"],[451,"FAHRENHEIT 451"],[200,"200 OK"],[500,"SERVER ERROR"],
+    [502,"BAD GATEWAY"],[403,"FORBIDDEN"],[301,"MOVED PERMANENTLY"],[100,"CONTINUE"],
+    [8080,"LOCALHOST PORT"],[3000,"DEV SERVER"],[443,"HTTPS"],[25565,"MINECRAFT PORT"],
+    [27015,"SOURCE PORT"],[8086,"INTEL 8086"],[6502,"6502 CPU"],[68000,"MOTOROLA 68000"],
+    [80386,"386"],[80486,"486"],[640,"640K IS ENOUGH"],[1080,"FULL HD"],[720,"HD"],
+    [1440,"QUAD HD"],[2160,"4K"],[255,"MAX BYTE"],[256,"ONE BYTE OVER"],[127,"LOCALHOST"],
+    [101,"ROOM 101"],[1234,"EASY AS 1234"],[4321,"BLASTOFF"],[911,"EMERGENCY"],
+    [112,"EURO EMERGENCY"],[999,"UK EMERGENCY"],[7,"LUCKY SEVEN"],[13,"UNLUCKY THIRTEEN"],
+    [42,"THE ANSWER",5],[1,"THE FIRST ONE",6],[1000000,"THE MILLION",6],
+    [0,"ABSOLUTE ZERO",6],[777777,"PERFECT JACKPOT",6],[999999,"ALL NINES",6]
+  ];
+
+  /* ---- science & math constants ---- */
+  var sci = [
+    [314,"PI"],[3141,"PI"],[31415,"PI"],[314159,"PI TO SIX",5],
+    [271,"EULER'S E"],[2718,"EULER'S E"],[27182,"EULER'S E"],[271828,"E TO SIX",5],
+    [161,"GOLDEN RATIO"],[1618,"GOLDEN RATIO"],[16180,"GOLDEN RATIO"],[161803,"PHI TO SIX",5],
+    [1414,"ROOT TWO"],[14142,"ROOT TWO"],[141421,"ROOT TWO TO SIX",5],
+    [1732,"ROOT THREE"],[17320,"ROOT THREE"],[173205,"ROOT THREE TO SIX"],
+    [2236,"ROOT FIVE"],[22360,"ROOT FIVE"],[223606,"ROOT FIVE TO SIX"],
+    [5772,"EULER-MASCHERONI"],[57721,"EULER-MASCHERONI"],[6931,"NATURAL LOG OF 2"],
+    [69314,"LN 2"],[299792,"SPEED OF LIGHT",5],[29979,"SPEED OF LIGHT"],
+    [6022,"AVOGADRO"],[60221,"AVOGADRO"],[66260,"PLANCK CONSTANT"],[6674,"GRAVITATION"],
+    [98066,"EARTH GRAVITY"],[9807,"EARTH GRAVITY"],[1602,"ELEMENTARY CHARGE"],
+    [8314,"GAS CONSTANT"],[1380,"BOLTZMANN"],[13806,"BOLTZMANN"],[273,"ABSOLUTE ZERO"],
+    [27315,"ZERO KELVIN"],[1729,"TAXICAB NUMBER",5],[6174,"KAPREKAR CONSTANT",5],
+    [1089,"THE 1089 TRICK"],[2520,"LCM OF 1-10"],[65537,"FERMAT PRIME"],[257,"FERMAT PRIME"],
+    [37,"BODY TEMPERATURE"],[986,"98.6 DEGREES"],[360,"FULL CIRCLE"],[180,"HALF TURN"]
+  ];
+
+  /* ---- history & culture ---- */
+  var years = [1066,1215,1492,1588,1607,1620,1776,1789,1804,1815,1865,1869,1901,1914,1918,
+    1929,1939,1945,1947,1949,1955,1961,1963,1969,1971,1977,1984,1989,1991,1994,1997,1999,
+    2000,2001,2007,2008,2012,2016,2020,2023,2024,2025,2026];
+  var sport = [[23,"JORDAN"],[24,"KOBE"],[99,"GRETZKY"],[10,"THE TEN SHIRT"],[12,"THE QB"],
+    [88,"88 MPH"],[300,"PERFECT GAME"],[147,"SNOOKER MAXIMUM"],[501,"DARTS"],[180,"DARTS MAXIMUM"]];
+  var time = [[60,"A MINUTE"],[3600,"AN HOUR"],[86400,"A DAY"],[604800,"A WEEK"],
+    [1440,"MINUTES IN A DAY"],[168,"HOURS IN A WEEK"],[365,"A YEAR"],[366,"LEAP YEAR"],
+    [8760,"HOURS IN A YEAR"],[525600,"MINUTES IN A YEAR",5],[52,"WEEKS IN A YEAR"]];
+
+  function dump(list,prefix){
+    for(i=0;i<list.length;i++) spec(list[i][0], (prefix||"")+list[i][1], list[i][2]);
+  }
+  dump(memes); dump(sci); dump(sport); dump(time);
+  for(i=0;i<years.length;i++) spec(years[i],"THE YEAR "+years[i]);
+
+  /* ---- the first 25 primes ---- */
+  var p25=[2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83,89,97];
+  for(i=0;i<p25.length;i++) spec(p25[i],"PRIME #"+(i+1));
+
+  /* ---- fibonacci & lucas ---- */
+  var a=1,b=2,idx=3;
+  spec(1,"FIBONACCI #1"); spec(2,"FIBONACCI #3");
+  while(b<=MAX){ var t=a+b; a=b; b=t; idx++; if(b<=MAX) spec(b,"FIBONACCI #"+idx); }
+  a=2;b=1; var li=2;
+  while(b<=MAX){ var t2=a+b; a=b; b=t2; li++; if(b<=MAX) spec(b,"LUCAS #"+li); }
+
+  /* ---- catalan ---- */
+  var cat=1;
+  for(i=1;i<=14;i++){ cat = cat*2*(2*i-1)/(i+1); if(cat<=MAX) spec(cat,"CATALAN #"+i); }
+
+  /* ---- mersenne / powers / factorials ---- */
+  var mers=[3,7,31,127,8191,131071,524287];
+  for(i=0;i<mers.length;i++) spec(mers[i],"MERSENNE PRIME",i>=5?5:4);
+  var bases=[2,3,5,7,11,12];
+  for(k=0;k<bases.length;k++){
+    var bb=bases[k], val=bb, e=1;
+    while(val<=MAX){ spec(val, bb+"^"+e); val*=bb; e++; }
+  }
+  var f=1;
+  for(i=1;i<=9;i++){ f*=i; if(f<=MAX) spec(f,i+"! FACTORIAL"); }
+
+  /* ---- perfect, amicable, narcissistic ---- */
+  var perf=[6,28,496,8128];
+  for(i=0;i<perf.length;i++) spec(perf[i],"PERFECT NUMBER",5);
+  var ami=[220,284,1184,1210,2620,2924,5020,5564,6232,6368,10744,10856,12285,14595];
+  for(i=0;i<ami.length;i++) spec(ami[i],"AMICABLE PAIR");
+  var narc=[153,370,371,407,1634,8208,9474,54748,92727,93084,548834];
+  for(i=0;i<narc.length;i++) spec(narc[i],"NARCISSISTIC",narc[i]>10000?5:4);
+  var cyc=[142857,285714,428571,571428,714285,857142];
+  for(i=0;i<cyc.length;i++) spec(cyc[i],"CYCLIC NUMBER",5);
+
+  /* ---- repdigits ---- */
+  for(var dgt=1;dgt<=9;dgt++){
+    var str="";
+    for(k=0;k<6;k++){
+      str += dgt;
+      if(str.length>=3) spec(+str, str.length+" × "+dgt+"s", str.length>=6?5:4);
+    }
+  }
+  /* ---- alternating ---- */
+  for(dgt=1;dgt<=9;dgt++){
+    spec(+(""+dgt+"0"+dgt+"0"+dgt+"0"), dgt+"0 ON REPEAT");
+    if(dgt<9) spec(+(""+dgt+(dgt+1)+dgt+(dgt+1)+dgt+(dgt+1)), dgt+""+(dgt+1)+" ON REPEAT");
+  }
+  /* ---- sequential runs ---- */
+  for(var st=1;st<=9;st++){
+    for(var len=4;len<=6;len++){
+      var up="",dn="",ok=true;
+      for(k=0;k<len;k++){
+        var uu=st+k, dd=st-k;
+        if(uu>9||dd<0){ ok=false; break; }
+        up+=uu; dn+=dd;
+      }
+      if(ok){ spec(+up,"STAIRCASE "+up); spec(+dn,"STAIRCASE "+dn); }
+    }
+  }
+  /* ---- round milestones ---- */
+  for(i=1;i<=9;i++){
+    spec(i*1000, i+",000 ROUND");
+    spec(i*10000, i+"0,000 ROUND");
+    spec(i*100000, i+"00,000 ROUND", i===5?5:4);
+    spec(i*1111, i+" × 1111");
+  }
+  /* ---- palindromes ---- */
+  for(i=1;i<=9;i++){
+    spec(+(""+i+"000"+i), "PALINDROME "+i+"000"+i);
+    spec(+(""+i+"0000"+i), "PALINDROME "+i+"0000"+i);
+    if(i<9) spec(+(""+i+(i+1)+(i+2)+(i+2)+(i+1)+i), "MIRROR "+i+(i+1)+(i+2));
+    spec(+(""+i+(i%9+1)+i+(i%9+1)+i), "PALINDROME");
+  }
+
+  /* ---- angel numbers: ABAB ---- */
+  for(var aa=1;aa<=9;aa++){
+    for(var bb2=0;bb2<=9;bb2++){
+      if(aa!==bb2) spec(+(""+aa+bb2+aa+bb2), "ANGEL NUMBER "+aa+bb2+aa+bb2);
+    }
+  }
+  for(k in SPECIALS) SPEC_KEYS.push(+k);
+})();
+
+var UPGRADES = [
+  {id:"clover", nm:"LUCKY CLOVER", max:5, base:4,
+   ds:function(l){ return "Re-roll a dud: "+(l*9)+"% chance to roll twice and keep the better hit."; }},
+  {id:"magnet", nm:"DIGIT MAGNET", max:8, base:6,
+   ds:function(l){ return "Bends the RNG: "+(l*4)+"% of spins are drawn from the patterned-number pool."; }},
+  {id:"amp",    nm:"XP AMPLIFIER", max:10, base:5,
+   ds:function(l){ return "+"+(l*25)+"% XP from every roll."; }},
+  {id:"mom",    nm:"MOMENTUM", max:6, base:8,
+   ds:function(l){ return "Streak bonus +"+(0.10+l*0.05).toFixed(2)+"× per link, cap ×"+(3+l*0.5).toFixed(1)+"."; }},
+  {id:"fast",   nm:"FASTER SPIN", max:8, base:3, mult:1.55,
+   ds:function(l){ return l ? "The reel resolves "+(1+l*0.1).toFixed(1)+"× faster."
+                            : "Speeds the reel up, to a maximum of 1.8× faster."; }},
+  {id:"vein",   nm:"RICH VEIN", max:6, base:9,
+   ds:function(l){ return "+"+(l*20)+"% shards from every rare-or-better hit."; }}
+];
+var TRADE_XP = 5000, TRADE_SHARDS = 5, TOP_N = 50;
+var DAY = 24*60*60*1000;
+
+/* daily wheel prizes, in wheel order (segment 0 starts at the top) */
+var PRIZES = [
+  {id:"xp",    nm:"+10% XP",         ds:"permanent",        col:"#4ade80"},
+  {id:"sh",    nm:"+10% SHARDS",     ds:"permanent",        col:"#60a5fa"},
+  {id:"boost", nm:"+3% XP & SHARDS", ds:"5 minutes",        col:"#c084fc"},
+  {id:"luck",  nm:"LUCK +10%",       ds:"1 hour",           col:"#fbbf24"},
+  {id:"auto",  nm:"AUTO SPIN",       ds:"1 hour, every 60s",col:"#ff5ea8"}
+];
+function boostOn(){ return Date.now() < S.wheel.boostTo; }
+function luckOn(){  return Date.now() < S.wheel.luckTo; }
+function autoOn(){  return Date.now() < S.wheel.autoTo; }
+function wheelReady(){ return Date.now() - S.wheel.last >= DAY; }
+function clockStr(ms){
+  if(ms<0) ms = 0;
+  var sec = Math.ceil(ms/1000), h = Math.floor(sec/3600), m = Math.floor(sec%3600/60);
+  if(h) return h+"h "+(m<10?"0":"")+m+"m";
+  if(m) return m+"m "+((sec%60)<10?"0":"")+(sec%60)+"s";
+  return sec+"s";
+}
+/* exchange packs: bulk buys, priced exactly as asked */
+var PACKS = [
+  {id:"p1",   nm:"×1",   xp:5000,   sh:5,   tag:""},
+  {id:"p10",  nm:"×10",  xp:48000,  sh:50,  tag:"−4%"},
+  {id:"p100", nm:"×100", xp:400000, sh:500, tag:"−20%"},
+  {id:"all",  nm:"ALL",   xp:0,      sh:0,   tag:"−25%"}   /* priced live off the bank */
+];
+var ALL_RATE = 750;                       /* 1,000 XP per shard, minus 25% */
+function allDeal(){
+  var sh = Math.floor(S.bank / ALL_RATE);
+  return {sh:sh, xp:sh*ALL_RATE};
+}
+
+/* Five ways to read the board. Each keeps its own top 50, so a roll is only
+   discarded once it places in none of them. */
+var SORTS = [
+  {id:"rare",  nm:"RAREST",    fn:function(a,b){ return (b.t-a.t)||(b.g-a.g)||(b.x-a.x); }},
+  {id:"big",   nm:"BIGGEST",   fn:function(a,b){ return b.n-a.n; }},
+  {id:"small", nm:"SMALLEST",  fn:function(a,b){ return a.n-b.n; }},
+  {id:"new",   nm:"NEWEST",    fn:function(a,b){ return b.q-a.q; }},
+  {id:"tags",  nm:"MOST TAGS", fn:function(a,b){ return (b.k-a.k)||(b.g-a.g); }}
+];
+function sortDef(){
+  for(var i=0;i<SORTS.length;i++) if(SORTS[i].id===S.sort) return SORTS[i];
+  return SORTS[0];
+}
+/* the seen-counts map only needs to remember numbers that actually repeated */
+function pruneSeen(){
+  var k, n = 0;
+  for(k in S.seen) n++;
+  if(n < 20000) return;
+  var out = {};
+  for(k in S.seen) if(S.seen[k] > 1) out[k] = S.seen[k];
+  S.seen = out;
+}
+/* drop only the rolls that place on no leaderboard at all */
+function prunePool(){
+  if(S.top.length <= TOP_N) return;
+  var keep = {}, i, j, list;
+  for(i=0;i<SORTS.length;i++){
+    list = S.top.slice().sort(SORTS[i].fn);
+    for(j=0;j<Math.min(TOP_N,list.length);j++) keep[list[j].n] = 1;
+  }
+  var out = [];
+  for(i=0;i<S.top.length;i++) if(keep[S.top[i].n]) out.push(S.top[i]);
+  S.top = out;
+}
+function upCost(u,lvl){ return Math.round(u.base*Math.pow(u.mult||2.15,lvl)); }
+
+/* same ladder, letter wording */
+var LET_UPGRADES = [
+  {id:"clover", nm:"REROLL CHARM", max:5, base:4,
+   ds:function(l){ return "Re-draw a dud: "+(l*9)+"% chance to pull twice and keep the better one."; }},
+  {id:"magnet", nm:"VOWEL MAGNET", max:8, base:6,
+   ds:function(l){ return (l*5)+"% of slots come from word-friendly letters (A E I O U R S T L N)."; }},
+  {id:"amp",    nm:"XP AMPLIFIER", max:10, base:5,
+   ds:function(l){ return "+"+(l*25)+"% XP from every pull."; }},
+  {id:"mom",    nm:"MOMENTUM", max:6, base:8,
+   ds:function(l){ return "Streak bonus +"+(0.10+l*0.05).toFixed(2)+"× per link, cap ×"+(3+l*0.5).toFixed(1)+"."; }},
+  {id:"fast",   nm:"FASTER PULL", max:8, base:3, mult:1.55,
+   ds:function(l){ return l ? "The reel resolves "+(1+l*0.1).toFixed(1)+"× faster."
+                            : "Speeds the letter reel up, to a maximum of 1.8× faster."; }},
+  {id:"vein",   nm:"RICH VEIN", max:6, base:9,
+   ds:function(l){ return "+"+(l*20)+"% letter shards from every rare-or-better pull."; }}
+];
+
+/* ============================ STATE ============================ */
+var S = null;
+function freshState(){
+  return {
+    xp:0, level:1, xpInLevel:0, bank:0, shards:0, spins:0, streak:0, luckyHits:0,
+    best:null, coll:{}, fame:{}, ups:{clover:0,magnet:0,amp:0,mom:0,fast:0,vein:0},
+    hist:[], top:[], sort:"rare", tierFilter:-1, seen:{}, music:true, sfx:true,
+    wheel:{last:0, xpUp:0, shUp:0, boostTo:0, luckTo:0, autoTo:0, lastAuto:0},
+    mode:"num",
+    let:{
+      xp:0, level:1, xpInLevel:0, bank:0, shards:0, streak:0, spins:0, luckyHits:0,
+      best:null, bestWord:"", words:0, coll:{}, hist:[], top:[], seen:{},
+      sort:"rare", tierFilter:-1,
+      ups:{clover:0, magnet:0, amp:0, mom:0, fast:0, vein:0},
+      wheel:{last:0, xpUp:0, shUp:0, boostTo:0, luckTo:0, autoTo:0, lastAuto:0}
+    }
+  };
+}
+function xpNeeded(level){ return Math.floor(80*Math.pow(level,1.55)); }
+
+/* ============================ LETTER GENERATOR ============================ */
+/* weighted draw, roughly english letter frequency, so words actually turn up */
+var LETTER_BAG = ("AAAAAAAAABBCCDDDDEEEEEEEEEEEEFFGGGHHHHHHIIIIIIIIIJKLLLLMMNNNNNNN"
+                + "OOOOOOOOPPQRRRRRRSSSSSSTTTTTTTTTUUUUVVWWXYYZ").split("");
+var LET_SLOTS = 7;
+
+/* a small dictionary - enough that finding a word feels earned but possible */
+var WORDS = ("THE AND FOR ARE BUT NOT YOU ALL CAN HER WAS ONE OUR OUT DAY GET HAS HIM HIS HOW MAN NEW NOW OLD SEE TWO WAY WHO BOY DID ITS LET PUT SAY SHE TOO USE DAD MOM CAT DOG BAT RAT HAT MAT SAT PAT FAT SUN RUN FUN GUN BUN TOP POP HOP COP MOP TIP LIP RIP SIP ZIP BIG DIG FIG PIG WIG BED RED LED FED TEN PEN HEN DEN MEN NET GET JET PET SET WET BAG TAG RAG WAG JAM HAM RAM YAM CAR BAR FAR JAR TAR WAR EAR SEA TEA PEA EAT OAT ART RAT ICE ACE AGE AGO AID AIM AIR ANY APE ARM ASK ATE AWE AXE BAD BAN BED BEE BET BIT BOW BOX BUD BUG BUS BUY CAB CAP CAT COW CRY CUP CUT DEW DIE DIM DIP DOT DRY DUE DUG EGG ELF ELM END EVE EYE FAN FEW FIN FIT FIX FLY FOG FOX FRY FUR GAP GAS GEM GYM HAY HID HIT HOT HUG HUT ICY ILK INK INN ION IRK IVY JAB JAW JOB JOG JOY JUG KEY KID KIN KIT LAB LAD LAG LAP LAW LAY LEG LID LIE LOG LOT LOW MAD MAP MAX MAY MIX MUD MUG NAP NOD NOR NUT OAK ODD ODE OFF OIL ORB OWE OWL OWN PAD PAN PAW PAY PIE PIN PIT PLY POD POT PRO PRY PUB PUN RAW RAY RIB RID RIM ROB ROD ROT ROW RUB RUG RUM SAD SAG SAW SAX SHY SIR SIT SIX SKI SKY SLY SOB SON SOW SOY SPA SPY STY SUB SUE SUM TAB TAN TAP TAX TIE TIN TOE TON TOW TOY TRY TUB TUG URN VAN VAT VET VIA VOW WAX WEB WED WIN WIT WOK WON YES YET YEW ZIP ZOO "
+ + "ABLE ACID AREA ARMY AWAY BABY BACK BALL BAND BANK BASE BATH BEAR BEAT BEEN BEER BELL BELT BEST BIKE BIRD BLOW BLUE BOAT BODY BOMB BOND BONE BOOK BOOM BOOT BORN BOSS BOTH BOWL BULK BURN BUSH BUSY CALL CALM CAME CAMP CARD CARE CASE CASH CAST CELL CHAT CHIP CITY CLUB COAL COAT CODE COLD COME COOK COOL COPE COPY CORE COST CREW CROP DARK DATA DATE DAWN DAYS DEAD DEAL DEAN DEAR DEBT DEEP DENY DESK DIAL DIET DIRT DISC DISH DISK DOES DONE DOOR DOSE DOWN DRAW DREW DROP DRUG DUAL DUKE DUST DUTY EACH EARN EASE EAST EASY EDGE ELSE EVEN EVER EVIL EXIT FACE FACT FAIL FAIR FALL FARM FAST FATE FEAR FEED FEEL FEET FELL FELT FILE FILL FILM FIND FINE FIRE FIRM FISH FIVE FLAT FLEW FLOW FOOD FOOT FORD FORM FORT FOUR FREE FROM FUEL FULL FUND GAIN GAME GATE GAVE GEAR GENE GIFT GIRL GIVE GLAD GOAL GOES GOLD GOLF GONE GOOD GRAY GREW GREY GROW GULF HAIR HALF HALL HAND HANG HARD HARM HATE HAVE HEAD HEAR HEAT HELD HELL HELP HERE HERO HIGH HILL HIRE HOLD HOLE HOLY HOME HOPE HOST HOUR HUGE HUNG HUNT HURT IDEA INCH INTO IRON ITEM JOIN JUMP JURY JUST KEEN KEEP KEPT KICK KILL KIND KING KNEE KNEW KNOW LACK LADY LAID LAKE LAND LANE LAST LATE LEAD LEAF LEFT LESS LIFE LIFT LIKE LINE LINK LIST LIVE LOAD LOAN LOCK LOGO LONG LOOK LORD LOSE LOSS LOST LOVE LUCK MADE MAIL MAIN MAKE MANY MARK MASS MAYO MEAL MEAN MEAT MEET MENU MERE MILE MILK MILL MIND MINE MISS MODE MOOD MOON MORE MOST MOVE MUCH MUST NAME NAVY NEAR NECK NEED NEWS NEXT NICE NINE NONE NOSE NOTE OKAY ONCE ONLY OPEN ORAL OVER PACE PACK PAGE PAID PAIN PAIR PALM PARK PART PASS PAST PATH PEAK PICK PILE PINK PIPE PLAN PLAY PLOT PLUG PLUS POEM POET POLE POLL POOL POOR PORT POST PULL PURE PUSH RACE RAIL RAIN RANK RARE RATE READ REAL REAR RELY RENT REST RICE RICH RIDE RING RISE RISK ROAD ROCK ROLE ROLL ROOF ROOM ROOT ROSE RULE RUSH RUTH SAFE SAID SAKE SALE SALT SAME SAND SAVE SEAT SEED SEEK SEEM SEEN SELF SELL SEND SENT SEPT SHIP SHOE SHOP SHOT SHOW SHUT SICK SIDE SIGN SITE SIZE SKIN SLIP SLOW SNOW SOFT SOIL SOLD SOLE SOME SONG SOON SORT SOUL SPOT STAR STAY STEP STOP SUCH SUIT SURE TAKE TALE TALK TALL TANK TAPE TASK TEAM TELL TEND TERM TEST TEXT THAN THAT THEM THEN THEY THIN THIS THUS TIME TINY TOLD TOLL TONE TONY TOOK TOOL TOUR TOWN TREE TRIP TRUE TUNE TURN TWIN TYPE UNIT UPON USED USER VARY VAST VERY VICE VIEW VOTE WAGE WAIT WAKE WALK WALL WANT WARD WARM WASH WAVE WAYS WEAK WEAR WEEK WELL WENT WERE WEST WHAT WHEN WHOM WIDE WIFE WILD WILL WIND WINE WING WIRE WISE WISH WITH WOOD WORD WORE WORK YARD YEAH YEAR YOUR ZERO ZONE "
+ + "ABOUT ABOVE AFTER AGAIN AGENT ALONE ALONG AMONG ANGRY APPLE AWARD AWARE BEACH BEGAN BEGIN BEING BELOW BENCH BIRTH BLACK BLAME BLANK BLIND BLOCK BLOOD BOARD BOOST BOUND BRAIN BRAND BREAD BREAK BRIEF BRING BROAD BROWN BUILD BUILT BUYER CABLE CATCH CAUSE CHAIN CHAIR CHART CHASE CHEAP CHECK CHEST CHIEF CHILD CHINA CLAIM CLASS CLEAN CLEAR CLICK CLIMB CLOCK CLOSE COACH COAST COUNT COURT COVER CRAZY CREAM CRIME CROSS CROWD CROWN CURVE CYCLE DAILY DANCE DEATH DELAY DEPTH DOING DOUBT DOZEN DRAFT DRAMA DREAM DRESS DRINK DRIVE DROVE EAGER EARLY EARTH EIGHT EMPTY ENEMY ENJOY ENTER ENTRY EQUAL ERROR EVENT EVERY EXACT EXIST EXTRA FAITH FALSE FAULT FIBER FIELD FIFTH FIFTY FIGHT FINAL FIRST FIXED FLASH FLEET FLOOR FLUID FOCUS FORCE FORTH FORTY FORUM FOUND FRAME FRANK FRAUD FRESH FRONT FRUIT FULLY FUNNY GIANT GIVEN GLASS GLOBE GOING GRACE GRADE GRAND GRANT GRASS GREAT GREEN GROSS GROUP GROWN GUARD GUESS GUEST GUIDE HAPPY HEART HEAVY HENCE HORSE HOTEL HOUSE HUMAN IDEAL IMAGE INDEX INNER INPUT ISSUE JAPAN JOINT JONES JUDGE KNOWN LABEL LARGE LASER LATER LAUGH LAYER LEARN LEASE LEAST LEAVE LEGAL LEVEL LIGHT LIMIT LINKS LIVES LOCAL LOGIC LOOSE LOWER LUCKY LUNCH LYING MAGIC MAJOR MAKER MARCH MATCH MAYBE MAYOR MEANT MEDIA METAL MIGHT MINOR MINUS MIXED MODEL MONEY MONTH MORAL MOTOR MOUNT MOUSE MOUTH MOVIE MUSIC NEEDS NEVER NEWLY NIGHT NOISE NORTH NOTED NOVEL NURSE OCCUR OCEAN OFFER OFTEN ORDER OTHER OUGHT PAINT PANEL PAPER PARTY PEACE PETER PHASE PHONE PHOTO PIECE PILOT PITCH PLACE PLAIN PLANE PLANT PLATE POINT POUND POWER PRESS PRICE PRIDE PRIME PRINT PRIOR PRIZE PROOF PROUD PROVE QUEEN QUICK QUIET QUITE RADIO RAISE RANGE RAPID RATIO REACH READY REFER RIGHT RIVAL RIVER ROBIN ROGER ROMAN ROUGH ROUND ROUTE ROYAL RURAL SCALE SCENE SCOPE SCORE SENSE SERVE SEVEN SHALL SHAPE SHARE SHARP SHEET SHELF SHELL SHIFT SHIRT SHOCK SHOOT SHORT SHOWN SIGHT SILLY SINCE SIXTY SIZED SKILL SLEEP SLIDE SMALL SMART SMILE SMITH SMOKE SOLID SOLVE SORRY SOUND SOUTH SPACE SPARE SPEAK SPEED SPEND SPENT SPLIT SPOKE SPORT STAFF STAGE STAKE STAND START STATE STEAM STEEL STICK STILL STOCK STONE STOOD STORE STORM STORY STRIP STUCK STUDY STUFF STYLE SUGAR SUITE SUPER SWEET TABLE TAKEN TASTE TAXES TEACH TEETH TERRY TEXAS THANK THEFT THEIR THEME THERE THESE THICK THING THINK THIRD THOSE THREE THREW THROW TIGHT TIMES TIRED TITLE TODAY TOPIC TOTAL TOUCH TOUGH TOWER TRACK TRADE TRAIN TREAT TREND TRIAL TRIED TRIES TRUCK TRULY TRUST TRUTH TWICE UNDER UNDUE UNION UNITY UNTIL UPPER UPSET URBAN USAGE USUAL VALID VALUE VIDEO VIRUS VISIT VITAL VOICE WASTE WATCH WATER WHEEL WHERE WHICH WHILE WHITE WHOLE WHOSE WOMAN WOMEN WORLD WORRY WORSE WORST WORTH WOULD WOUND WRITE WRONG WROTE YIELD YOUNG YOURS YOUTH").split(" ");
+var WORDSET = {};
+(function(){ for(var i=0;i<WORDS.length;i++) if(WORDS[i]) WORDSET[WORDS[i]] = 1; })();
+
+var LET_PATTERNS = [
+  {id:"lsame7", nm:"SEVEN ALIKE"}, {id:"lsame6", nm:"SIX ALIKE"},
+  {id:"lsame5", nm:"FIVE ALIKE"},  {id:"lsame4", nm:"FOUR ALIKE"},
+  {id:"lsame3", nm:"THREE ALIKE"}, {id:"lpair",  nm:"PAIR"},
+  {id:"l2pair", nm:"TWO PAIR"},    {id:"lhouse", nm:"FULL HOUSE"},
+  {id:"lrun3",  nm:"ABC RUN"},     {id:"lrun4",  nm:"ABCD RUN"},
+  {id:"lrun5",  nm:"ABCDE RUN"},
+  {id:"lword3", nm:"3-LETTER WORD"},{id:"lword4", nm:"4-LETTER WORD"},
+  {id:"lword5", nm:"5-LETTER WORD"},{id:"lword6", nm:"6+ LETTER WORD"},
+  {id:"lpal",   nm:"PALINDROME"},  {id:"lsort",  nm:"ALPHABETICAL"},
+  {id:"lrsort", nm:"REVERSE ALPHA"},
+  {id:"lvowels",nm:"ALL VOWELS"},  {id:"lnovowel",nm:"NO VOWELS"},
+  {id:"lalt",   nm:"VOWEL WEAVE"}, {id:"luniq",  nm:"ALL DIFFERENT"},
+  {id:"lrare1", nm:"RARE LETTER"}, {id:"lrare2", nm:"TWO RARES"},
+  {id:"lrare3", nm:"RARE HOARD"},  {id:"lbook",  nm:"BOOKENDS"},
+  {id:"llol",   nm:"LOL"},         {id:"lomg",   nm:"OMG"},
+  {id:"lwow",   nm:"WOW"},         {id:"lxyz",   nm:"XYZ"},
+  {id:"labc",   nm:"ABC"}
+];
+
+function analyzeLetters(str){
+  var out = [], i, c, L = str.length;
+  function A(id,label,tier,xp){ out.push({id:id,label:label,tier:tier,xp:(xp==null?TIER_XP[tier]:xp)}); }
+  var cnt = {}, vowels = 0, rares = 0;
+  for(i=0;i<L;i++){
+    c = str.charAt(i);
+    cnt[c] = (cnt[c]||0)+1;
+    if("AEIOU".indexOf(c)>=0) vowels++;
+    if("QXZJ".indexOf(c)>=0) rares++;
+  }
+  var counts = [], pairs = 0, triples = 0, k;
+  for(k in cnt) counts.push(cnt[k]);
+  counts.sort(function(a,b){ return b-a; });
+  for(i=0;i<counts.length;i++){ if(counts[i]===2) pairs++; if(counts[i]===3) triples++; }
+  var top = counts[0]||0;
+
+  if(top>=7)      A("lsame7","SEVEN ALIKE",6);
+  else if(top===6)A("lsame6","SIX ALIKE",5);
+  else if(top===5)A("lsame5","FIVE ALIKE",4);
+  else if(top===4)A("lsame4","FOUR ALIKE",3);
+  else if(top===3)A("lsame3","THREE ALIKE",1);
+  else if(top===2 && pairs===1) A("lpair","PAIR",0,8);
+  if(pairs>=2) A("l2pair","TWO PAIR",1,30);
+  if(triples>=1 && pairs>=1) A("lhouse","FULL HOUSE",2);
+
+  /* longest word sitting inside the pull */
+  var best = "";
+  for(i=0;i<L;i++){
+    for(var j=i+3;j<=L;j++){
+      var sub = str.slice(i,j);
+      if(WORDSET[sub] && sub.length>best.length) best = sub;
+    }
+  }
+  if(best){
+    var wl = best.length;
+    A(wl>=6?"lword6":(wl===5?"lword5":(wl===4?"lword4":"lword3")),
+      'WORD "'+best+'"', wl>=6?5:(wl===5?4:(wl===4?3:2)));
+  }
+
+  /* alphabet runs */
+  var run = 1, bestRun = 1;
+  for(i=1;i<L;i++){
+    if(str.charCodeAt(i) === str.charCodeAt(i-1)+1){ run++; if(run>bestRun) bestRun = run; }
+    else run = 1;
+  }
+  if(bestRun>=5) A("lrun5","ABCDE RUN",5);
+  else if(bestRun===4) A("lrun4","ABCD RUN",4);
+  else if(bestRun===3) A("lrun3","ABC RUN",2);
+
+  if(str === str.split("").reverse().join("") && top<L) A("lpal","PALINDROME",4);
+
+  var sorted = true, rsorted = true, alt = true;
+  for(i=1;i<L;i++){
+    if(str.charAt(i) < str.charAt(i-1)) sorted = false;
+    if(str.charAt(i) > str.charAt(i-1)) rsorted = false;
+    if(("AEIOU".indexOf(str.charAt(i))>=0) === ("AEIOU".indexOf(str.charAt(i-1))>=0)) alt = false;
+  }
+  if(sorted)  A("lsort","ALPHABETICAL",4);
+  if(rsorted) A("lrsort","REVERSE ALPHA",4);
+  if(alt)     A("lalt","VOWEL WEAVE",3);
+
+  if(vowels===L) A("lvowels","ALL VOWELS",4);
+  if(vowels===0) A("lnovowel","NO VOWELS",2);
+  if(counts.length===L) A("luniq","ALL DIFFERENT",1);
+  if(rares>=3) A("lrare3","RARE HOARD",4);
+  else if(rares===2) A("lrare2","TWO RARES",2);
+  else if(rares===1) A("lrare1","RARE LETTER",0,9);
+  if(str.charAt(0)===str.charAt(L-1)) A("lbook","BOOKENDS",0,8);
+
+  if(str.indexOf("LOL")>=0) A("llol","LOL",2);
+  if(str.indexOf("OMG")>=0) A("lomg","OMG",3);
+  if(str.indexOf("WOW")>=0) A("lwow","WOW",2);
+  if(str.indexOf("XYZ")>=0) A("lxyz","XYZ",4);
+  if(str.indexOf("ABC")>=0) A("labc","ABC",3);
+
+  var tier = 0, xp = 0, shard = 0;
+  for(i=0;i<out.length;i++){
+    if(out[i].tier>tier) tier = out[i].tier;
+    xp += out[i].xp;
+    shard += TIER_SHARD[out[i].tier];
+  }
+  if(!out.length) xp = TIER_XP[0];
+  return {s:str, tags:out, tier:tier, xp:xp, shards:shard, word:best};
+}
+
+/* ============================ MATH HELPERS ============================ */
+function isPrime(n){
+  if(n<2) return false;
+  if(n%2===0) return n===2;
+  if(n%3===0) return n===3;
+  for(var i=5;i*i<=n;i+=6){ if(n%i===0||n%(i+2)===0) return false; }
+  return true;
+}
+function isSq(n){ if(n<0) return false; var r=Math.round(Math.sqrt(n)); return r*r===n; }
+function isFib(n){ return isSq(5*n*n+4)||isSq(5*n*n-4); }
+function revNum(n){ return +String(n).split("").reverse().join(""); }
+function isHappy(n){
+  var seen={}, x=n;
+  while(x!==1 && !seen[x]){
+    seen[x]=1;
+    var s2=0;
+    while(x){ var dd=x%10; s2+=dd*dd; x=(x-dd)/10; }
+    x=s2;
+  }
+  return x===1;
+}
+function isHarshad(n){
+  var s2=0, x=n;
+  while(x){ s2+=x%10; x=Math.floor(x/10); }
+  return s2>0 && n%s2===0;
+}
+
+/* ============================ ANALYSIS ============================ */
+function analyze(n){
+  var s = String(n), L = s.length, out = [];
+  var d = s.split("").map(Number), i;
+  var cnt = {}; for(i=0;i<d.length;i++) cnt[d[i]] = (cnt[d[i]]||0)+1;
+  var sum=0; for(i=0;i<L;i++) sum+=d[i];
+  function A(id,label,tier,xp){ out.push({id:id,label:label,tier:tier,xp:(xp==null?TIER_XP[tier]:xp)}); }
+
+  if(n===MAX) A("million","THE MILLION",6);
+
+  var rep = L>=3 && /^(\d)\1+$/.test(s);
+  if(rep) A("repdigit","REPDIGIT ×"+L, L>=6?5:(L===5?4:(L===4?3:2)));
+
+  /* ---- of-a-kind ladder: double / triple / quad / quint / sextuple ---- */
+  var counts=[], pairs=0, triples=0, key;
+  for(key in cnt) counts.push(cnt[key]);
+  counts.sort(function(a,b){ return b-a; });
+  var top = counts[0]||0;
+  for(i=0;i<counts.length;i++){
+    if(counts[i]===2) pairs++;
+    if(counts[i]===3) triples++;
+  }
+  /* the reel is seven slots wide, so a roll of 0 shows 0000000 - seven of a kind,
+     the only septuple the range can produce */
+  if(n===0) A("sept","SEPTUPLE ×7",5);
+  if(top===2 && pairs===1) A("double","DOUBLE",0,7);
+  else if(top===3) A("triple","TRIPLE",1);
+  else if(top===4) A("quad","QUAD",2);
+  else if(top===5) A("quint","QUINT",3);
+  else if(top>=6) A("sext","SEXTUPLE",4);
+
+  /* ---- combo hands ---- */
+  if(pairs>=3) A("threepair","THREE PAIR",2);
+  else if(pairs===2) A("twopair","TWO PAIR",1,30);
+  if(triples>=2) A("twotriples","TWO TRIPLES",3);
+  else if(triples===1 && pairs>=1) A("fullhouse","FULL HOUSE",1,45);
+
+  /* ---- side-by-side repeats pay on top of the ladder ---- */
+  var run=1, bestRun=1;
+  for(i=1;i<L;i++){
+    if(d[i]===d[i-1]){ run++; if(run>bestRun) bestRun=run; } else run=1;
+  }
+  if(bestRun===3) A("run3","3 IN A ROW",1);
+  else if(bestRun===4) A("run4","4 IN A ROW",2);
+  else if(bestRun===5) A("run5","5 IN A ROW",3);
+
+  var sev = cnt[7]||0;
+  if(sev>=3) A("sevens",sev+" SEVENS", sev>=5?4:(sev===4?3:2));
+
+  if(L>=4){
+    var asc=true, desc=true;
+    for(i=1;i<L;i++){
+      if(d[i]!==d[i-1]+1) asc=false;
+      if(d[i]!==d[i-1]-1) desc=false;
+    }
+    if(asc)  A("asc","STAIRCASE UP", L>=6?4:3);
+    if(desc) A("desc","STAIRCASE DOWN", L>=6?4:3);
+  }
+
+  if(L>=3 && !rep && s===s.split("").reverse().join(""))
+    A("palin","PALINDROME", L>=5?3:(L===4?2:1));
+
+  if(!rep){
+    for(var b=2;b<=3;b++){
+      if(L>=2*b && L%b===0){
+        var ok=true;
+        for(i=0;i<L;i++){ if(s[i]!==s[i%b]) { ok=false; break; } }
+        if(ok){ A("block","ECHO ×"+(L/b),3); break; }
+      }
+    }
+  }
+
+  if(!rep && /^(\d)\1(\d)\2(\d)\3$/.test(s)) A("pairs","STACKED PAIRS",3);
+
+  if(n!==MAX){
+    var tz = L - s.replace(/0+$/,"").length;
+    if(tz>=2) A("round","ROUND ×"+tz, tz>=5?4:(tz===4?3:(tz===3?2:1)));
+  }
+
+  if(isPrime(n)) A("prime","PRIME",1);
+  if(isSq(n)) A("square","PERFECT SQUARE",2);
+  var c = Math.round(Math.cbrt(n)); if(c*c*c===n) A("cube","PERFECT CUBE",3);
+  if((n & (n-1))===0 && n>0) A("pow2","POWER OF TWO",3);
+  if(isFib(n)) A("fib","FIBONACCI",4);
+  var t = Math.floor((Math.sqrt(8*n+1)-1)/2); if(t*(t+1)/2===n) A("tri","TRIANGULAR",2);
+
+  var uniq={}, u=0;
+  for(i=0;i<L;i++){ if(!uniq[d[i]]){ uniq[d[i]]=1; u++; } }
+  if(L>=5 && u===L) A("unique","ALL UNIQUE",1);
+
+  if(L>=5){
+    var allE=true, allO=true, sortd=true;
+    for(i=0;i<L;i++){
+      if(d[i]%2) allE=false; else allO=false;
+      if(i && d[i]<d[i-1]) sortd=false;
+    }
+    if(allE) A("even","ALL EVEN",2);
+    if(allO) A("odd","ALL ODD",2);
+    if(sortd && !rep) A("sorted","ASCENT",1);
+  }
+
+  if(sum===42) A("answer","DIGIT SUM 42",2);
+
+  if(s.indexOf("666")>=0) A("cursed","CURSED 666",2);
+  if(s.indexOf("1337")>=0) A("leet","LEET 1337",3);
+  if(s.indexOf("69")>=0) A("nice","NICE 69",1);
+  if(s.indexOf("420")>=0) A("blaze","420",1);
+  if(s.indexOf("13")>=0) A("thirteen","UNLUCKY 13",1);
+
+  if(n>=MAX-3 && n<MAX) A("close","SO CLOSE",3);
+  if(n<=10) A("micro","MICRO ROLL",4);
+  else if(n<=100) A("tiny","TINY ROLL",3);
+  else if(n<=1000) A("small","SMALL ROLL",2);
+
+  /* ---- named triples: 777 JACKPOT and friends (must be side by side) ---- */
+  var TRIPNAME = ["000 THE VOID","111 ANGEL ONES","222 TWIN TWOS","333 TRIPLE THREE",
+                  "444 FOUR BY FOUR","555 NICKELS","666 THE BEAST","777 JACKPOT!",
+                  "888 FORTUNE EIGHTS","999 TRIPLE NINE"];
+  var runNow=1, runDig={};
+  for(i=1;i<=L;i++){
+    if(i<L && d[i]===d[i-1]) runNow++;
+    else { if(runNow>=3) runDig[d[i-1]] = 1; runNow=1; }
+  }
+  for(var rd in runDig) A("trip"+rd, TRIPNAME[rd], rd==="7"?3:2);
+
+  /* ---- divisibility payouts ---- */
+  if(n>0){
+  if(n%7===0)     A("div7","DIVISIBLE BY 7",0,10);
+  if(n%11===0)    A("div11","DIVISIBLE BY 11",0,10);
+  if(n%13===0)    A("div13","DIVISIBLE BY 13",0,10);
+  if(n%42===0)    A("div42","MULTIPLE OF 42",1);
+  if(n%69===0)    A("div69","MULTIPLE OF 69",1);
+  if(n%111===0)   A("div111","MULTIPLE OF 111",2);
+  if(n%420===0)   A("div420","MULTIPLE OF 420",2);
+  if(n%666===0)   A("div666","MULTIPLE OF 666",2);
+  if(n%777===0)   A("div777","MULTIPLE OF 777",2);
+  if(n%1001===0)  A("div1001","MULTIPLE OF 1001",2);
+  if(n%1337===0)  A("div1337","MULTIPLE OF 1337",3);
+  if(n%12345===0) A("div12345","MULTIPLE OF 12345",3);
+  if(n%99999===0) A("div99999","MULTIPLE OF 99999",4);
+  }
+
+  /* ---- digit composition ---- */
+  if(L>=4){
+    var allP=true, bin=true;
+    for(i=0;i<L;i++){
+      if(d[i]!==2&&d[i]!==3&&d[i]!==5&&d[i]!==7) allP=false;
+      if(d[i]>1) bin=false;
+    }
+    if(allP) A("primedig","ALL PRIME DIGITS",2);
+    if(bin)  A("binary","BINARY LOOKING",4);
+  }
+  if(L>=5){
+    var hi=true, lo=true, nz=true, zebra=true, desc2=true;
+    for(i=0;i<L;i++){
+      if(d[i]<5) hi=false;
+      if(d[i]>4) lo=false;
+      if(d[i]===0) nz=false;
+      if(i && d[i]%2===d[i-1]%2) zebra=false;
+      if(i && d[i]>d[i-1]) desc2=false;
+    }
+    if(hi) A("high","HIGH ROLLER",1,45);
+    if(lo) A("low","LOW ROLLER",1,45);
+    if(nz) A("nozero","ZERO FREE",0,9);
+    if(zebra) A("zebra","ZEBRA PARITY",1,40);
+    if(desc2 && !rep) A("descent","DESCENT",1);
+  }
+
+  /* ---- digit sum / product ---- */
+  if(sum===7)  A("sum7","LUCKY SUM 7",2);
+  if(sum===13) A("sum13","SUM OF 13",1);
+  if(sum===21) A("sum21","BLACKJACK SUM",1);
+  if(sum>=48)  A("sumbig","HEAVY SUM",3);
+  if(isSq(sum)) A("sumsq","SQUARE SUM",1,22);
+  var prod=1;
+  for(i=0;i<L;i++) prod*=d[i];
+  if(prod>=100000) A("bigprod","BIG PRODUCT",2);
+
+  /* ---- number theory ---- */
+  if(isHarshad(n)) A("harshad","HARSHAD",1,18);
+  if(isHappy(n))   A("happy","HAPPY NUMBER",1,18);
+  if(isPrime(n)){
+    var rv = revNum(n);
+    if(rv!==n && rv<=MAX && isPrime(rv)) A("emirp","EMIRP",2);
+    if(s===s.split("").reverse().join("")) A("palprime","PALINDROMIC PRIME",4);
+    if(isPrime(n-2)||isPrime(n+2)) A("twin","TWIN PRIME",2);
+  }
+  var pg = Math.round((1+Math.sqrt(1+24*n))/6);
+  if(pg*(3*pg-1)/2===n) A("penta","PENTAGONAL",2);
+
+  /* ---- substring flavour ---- */
+  if(s.indexOf("007")>=0) A("bond","AGENT 007",2);
+  if(s.indexOf("404")>=0) A("notfound","404 NOT FOUND",1);
+  if(s.indexOf("911")>=0) A("emerg","911",1);
+  if(s.indexOf("123")>=0) A("seq123","123 SEQUENCE",0,9);
+  if(s.indexOf("321")>=0) A("seq321","321 COUNTDOWN",0,9);
+  if(s.indexOf("42")>=0)  A("has42","ANSWER INSIDE",0,7);
+  if(s.indexOf("1234")>=0) A("seq1234","1234 RUN",2);
+  if(s.indexOf("6969")>=0) A("dnice","DOUBLE NICE",3);
+
+  /* ---- halves ---- */
+  if(L===6){
+    var h1=d[0]+d[1]+d[2], h2=d[3]+d[4]+d[5];
+    if(h1===h2) A("balanced","BALANCED HALVES",1,25);
+    if(+s.slice(0,3)+ +s.slice(3) === 1000) A("thousand","HALVES MAKE 1000",2);
+  }
+  /* one digit away from a palindrome */
+  if(L>=4 && s!==s.split("").reverse().join("")){
+    var miss=0;
+    for(i=0;i<Math.floor(L/2);i++) if(d[i]!==d[L-1-i]) miss++;
+    if(miss===1) A("nearpal","NEAR PALINDROME",1,22);
+  }
+
+  /* ---- HALL OF FAME: the number is a named one ---- */
+  if(SPECIALS[n]) A("hof", SPECIALS[n].nm, SPECIALS[n].tier);
+
+  var tier=0, xp=0, shard=0;
+  for(i=0;i<out.length;i++){
+    if(out[i].tier>tier) tier=out[i].tier;
+    xp += out[i].xp;
+    shard += TIER_SHARD[out[i].tier];
+  }
+  if(!out.length) xp = TIER_XP[0];
+  return {n:n, tags:out, tier:tier, xp:xp, shards:shard};
+}
+
+/* ============================ ROLLING ============================ */
+function rnd(a,b){ return a + Math.floor(Math.random()*(b-a+1)); }
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+/* Pool of "interesting" numbers used by the DIGIT MAGNET upgrade. */
+function fancyRoll(){
+  switch(rnd(0,9)){
+    case 9: return SPEC_KEYS[Math.floor(Math.random()*SPEC_KEYS.length)];
+    case 0: { var dg=rnd(1,9), len=rnd(3,6), s=""; while(s.length<len) s+=dg; return +s; }
+    case 1: { var h=String(rnd(100,999)); var full=h+h.split("").reverse().join(""); return +full; }
+    case 2: return rnd(1,999)*1000;
+    case 3: { var st=rnd(1,4), o=""; for(var i=0;i<rnd(4,6);i++) o+=(st+i); return +o; }
+    case 4: { var s2=""; for(var j=0;j<6;j++) s2 += (Math.random()<0.6?"7":String(rnd(0,9)));
+              var v=+s2; return v<1?7:v; }
+    case 5: { var r=rnd(10,1000); return r*r; }
+    case 6: { var blk=String(rnd(10,99)); return +(blk+blk+blk); }
+    case 7: { var p=rnd(1,999999); while(!isPrime(p)) p++; return p>MAX?999983:p; }
+    default: return rnd(1,999);
+  }
+}
+function rawRoll(){
+  var mag = S.ups.magnet*0.04 + (luckOn()?0.10:0);
+  if(Math.random() < mag){
+    var f = fancyRoll();
+    if(f>=1 && f<=MAX) return f;
+  }
+  return rnd(0,MAX);
+}
+function doRoll(){
+  var a = analyze(rawRoll());
+  if(a.tier===0 && Math.random() < S.ups.clover*0.09){
+    var b = analyze(rawRoll());
+    if(b.xp > a.xp) a = b;
+  }
+  return a;
+}
+
+/* ============================ AUDIO ============================ */
+/* Soft, mellow palette: sine/triangle voices through a lowpass, gentle attacks,
+   no buzzy square or saw tones, and a deliberately quiet soundtrack. */
+var AC=null, master=null, musicGain=null, sfxGain=null, musicOn=true, sfxOn=true;
+function audio(){
+  if(AC) return AC;
+  AC = new (window.AudioContext||window.webkitAudioContext)();
+  master = AC.createGain(); master.gain.value = 0.55; master.connect(AC.destination);
+
+  musicGain = AC.createGain(); musicGain.gain.value = 0.0;
+  var mLP = AC.createBiquadFilter(); mLP.type="lowpass"; mLP.frequency.value = 1500; mLP.Q.value = 0.3;
+  musicGain.connect(mLP); mLP.connect(master);
+
+  sfxGain = AC.createGain(); sfxGain.gain.value = 0.7;
+  var sLP = AC.createBiquadFilter(); sLP.type="lowpass"; sLP.frequency.value = 2600; sLP.Q.value = 0.3;
+  sfxGain.connect(sLP); sLP.connect(master);
+  return AC;
+}
+/* slow-ish attack + long tail = no clicky electric edge */
+function env(node,t,a,d,peak){
+  node.gain.setValueAtTime(0.0001,t);
+  node.gain.exponentialRampToValueAtTime(peak,t+a);
+  node.gain.exponentialRampToValueAtTime(0.0001,t+a+d);
+}
+function blip(freq,dur,type,vol,dest,when,cut){
+  if(!AC) return;
+  var t = when||AC.currentTime;
+  var o = AC.createOscillator(), g = AC.createGain(), f = AC.createBiquadFilter();
+  o.type = type||"sine"; o.frequency.setValueAtTime(freq,t);
+  f.type = "lowpass"; f.frequency.value = cut||Math.min(5000,freq*3.2+400); f.Q.value = 0.4;
+  env(g,t,0.018,dur,vol||0.12);
+  o.connect(f); f.connect(g); g.connect(dest||sfxGain);
+  o.start(t); o.stop(t+dur+0.08);
+  return o;
+}
+/* airy, filtered shimmer instead of a hissy noise burst */
+function noise(dur,vol,when,dest){
+  if(!AC) return;
+  var t = when||AC.currentTime;
+  var len = Math.max(1,Math.floor(AC.sampleRate*dur));
+  var buf = AC.createBuffer(1,len,AC.sampleRate), ch = buf.getChannelData(0);
+  for(var i=0;i<len;i++) ch[i] = (Math.random()*2-1)*(1-i/len);
+  var src = AC.createBufferSource(); src.buffer = buf;
+  var bp = AC.createBiquadFilter(); bp.type="bandpass"; bp.frequency.value=1800; bp.Q.value=1.2;
+  var g = AC.createGain(); g.gain.value = vol||0.03;
+  src.connect(bp); bp.connect(g); g.connect(dest||sfxGain);
+  src.start(t);
+}
+/* reel tick: soft wooden blip, quieter as the reel slows */
+var lastTickAt = 0;
+function sfxTick(speed){
+  if(!sfxOn||!AC) return;
+  /* rate-limit so the fast part of the spin is a soft patter, not a buzz */
+  var now = AC.currentTime;
+  if(now - lastTickAt < 0.06) return;
+  lastTickAt = now;
+  blip(300 + Math.random()*90 + speed*150, 0.05, "sine", 0.03, sfxGain, 0, 1400);
+}
+/* one soft chime per digit locking into place, rising left to right */
+var LOCK_NOTES = [392,440,523,587,659,784,880];
+function sfxLock(i,L){
+  if(!sfxOn||!AC) return;
+  var f = LOCK_NOTES[Math.min(i,LOCK_NOTES.length-1)];
+  blip(f, 0.26, "sine", 0.07, sfxGain, 0, 1500);
+  blip(f/2, 0.20, "sine", 0.035, sfxGain, 0, 700);
+  if(i===L-1) blip(f*1.5, 0.45, "triangle", 0.045, sfxGain, 0, 2000);
+}
+function sfxClick(){ if(sfxOn&&AC) blip(330,0.10,"sine",0.07,sfxGain,0,1200); }
+function sfxBuy(){
+  if(!sfxOn||!AC) return;
+  var t=AC.currentTime;
+  blip(440,0.22,"sine",0.10,sfxGain,t);
+  blip(660,0.30,"sine",0.09,sfxGain,t+0.09);
+}
+function sfxResult(tier){
+  if(!sfxOn||!AC) return;
+  var t = AC.currentTime, i;
+  if(tier===0){ blip(196,0.35,"sine",0.07,sfxGain,t,700); return; }
+  var scales = [
+    [],
+    [523,659],
+    [523,659,784],
+    [523,659,784,1047],
+    [523,659,784,1047,1319,1568],
+    [392,523,659,784,1047,1319,1568,2093],
+    [262,330,392,523,659,784,1047,1319,1568,2093,2637,3136]
+  ];
+  var notes = scales[tier];
+  for(i=0;i<notes.length;i++){
+    /* bell-ish: sine body + quiet triangle octave */
+    blip(notes[i], 0.5+tier*0.08, "sine", 0.085+tier*0.006, sfxGain, t+i*(0.10-tier*0.005));
+    blip(notes[i]*2, 0.32, "triangle", 0.022, sfxGain, t+i*(0.10-tier*0.005));
+  }
+  if(tier>=3){
+    for(i=0;i<5;i++) noise(0.5,0.018,t+i*0.09);
+    blip(notes[0]/2, 1.5, "sine", 0.05, sfxGain, t, 500);   /* warm pad swell */
+  }
+  if(tier>=4){
+    for(i=0;i<notes.length;i++)
+      blip(notes[notes.length-1-i], 0.45, "triangle", 0.035, sfxGain, t+0.55+i*0.08);
+  }
+}
+function sfxLevel(){
+  if(!sfxOn||!AC) return;
+  var t=AC.currentTime, n=[523,659,784,1047];
+  for(var i=0;i<n.length;i++){
+    blip(n[i],0.5,"sine",0.10,sfxGain,t+i*0.11);
+    blip(n[i]*2,0.3,"triangle",0.02,sfxGain,t+i*0.11);
+  }
+}
+
+/* ---- procedural soundtrack: quiet, mellow, sits under the sfx ----
+   Lookahead scheduler so the loop stays on tempo in a hidden tab. */
+var MUS = {
+  timer:null, next:0, step:0, bpm:88,
+  roots:[57,55,53,52],                  /* Am  G  F  E  */
+  pent:[0,3,5,7,10,12,15]
+};
+var MUSIC_LEVEL = 0.16;                 /* deliberately low - background only */
+function midi(m){ return 440*Math.pow(2,(m-69)/12); }
+function musNote(freq,t,dur,type,vol,cut){
+  var o=AC.createOscillator(), g=AC.createGain(), f=AC.createBiquadFilter();
+  o.type=type; o.frequency.value=freq;
+  f.type="lowpass"; f.frequency.value=cut||1200; f.Q.value=0.3;
+  env(g,t,0.05,dur,vol);
+  o.connect(f); f.connect(g); g.connect(musicGain);
+  o.start(t); o.stop(t+dur+0.12);
+}
+function musicStep(t,step){
+  var bar = Math.floor(step/8) % 4;
+  var root = MUS.roots[bar];
+  var b = step % 8;
+  if(b===0||b===4) musNote(midi(root-12),t,0.75,"sine",0.16,420);      /* soft bass */
+  if(b===0) musNote(midi(root),t,1.6,"sine",0.055,900);                /* pad */
+  if(b===0) musNote(midi(root+7),t,1.6,"sine",0.04,900);
+  var deg = MUS.pent[(step*3+bar)%MUS.pent.length];
+  if(b%2===0 && Math.random()<0.55)
+    musNote(midi(root+12+deg),t,0.55,"triangle",0.035,1600);           /* gentle bell line */
+}
+function musicPump(){
+  if(!AC) return;
+  var spb = 60/MUS.bpm/2;               /* eighth notes */
+  var horizon = AC.currentTime + 2.0;   /* big lookahead survives background throttling */
+  if(MUS.next < AC.currentTime) MUS.next = AC.currentTime + 0.06;
+  while(MUS.next < horizon){
+    musicStep(MUS.next, MUS.step);
+    MUS.next += spb;
+    MUS.step++;
+  }
+}
+function startMusic(){
+  audio();
+  if(AC.state==="suspended") AC.resume();
+  musicGain.gain.cancelScheduledValues(AC.currentTime);
+  musicGain.gain.setTargetAtTime(musicOn?MUSIC_LEVEL:0.0, AC.currentTime, 0.6);
+  if(MUS.timer) return;
+  MUS.next = AC.currentTime + 0.1;
+  musicPump();
+  MUS.timer = setInterval(musicPump,250);
+}
+function setMusic(on){
+  musicOn = on; S.music = on;
+  $("musicBtn").classList.toggle("off",!on);
+  $("musicBtn").textContent = on?"♪ MUSIC":"♪ MUSIC OFF";
+  if(AC){
+    musicGain.gain.cancelScheduledValues(AC.currentTime);
+    musicGain.gain.setTargetAtTime(on?MUSIC_LEVEL:0.0, AC.currentTime, 0.4);
+    if(on) startMusic();
+  }
+  save();
+}
+function setSfx(on){
+  sfxOn = on; S.sfx = on;
+  $("sfxBtn").classList.toggle("off",!on);
+  $("sfxBtn").textContent = on?"♪ SFX":"♪ SFX OFF";
+  save();
+}
+
+/* ============================ PARTICLES ============================ */
+var cv=document.getElementById("fx"), cx=cv.getContext("2d"), parts=[];
+function sizeCanvas(){
+  cv.width = innerWidth*devicePixelRatio; cv.height = innerHeight*devicePixelRatio;
+  cv.style.width = innerWidth+"px"; cv.style.height = innerHeight+"px";
+  cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+}
+addEventListener("resize",sizeCanvas); sizeCanvas();
+function burst(n,color){
+  var r = document.getElementById("reel").getBoundingClientRect();
+  var ox = r.left+r.width/2, oy = r.top+r.height/2;
+  for(var i=0;i<n;i++){
+    var a = Math.random()*Math.PI*2, sp = 2+Math.random()*9;
+    parts.push({
+      x:ox, y:oy, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp-2,
+      life:1, col: (color==="rainbow")
+        ? ["#ff5ea8","#fbbf24","#4ade80","#60a5fa","#c084fc","#ffffff"][Math.floor(Math.random()*6)]
+        : (Math.random()<0.5?color:"#ffffff"),
+      s: 2+Math.random()*4, rot:Math.random()*6
+    });
+  }
+}
+(function loop(){
+  cx.clearRect(0,0,innerWidth,innerHeight);
+  for(var i=parts.length-1;i>=0;i--){
+    var p = parts[i];
+    p.vy += 0.28; p.x += p.vx; p.y += p.vy; p.life -= 0.013; p.rot += 0.15;
+    if(p.life<=0 || p.y>innerHeight+40){ parts.splice(i,1); continue; }
+    cx.save(); cx.globalAlpha = Math.max(0,p.life); cx.translate(p.x,p.y); cx.rotate(p.rot);
+    cx.fillStyle = p.col; cx.fillRect(-p.s/2,-p.s/2,p.s,p.s*1.6); cx.restore();
+  }
+  requestAnimationFrame(loop);
+})();
+
+/* ============================ DOM HELPERS ============================ */
+function $(id){ return document.getElementById(id); }
+function fmt(n){ return n.toLocaleString("en-US"); }
+/* the reel always shows all 7 slots - skipped digits are just zeros */
+function padded(n){
+  var t = String(n);
+  while(t.length<7) t = "0"+t;
+  return t;
+}
+/* same thing with commas, leading zeros dimmed */
+function reelHTML(n){
+  var t = padded(n), out = "", lead = true;
+  for(var i=0;i<7;i++){
+    if(i>0 && (7-i)%3===0) out += '<span class="sep">,</span>';
+    if(t.charAt(i)!=="0" || i===6) lead = false;
+    out += '<span class="dig fin'+(lead?" z":"")+'">'+t.charAt(i)+'</span>';
+  }
+  return out;
+}
+
+/* ============================ RENDER ============================ */
+function render(){
+  var need = xpNeeded(S.level);
+  $("lvl").innerHTML = "LV "+S.level;
+  $("xpTxt").textContent = fmt(S.xpInLevel)+" / "+fmt(need)+" XP";
+  $("xpBar").style.width = Math.min(100,S.xpInLevel/need*100)+"%";
+  $("shards").textContent = fmt(S.shards);
+  $("bank").textContent = fmt(S.bank);
+  $("tradeFill").style.width = Math.min(100, S.bank/TRADE_XP*100)+"%";
+  var pk = "";
+  for(var pi=0;pi<PACKS.length;pi++){
+    var P = PACKS[pi], px = P.xp, ps = P.sh;
+    if(P.id==="all"){ var dl = allDeal(); px = dl.xp; ps = dl.sh; }
+    var can = ps > 0 && S.bank >= px;
+    pk += '<button data-pack="'+P.id+'"'+(can?"":" disabled class=\"dim\"")+'>'
+        + '<b>'+P.nm+'</b>'+fmt(px)+' XP<br>→ ◆ '+fmt(ps)
+        + (P.tag?'<i>'+P.tag+'</i>':'')+'</button>';
+  }
+  $("packs").innerHTML = pk;
+  renderLetters();
+  var ad = allDeal();
+  $("rateNote").textContent = ad.sh
+    ? "ALL cashes your whole bank at "+ALL_RATE+" XP a shard — the best rate in the panel."
+    : "ALL unlocks at "+fmt(ALL_RATE)+" banked XP.";
+
+  var pz = "";
+  for(var zi=0;zi<PRIZES.length;zi++){
+    var Z = PRIZES[zi];
+    pz += '<div class="pz"><i style="background:'+Z.col+'"></i>'
+        + '<b style="color:'+Z.col+'">'+Z.nm+'</b><span>· '+Z.ds+'</span></div>';
+  }
+  $("prizes").innerHTML = pz;
+  tickWheel();
+  $("streakBadge").textContent = S.streak;
+  $("streak").innerHTML = '<span id="streakBadge">'+S.streak+'</span> · ×'+mult().toFixed(2);
+  $("spins").textContent = fmt(S.spins);
+  $("best").textContent = S.best ? fmt(S.best.n)+" · "+TIER_NAME[S.best.tier] : "—";
+  $("rate").textContent = S.spins ? (S.luckyHits/S.spins*100).toFixed(1)+"%" : "0%";
+
+  var coll = "";
+  for(var i=0;i<PATTERNS.length;i++){
+    var p = PATTERNS[i], c = S.coll[p.id];
+    coll += '<div class="cell'+(c?" got":"")+'" style="'+(c?"color:"+TIER_COLOR[c.tier]+";border-color:"+TIER_COLOR[c.tier]+"55":"")+'">'
+          + (c?p.nm:"?????") + '<span class="c">'+(c?"×"+c.n:"locked")+'</span></div>';
+  }
+  $("coll").innerHTML = coll;
+
+  var got=0;
+  for(var g in S.coll) got++;
+  $("collCount").textContent = "· "+got+" / "+PATTERNS.length;
+
+  var fkeys = [], fk;
+  for(fk in S.fame) fkeys.push(+fk);
+  fkeys.sort(function(a,b){ return a-b; });
+  var fhtml = "";
+  for(var fi=0;fi<fkeys.length;fi++){
+    var rec2 = S.fame[fkeys[fi]];
+    fhtml += '<span class="fchip'+(rec2.tier>=6?" imp":(rec2.tier>=5?" myth":""))+'">'
+           + (rec2.tier>=6?'<span class="rainbow">'+rec2.nm+'</span>':rec2.nm)
+           + ' <b>'+fmt(fkeys[fi])+'</b></span>';
+  }
+  $("fame").innerHTML = fhtml || '<span style="font-size:11px;color:#39405e">none landed yet</span>';
+  $("fameCount").textContent = "· "+fkeys.length+" / "+SPEC_KEYS.length+" found";
+
+  var ups = "";
+  for(var j=0;j<UPGRADES.length;j++){
+    var u = UPGRADES[j], lv = S.ups[u.id], maxed = lv>=u.max, cost = upCost(u,lv);
+    var pips = "";
+    for(var k=0;k<u.max;k++) pips += '<div class="pip'+(k<lv?" on":"")+'"></div>';
+    ups += '<div class="up"><div><div class="nm">'+u.nm+'</div>'
+         + '<div class="ds">'+u.ds(lv)+'</div><div class="pips">'+pips+'</div></div>'
+         + '<button data-up="'+u.id+'"'+((maxed||S.shards<cost)?" disabled":"")+'>'
+         + (maxed?"MAX":"◆ "+fmt(cost))+'</button></div>';
+  }
+  $("ups").innerHTML = ups;
+
+  var sd = sortDef(), sbtn = "";
+  for(var si=0;si<SORTS.length;si++)
+    sbtn += '<button data-sort="'+SORTS[si].id+'"'+(SORTS[si].id===sd.id?' class="on"':'')
+          + '>'+SORTS[si].nm+'</button>';
+  $("sorts").innerHTML = sbtn;
+
+  /* how many kept rolls sit in each tier */
+  var tally = [0,0,0,0,0,0,0], ti;
+  for(ti=0;ti<S.top.length;ti++) tally[S.top[ti].t]++;
+
+  var tb = '<button data-tier="-1"'+(S.tierFilter<0?' class="on"':'')+'>ALL '+S.top.length+'</button>';
+  for(ti=TIER_NAME.length-1;ti>=0;ti--){
+    tb += '<button data-tier="'+ti+'"'+(S.tierFilter===ti?' class="on"':'')
+        + (tally[ti]?'':' disabled')+' style="color:'+TIER_COLOR[ti]+';border-color:'+TIER_COLOR[ti]+'55">'
+        + TIER_NAME[ti]+' '+(ti===7?'?':tally[ti])+'</button>';
+  }
+  $("tiers").innerHTML = tb;
+
+  var pool = S.top, k;
+  if(S.tierFilter>=0){
+    pool = [];
+    for(ti=0;ti<S.top.length;ti++) if(S.top[ti].t===S.tierFilter) pool.push(S.top[ti]);
+  }
+  if(findTerm){
+    var hits = [];
+    for(ti=0;ti<pool.length;ti++){
+      /* match the number itself, not the reel's leading zeros */
+      if(String(pool[ti].n).indexOf(findTerm)>=0) hits.push(pool[ti]);
+    }
+    pool = hits;
+  }
+  var view = pool.slice().sort(sd.fn).slice(0,TOP_N);
+  var tp = "";
+  for(var q=0;q<view.length;q++){
+    var e2 = view[q];
+    tp += '<div class="tr'+(e2.t>=6?" imp":"")+'" style="color:'+TIER_COLOR[e2.t]+'">'
+        + '<span class="rk">#'+(q+1)+'</span>'
+        + '<span><span class="nn'+(e2.t>=6?" rainbow":"")+'">'+fmt(e2.n)+'</span>'
+        + ((S.seen[e2.n]>1)?'<span class="rep">×'+S.seen[e2.n]+'</span>':'')
+        + '<span class="tt">'+(e2.l||"nothing special")+'</span></span>'
+        + '<span class="xx">'+fmt(e2.g)+' XP<small>'+TIER_NAME[e2.t]+'</small></span></div>';
+  }
+  if(!findTerm) $("findNote").textContent = "";
+  else {
+    var exact = +findTerm, note = "";
+    if(findTerm.length && exact>=0 && exact<=MAX){
+      var rolled = S.seen[exact] || 0;
+      note = rolled
+        ? "<b>"+fmt(exact)+"</b> — rolled <b>×"+rolled+"</b>"
+        : "<b>"+fmt(exact)+"</b> — never rolled";
+    }
+    note += (note?" · ":"") + view.length + " match"+(view.length===1?"":"es")+" on the board";
+    $("findNote").innerHTML = note;
+  }
+  $("topCount").textContent = "· "+sd.nm.toLowerCase()
+    + (S.tierFilter>=0?" · "+TIER_NAME[S.tierFilter].toLowerCase():"")+" · "+view.length;
+  $("top").innerHTML = tp || '<div class="tr" style="color:#39405e"><span class="rk">#1</span>'
+    + '<span><span class="nn">&mdash;</span><span class="tt">'
+    + (findTerm?"no roll on the board matches":
+       (S.tierFilter>=0?"nothing at this tier yet":"no rolls yet"))+'</span></span>'
+    + '<span class="xx"></span></div>';
+
+  var h = "";
+  for(var m=0;m<S.hist.length;m++){
+    var e = S.hist[m];
+    h += '<div class="h" style="color:'+TIER_COLOR[e.t]+'">'
+       + '<span class="n">'+fmt(e.n)
+       + ((S.seen[e.n]>1)?'<span class="rep">×'+S.seen[e.n]+'</span>':'')+'</span>'
+       + '<span class="x">+'+fmt(e.x)+' XP</span></div>';
+  }
+  $("hist").innerHTML = h || '<div class="h" style="color:#39405e"><span class="n">—</span><span class="x">no rolls yet</span></div>';
+
+}
+function mult(){
+  var per = 0.10 + S.ups.mom*0.05, cap = 3 + S.ups.mom*0.5;
+  return Math.min(cap, 1 + S.streak*per);
+}
+
+/* ============================ LETTER MODE ============================ */
+function setMode(m){
+  S.mode = m;
+  $("numView").hidden = (m!=="num");
+  $("letView").hidden = (m!=="let");
+  $("tabNum").classList.toggle("on", m==="num");
+  $("tabLet").classList.toggle("on", m==="let");
+  save();
+}
+function randLetter(){ return LETTER_BAG[Math.floor(Math.random()*LETTER_BAG.length)]; }
+function drawLetters(){
+  var out = "", i;
+  /* DIGIT MAGNET and a LUCK buff nudge the draw toward word-friendly letters */
+  var kind = S.let.ups.magnet*0.05 + (letLuckOn()?0.10:0);
+  for(i=0;i<LET_SLOTS;i++){
+    out += (Math.random()<kind) ? "AEIOURSTLN".charAt(Math.floor(Math.random()*10)) : randLetter();
+  }
+  return out;
+}
+
+var LET_SORTS = [
+  {id:"rare", nm:"RAREST",    fn:function(a,b){ return (b.t-a.t)||(b.g-a.g)||(b.x-a.x); }},
+  {id:"az",   nm:"A → Z",     fn:function(a,b){ return a.s<b.s?-1:(a.s>b.s?1:0); }},
+  {id:"za",   nm:"Z → A",     fn:function(a,b){ return a.s>b.s?-1:(a.s<b.s?1:0); }},
+  {id:"new",  nm:"NEWEST",    fn:function(a,b){ return b.q-a.q; }},
+  {id:"tags", nm:"MOST TAGS", fn:function(a,b){ return (b.k-a.k)||(b.g-a.g); }}
+];
+function letSortDef(){
+  for(var i=0;i<LET_SORTS.length;i++) if(LET_SORTS[i].id===S.let.sort) return LET_SORTS[i];
+  return LET_SORTS[0];
+}
+function letPrune(){
+  if(S.let.top.length <= TOP_N) return;
+  var keep = {}, i, j, list;
+  for(i=0;i<LET_SORTS.length;i++){
+    list = S.let.top.slice().sort(LET_SORTS[i].fn);
+    for(j=0;j<Math.min(TOP_N,list.length);j++) keep[list[j].s] = 1;
+  }
+  var out = [];
+  for(i=0;i<S.let.top.length;i++) if(keep[S.let.top[i].s]) out.push(S.let.top[i]);
+  S.let.top = out;
+}
+function letMult(){
+  var per = 0.10 + S.let.ups.mom*0.05, cap = 3 + S.let.ups.mom*0.5;
+  return Math.min(cap, 1 + S.let.streak*per);
+}
+function letBoostOn(){ return Date.now() < S.let.wheel.boostTo; }
+function letLuckOn(){  return Date.now() < S.let.wheel.luckTo; }
+function letAutoOn(){  return Date.now() < S.let.wheel.autoTo; }
+function letWheelReady(){ return Date.now() - S.let.wheel.last >= DAY; }
+function letAllDeal(){
+  var sh = Math.floor(S.let.bank / ALL_RATE);
+  return {sh:sh, xp:sh*ALL_RATE};
+}
+
+var letSpinning = false;
+function spinLetters(){
+  if(letSpinning) return;
+  letSpinning = true;
+  audio(); if(AC.state==="suspended") AC.resume();
+  if(musicOn) startMusic();
+  $("letSpin").disabled = true;
+  $("letGain").textContent = ""; $("letTags").innerHTML = ""; $("letWord").textContent = "";
+  $("letTier").textContent = "GENERATING…";
+  $("letTier").style.color = "var(--dim)";
+  $("letReel").classList.remove("rainbow");
+  $("letReel").style.setProperty("--letC","var(--dim)");
+
+  var result = analyzeLetters(drawLetters());
+  if(result.tier===0 && Math.random() < S.let.ups.clover*0.09){
+    var alt = analyzeLetters(drawLetters());
+    if(alt.xp > result.xp) result = alt;
+  }
+  var str = result.s, reel = $("letReel"), i;
+  var html = "";
+  for(i=0;i<LET_SLOTS;i++) html += '<span class="lt">'+randLetter()+'</span>';
+  reel.innerHTML = html;
+  var slots = reel.querySelectorAll(".lt");
+
+  var speed = 1 + S.let.ups.fast*0.1;
+  var times = [], t = 600/speed;
+  for(i=0;i<LET_SLOTS;i++){
+    t += 210/speed;
+    if(i===LET_SLOTS-2) t += 190/speed;
+    if(i===LET_SLOTS-1) t += 520/speed;
+    times.push(t);
+  }
+  var start = performance.now(), locked = 0, lastScr = 0;
+  function frame(now){
+    var el = now - start;
+    if(now - lastScr >= Math.max(28,45/speed)){
+      lastScr = now;
+      for(var k=locked;k<LET_SLOTS;k++) slots[k].textContent = randLetter();
+      if(locked<LET_SLOTS) sfxTick(1 - locked/LET_SLOTS);
+    }
+    while(locked < LET_SLOTS && el >= times[locked]){
+      slots[locked].textContent = str.charAt(locked);
+      slots[locked].classList.add("set","lock");
+      sfxLock(locked,LET_SLOTS);
+      locked++;
+    }
+    if(locked < LET_SLOTS) requestAnimationFrame(frame);
+    else setTimeout(function(){ finishLetters(result); }, 240/speed);
+  }
+  requestAnimationFrame(frame);
+}
+
+function finishLetters(r){
+  var reel = $("letReel"), col = TIER_COLOR[r.tier], i;
+  var html = "";
+  for(i=0;i<LET_SLOTS;i++) html += '<span class="lt fin">'+r.s.charAt(i)+'</span>';
+  reel.innerHTML = html;
+  reel.classList.remove("pop"); void reel.offsetWidth; reel.classList.add("pop");
+  reel.style.setProperty("--letC",col);
+  reel.style.setProperty("--letS",col+"66");
+  reel.classList.toggle("rainbow", r.tier>=6);
+  $("letTier").style.color = col;
+  $("letTier").textContent = TIER_NAME[r.tier];
+  $("letWord").textContent = r.word ? "WORD: "+r.word : "";
+
+  if(r.tier>=1){ S.let.streak++; S.let.luckyHits++; } else { S.let.streak = 0; }
+  var amp = 1 + S.let.ups.amp*0.25 + S.let.wheel.xpUp*0.10 + (letBoostOn()?0.03:0);
+  var gained = Math.max(1, Math.round(r.xp * amp * letMult()));
+  var shardGain = Math.round(r.shards *
+    (1 + S.let.ups.vein*0.20 + S.let.wheel.shUp*0.10 + (letBoostOn()?0.03:0)));
+  S.let.xp += gained; S.let.xpInLevel += gained; S.let.bank += gained;
+  S.let.shards += shardGain; S.let.spins++;
+
+  var lbl = [], lq;
+  for(lq=0;lq<r.tags.length;lq++) lbl.push(r.tags[lq].label);
+  var entry = {s:r.s, t:r.tier, x:r.xp, g:gained, k:r.tags.length, q:S.let.spins,
+               l:lbl.slice(0,4).join(" · ")};
+  for(lq=0;lq<S.let.top.length;lq++) if(S.let.top[lq].s===r.s){ S.let.top.splice(lq,1); break; }
+  S.let.top.push(entry);
+  letPrune();
+  S.let.seen[r.s] = (S.let.seen[r.s]||0) + 1;
+  if(r.word){
+    S.let.words++;
+    if(r.word.length > (S.let.bestWord||"").length) S.let.bestWord = r.word;
+  }
+  if(!S.let.best || r.tier>S.let.best.tier || (r.tier===S.let.best.tier && r.xp>S.let.best.xp))
+    S.let.best = {s:r.s, tier:r.tier, xp:r.xp};
+
+  var tg = "", newFinds = 0;
+  for(i=0;i<r.tags.length;i++){
+    var tag = r.tags[i], rec = S.let.coll[tag.id], isNew = !rec;
+    if(isNew){ S.let.coll[tag.id] = {n:1, tier:tag.tier}; newFinds++; }
+    else { rec.n++; if(tag.tier>rec.tier) rec.tier = tag.tier; }
+    tg += '<span class="tag'+(isNew?" new":"")+'" style="color:'+TIER_COLOR[tag.tier]
+        + ';animation-delay:'+(i*0.05)+'s">'+tag.label+'</span>';
+  }
+  $("letTags").innerHTML = tg || '<span class="tag" style="color:var(--t0)">NOTHING SPECIAL</span>';
+  $("letGain").style.color = col;
+  $("letGain").textContent = "+"+fmt(gained)+" XP"
+    + (shardGain?"  ·  ◆ "+fmt(shardGain):"")
+    + (S.let.streak>1?"  ·  STREAK ×"+letMult().toFixed(2):"");
+
+  S.let.hist.unshift({s:r.s, t:r.tier, x:gained});
+  if(S.let.hist.length>10) S.let.hist.pop();
+
+  sfxResult(r.tier);
+  if(r.tier>=3){
+    burst(r.tier>=6?400:(r.tier===5?220:(r.tier===4?120:60)), r.tier>=6?"rainbow":col);
+    $("shake").classList.remove("hit"); void $("shake").offsetWidth; $("shake").classList.add("hit");
+    toast(r.word ? r.word+"!" : TIER_NAME[r.tier]+"!", col, r.tier>=6);
+  } else if(newFinds) burst(24, col);
+
+  var leveled = false;
+  while(S.let.xpInLevel >= xpNeeded(S.let.level)){
+    S.let.xpInLevel -= xpNeeded(S.let.level); S.let.level++; leveled = true;
+  }
+  if(leveled){ sfxLevel(); burst(70,"#7dd3fc"); toast("LETTER LEVEL "+S.let.level,"#7dd3fc"); }
+
+  render(); save();
+  letSpinning = false;
+  $("letSpin").disabled = false;
+}
+
+var letFindTerm = "";
+var letWheelAngle = 0, letWheelBusy = false;
+
+function renderLetters(){
+  var c = "", i, got = 0;
+  var L = S.let;
+
+  /* profile */
+  var need = xpNeeded(L.level);
+  $("letLvl").textContent = "LV "+L.level;
+  $("letXpTxt").textContent = fmt(L.xpInLevel)+" / "+fmt(need)+" XP";
+  $("letXpBar").style.width = Math.min(100, L.xpInLevel/need*100)+"%";
+  $("letShards").textContent = fmt(L.shards);
+  $("letBank").textContent = fmt(L.bank);
+  $("letStreak").textContent = L.streak+" · ×"+letMult().toFixed(2);
+
+  /* exchange packs */
+  var pk = "";
+  for(i=0;i<PACKS.length;i++){
+    var P = PACKS[i], px = P.xp, ps = P.sh;
+    if(P.id==="all"){ var dl = letAllDeal(); px = dl.xp; ps = dl.sh; }
+    var can = ps>0 && L.bank >= px;
+    pk += '<button data-lpack="'+P.id+'"'+(can?"":" disabled class=\"dim\"")+'>'
+        + '<b>'+P.nm+'</b>'+fmt(px)+' XP<br>→ ◆ '+fmt(ps)+(P.tag?'<i>'+P.tag+'</i>':'')+'</button>';
+  }
+  $("letPacks").innerHTML = pk;
+  $("letTradeFill").style.width = Math.min(100, L.bank/TRADE_XP*100)+"%";
+
+  /* upgrades */
+  var ups = "";
+  for(i=0;i<LET_UPGRADES.length;i++){
+    var u = LET_UPGRADES[i], lv = L.ups[u.id], maxed = lv>=u.max, cost = upCost(u,lv), pips = "";
+    for(var k2=0;k2<u.max;k2++) pips += '<div class="pip'+(k2<lv?" on":"")+'"></div>';
+    ups += '<div class="up"><div><div class="nm">'+u.nm+'</div>'
+         + '<div class="ds">'+u.ds(lv)+'</div><div class="pips">'+pips+'</div></div>'
+         + '<button data-lup="'+u.id+'"'+((maxed||L.shards<cost)?" disabled":"")+'>'
+         + (maxed?"MAX":"◆ "+fmt(cost))+'</button></div>';
+  }
+  $("letUps").innerHTML = ups;
+
+  /* wheel */
+  var pz = "";
+  for(i=0;i<PRIZES.length;i++){
+    var Z = PRIZES[i];
+    pz += '<div class="pz"><i style="background:'+Z.col+'"></i>'
+        + '<b style="color:'+Z.col+'">'+Z.nm+'</b><span>· '+Z.ds+'</span></div>';
+  }
+  $("letPrizes").innerHTML = pz;
+  var lready = letWheelReady();
+  $("letWheelBtn").disabled = letWheelBusy || !lready;
+  $("letWheelBtn").textContent = letWheelBusy ? "SPINNING…" : (lready ? "SPIN THE WHEEL" : "LOCKED");
+  $("letWheelWhen").textContent = lready ? "· ready" : "· in "+clockStr(L.wheel.last+DAY-Date.now());
+  var bf = "";
+  if(L.wheel.xpUp) bf += '<span class="buff" style="color:#4ade80">+'+(L.wheel.xpUp*10)+'% XP</span>';
+  if(L.wheel.shUp) bf += '<span class="buff" style="color:#60a5fa">+'+(L.wheel.shUp*10)+'% SHARDS</span>';
+  if(letBoostOn()) bf += '<span class="buff" style="color:#c084fc">+3% BOTH · '+clockStr(L.wheel.boostTo-Date.now())+'</span>';
+  if(letLuckOn())  bf += '<span class="buff" style="color:#fbbf24">LUCK +10% · '+clockStr(L.wheel.luckTo-Date.now())+'</span>';
+  if(letAutoOn())  bf += '<span class="buff" style="color:#ff5ea8">AUTO PULL · '+clockStr(L.wheel.autoTo-Date.now())+'</span>';
+  $("letBuffs").innerHTML = bf;
+
+  /* rarest pulls: sorts, tier pills, search */
+  var sd = letSortDef(), sb = "";
+  for(i=0;i<LET_SORTS.length;i++)
+    sb += '<button data-lsort="'+LET_SORTS[i].id+'"'+(LET_SORTS[i].id===sd.id?' class="on"':'')
+        + '>'+LET_SORTS[i].nm+'</button>';
+  $("letSorts").innerHTML = sb;
+
+  var tally = [0,0,0,0,0,0,0,0];
+  for(i=0;i<L.top.length;i++) tally[L.top[i].t]++;
+  var tb = '<button data-ltier="-1"'+(L.tierFilter<0?' class="on"':'')+'>ALL '+L.top.length+'</button>';
+  for(i=TIER_NAME.length-1;i>=0;i--){
+    tb += '<button data-ltier="'+i+'"'+(L.tierFilter===i?' class="on"':'')
+        + (tally[i]?'':' disabled')+' style="color:'+TIER_COLOR[i]+';border-color:'+TIER_COLOR[i]+'55">'
+        + TIER_NAME[i]+' '+(i===7?'?':tally[i])+'</button>';
+  }
+  $("letTiers").innerHTML = tb;
+
+  var pool = L.top;
+  if(L.tierFilter>=0){
+    var f1 = [];
+    for(i=0;i<pool.length;i++) if(pool[i].t===L.tierFilter) f1.push(pool[i]);
+    pool = f1;
+  }
+  if(letFindTerm){
+    var f2 = [];
+    for(i=0;i<pool.length;i++) if(pool[i].s.indexOf(letFindTerm)>=0) f2.push(pool[i]);
+    pool = f2;
+  }
+  var view = pool.slice().sort(sd.fn).slice(0,TOP_N), tp = "";
+  for(i=0;i<view.length;i++){
+    var e2 = view[i];
+    tp += '<div class="tr'+(e2.t>=6?" imp":"")+'" style="color:'+TIER_COLOR[e2.t]+'">'
+        + '<span class="rk">#'+(i+1)+'</span>'
+        + '<span><span class="nn'+(e2.t>=6?" rainbow":"")+'">'+e2.s+'</span>'
+        + ((L.seen[e2.s]>1)?'<span class="rep">×'+L.seen[e2.s]+'</span>':'')
+        + '<span class="tt">'+(e2.l||"nothing special")+'</span></span>'
+        + '<span class="xx">'+fmt(e2.g)+' XP<small>'+TIER_NAME[e2.t]+'</small></span></div>';
+  }
+  $("letTop").innerHTML = tp || '<div class="tr" style="color:#39405e"><span class="rk">#1</span>'
+    + '<span><span class="nn">&mdash;</span><span class="tt">'
+    + (letFindTerm?"no pull matches":"no pulls yet")+'</span></span><span class="xx"></span></div>';
+  $("letTopCount").textContent = "· "+sd.nm.toLowerCase()
+    + (L.tierFilter>=0?" · "+TIER_NAME[L.tierFilter].toLowerCase():"")+" · "+view.length;
+  if(!letFindTerm) $("letFindNote").textContent = "";
+  else {
+    var pulled = L.seen[letFindTerm] || 0;
+    $("letFindNote").innerHTML = (letFindTerm.length===LET_SLOTS
+        ? "<b>"+letFindTerm+"</b> — "+(pulled?"pulled <b>×"+pulled+"</b>":"never pulled")+" · "
+        : "")
+      + view.length+" match"+(view.length===1?"":"es");
+  }
+
+  for(i=0;i<LET_PATTERNS.length;i++){
+    var P = LET_PATTERNS[i], rec = S.let.coll[P.id];
+    if(rec) got++;
+    c += '<div class="cell'+(rec?" got":"")+'" style="'
+       + (rec?"color:"+TIER_COLOR[rec.tier]+";border-color:"+TIER_COLOR[rec.tier]+"55":"")+'">'
+       + (rec?P.nm:"?????")+'<span class="c">'+(rec?"×"+rec.n:"locked")+'</span></div>';
+  }
+  $("letColl").innerHTML = c;
+  $("letCollCount").textContent = "· "+got+" / "+LET_PATTERNS.length;
+  $("letSpins").textContent = fmt(S.let.spins);
+  $("letBest").textContent = S.let.best ? S.let.best.s+" · "+TIER_NAME[S.let.best.tier] : "—";
+  $("letWordBest").textContent = S.let.bestWord || "—";
+  $("letWords").textContent = fmt(S.let.words);
+
+  var h = "";
+  for(i=0;i<S.let.hist.length;i++){
+    var e = S.let.hist[i];
+    h += '<div class="h" style="color:'+TIER_COLOR[e.t]+'"><span class="n">'+e.s+'</span>'
+       + '<span class="x">+'+fmt(e.x)+' XP</span></div>';
+  }
+  $("letHist").innerHTML = h || '<div class="h" style="color:#39405e"><span class="n">—</span>'
+    + '<span class="x">no pulls yet</span></div>';
+}
+
+/* ============================ SPIN ============================ */
+var spinning = false;
+function spin(){
+  if(spinning) return;
+  spinning = true;
+  audio(); if(AC.state==="suspended") AC.resume();
+  if(musicOn) startMusic();
+  $("spin").disabled = true;
+  $("gain").textContent = "";
+  $("tags").innerHTML = "";
+  $("tier").textContent = "ROLLING…";
+  $("reelCard").style.setProperty("--glowA",0);
+  piToken++;                                   /* cancels a gag still in flight */
+  $("dupe").hidden = true;
+  $("reel").classList.remove("rainbow");
+  $("tier").classList.remove("impossible");
+  $("reel").style.setProperty("--reelC","var(--dim)");
+  $("reel").style.setProperty("--reelS","rgba(125,211,252,.18)");
+  $("tier").style.color = "var(--dim)";
+
+  var result = doRoll();
+  var str = padded(result.n), L = str.length, reel = $("reel"), i;
+
+  /* one span per digit, commas baked in at fixed positions */
+  var html = "";
+  for(i=0;i<L;i++){
+    if(i>0 && (L-i)%3===0) html += '<span class="sep">,</span>';
+    html += '<span class="dig">'+rnd(0,9)+'</span>';
+  }
+  reel.innerHTML = html;
+  var slots = reel.querySelectorAll(".dig");
+
+  /* when each digit locks: short pause, then left to right, with a beat of
+     suspense before the last two */
+  var speed = 1 + S.ups.fast*0.1;          /* FASTER SPIN upgrade, up to 1.8x */
+  var times = [], t = 600/speed;
+  for(i=0;i<L;i++){
+    t += 210/speed;
+    if(i===L-2) t += 190/speed;
+    if(i===L-1) t += 520/speed;
+    times.push(t);
+  }
+
+  var start = performance.now(), locked = 0, lastScramble = 0;
+  function frame(now){
+    var el = now - start;
+    if(now - lastScramble >= Math.max(28,45/speed)){
+      lastScramble = now;
+      for(var k=locked;k<L;k++) slots[k].textContent = rnd(0,9);
+      if(locked<L) sfxTick(1 - locked/L);
+    }
+    while(locked < L && el >= times[locked]){
+      var sl = slots[locked];
+      sl.textContent = str.charAt(locked);
+      sl.classList.add("set","lock");
+      sfxLock(locked,L);
+      locked++;
+    }
+    if(locked < L) requestAnimationFrame(frame);
+    else setTimeout(function(){ finish(result); }, 240/speed);
+  }
+  requestAnimationFrame(frame);
+}
+
+function finish(r){
+  var reel = $("reel"), col = TIER_COLOR[r.tier];
+  reel.innerHTML = reelHTML(r.n);
+  reel.classList.remove("pop"); void reel.offsetWidth; reel.classList.add("pop");
+  reel.style.setProperty("--reelC",col);
+  reel.style.setProperty("--reelS",col+"66");
+  $("tier").style.color = col;
+  $("tier").textContent = TIER_NAME[r.tier];
+  $("tier").classList.toggle("impossible", r.tier>=6);
+  reel.classList.toggle("rainbow", r.tier>=6);
+  $("reelCard").style.setProperty("--glow",col+"22");
+  $("reelCard").style.setProperty("--glowA",1);
+
+  /* streak + xp */
+  if(r.tier>=1){ S.streak++; S.luckyHits++; } else { S.streak = 0; }
+  var amp = 1 + S.ups.amp*0.25 + S.wheel.xpUp*0.10 + (boostOn()?0.03:0);
+  var gained = Math.max(1, Math.round(r.xp * amp * mult()));
+  var shardGain = Math.round(r.shards *
+    (1 + S.ups.vein*0.20 + S.wheel.shUp*0.10 + (boostOn()?0.03:0)));
+  S.xp += gained; S.xpInLevel += gained; S.bank += gained;
+  S.shards += shardGain; S.spins++;
+
+  if(!S.best || r.tier>S.best.tier || (r.tier===S.best.tier && r.xp>S.best.xp))
+    S.best = {n:r.n, tier:r.tier, xp:r.xp};
+
+  /* collection */
+  var html = "", newFinds = 0;
+  for(var i=0;i<r.tags.length;i++){
+    var tg = r.tags[i], rec = S.coll[tg.id], isNew = !rec;
+    if(isNew){ S.coll[tg.id] = {n:1, tier:tg.tier, best:r.n}; newFinds++; }
+    else { rec.n++; if(tg.tier>rec.tier) rec.tier = tg.tier; }
+    html += '<span class="tag'+(isNew?" new":"")+'" style="color:'+TIER_COLOR[tg.tier]
+          + ';animation-delay:'+(i*0.05)+'s">'+tg.label+'</span>';
+  }
+  if(!r.tags.length) html = '<span class="tag" style="color:var(--t0)">NOTHING SPECIAL</span>';
+  $("tags").innerHTML = html;
+
+  var line = "+"+fmt(gained)+" XP";
+  if(shardGain) line += "  ·  ◆ "+fmt(shardGain);
+  if(S.streak>1) line += "  ·  STREAK ×"+mult().toFixed(2);
+  $("gain").style.color = col;
+  $("gain").textContent = line;
+
+  /* all-time rarest board: tier first, then raw pattern XP */
+  var labels = [];
+  for(i=0;i<r.tags.length;i++) labels.push(r.tags[i].label);
+  var entry = {n:r.n, t:r.tier, x:r.xp, g:gained, k:r.tags.length, q:S.spins,
+               l:labels.slice(0,4).join(" · ")};
+  var dup = -1;
+  for(i=0;i<S.top.length;i++) if(S.top[i].n===r.n) dup = i;
+  if(dup>=0) S.top.splice(dup,1);
+  S.top.push(entry);
+  prunePool();
+
+  /* how many times this exact number has been rolled */
+  S.seen[r.n] = (S.seen[r.n]||0) + 1;
+  var times = S.seen[r.n];
+  $("dupe").hidden = times < 2;
+  $("dupe").textContent = "×"+times;
+  pruneSeen();
+
+  S.hist.unshift({n:r.n, t:r.tier, x:gained});
+  if(S.hist.length>10) S.hist.pop();
+
+  /* named-number jackpot */
+  var hof = null;
+  for(i=0;i<r.tags.length;i++) if(r.tags[i].id==="hof") hof = r.tags[i];
+  if(hof && !S.fame[r.n]) S.fame[r.n] = {nm:hof.label, tier:hof.tier};
+
+  sfxResult(r.tier);
+  if(r.tier>=3){
+    burst(r.tier>=6?400:(r.tier===5?220:(r.tier===4?120:60)), r.tier>=6?"rainbow":col);
+    $("shake").classList.remove("hit"); void $("shake").offsetWidth; $("shake").classList.add("hit");
+    toast(hof ? hof.label+"!" : TIER_NAME[r.tier]+"!", col, r.tier>=6);
+  } else if(newFinds){
+    burst(24, col);
+  }
+
+  /* levels */
+  var leveled = false;
+  while(S.xpInLevel >= xpNeeded(S.level)){
+    S.xpInLevel -= xpNeeded(S.level); S.level++; leveled = true;
+  }
+  if(leveled){
+    sfxLevel(); burst(70,"#7dd3fc");
+    toast("LEVEL "+S.level, "#7dd3fc");
+  }
+
+  if(r.n === PI_NUMBER) piPrank();
+
+  render(); save();
+  spinning = false;
+  $("spin").disabled = false;
+}
+
+/* 314159 announces itself as a tier above IMPOSSIBLE... for three seconds */
+var piToken = 0;
+function piPrank(){
+  var me = ++piToken, tierEl = $("tier"), reel = $("reel"), t, i;
+  tierEl.textContent = "π  ·  ABOVE IMPOSSIBLE";
+  tierEl.classList.add("impossible");
+  reel.classList.add("rainbow");
+  burst(320,"rainbow");
+  toast("π  TIER", "#ffe8a3", true);
+  if(sfxOn && AC){                       /* triumphant fanfare */
+    t = AC.currentTime;
+    var up = [392,523,659,784,1047,1319,1568];
+    for(i=0;i<up.length;i++) blip(up[i],0.6,"sine",0.10,sfxGain,t+i*0.13);
+  }
+  setTimeout(function(){
+    if(me!==piToken) return;             /* a newer spin owns the display now */
+    tierEl.textContent = "APRIL FOOLS";
+    tierEl.classList.remove("impossible");
+    tierEl.style.color = "#7e8aa6";
+    reel.classList.remove("rainbow");
+    reel.style.setProperty("--reelC","#7e8aa6");
+    if(sfxOn && AC){                     /* deflating trombone */
+      var t2 = AC.currentTime, dn = [392,349,311,262];
+      for(var j=0;j<dn.length;j++) blip(dn[j],0.55,"triangle",0.09,sfxGain,t2+j*0.22,700);
+      blip(196,1.1,"sine",0.07,sfxGain,t2+0.9,400);
+    }
+    setTimeout(function(){
+      if(me!==piToken) return;
+      tierEl.textContent = TIER_NAME[5];
+      tierEl.style.color = TIER_COLOR[5];
+      reel.style.setProperty("--reelC",TIER_COLOR[5]);
+      reel.style.setProperty("--reelS",TIER_COLOR[5]+"66");
+      toast("...only a MYTHIC", TIER_COLOR[5]);
+    }, 1900);
+  }, 3000);
+}
+function toast(msg,col,rainbow){
+  var t = $("toast");
+  t.textContent = msg; t.style.color = col;
+  t.classList.toggle("rainbow", !!rainbow);
+  t.classList.remove("show"); void t.offsetWidth; t.classList.add("show");
+}
+
+/* ============================ SAVE / LOAD ============================ */
+var flashTimer = null;
+function save(quiet){
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){ /* storage unavailable */ }
+  if(!quiet) return;
+  var f = $("save-flash");
+  f.classList.add("show");
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(function(){ f.classList.remove("show"); },1100);
+}
+/* Merge a saved object onto the current defaults. Anything the save is missing
+   keeps its default, so a save written by an older build still loads. */
+function isPlain(v){ return Object.prototype.toString.call(v) === "[object Object]"; }
+function merge(def, src){
+  if(src === undefined || src === null) return def;
+  if(isPlain(def) && isPlain(src)){
+    var keys = 0, k;
+    for(k in def) keys++;
+    if(!keys) return src;                       /* free-form map: take it whole */
+    var out = {};
+    for(k in def) out[k] = merge(def[k], src[k]);
+    for(k in src) if(!(k in def)) out[k] = src[k];
+    return out;
+  }
+  return src;
+}
+function load(){
+  var s = freshState(), hadSeen = false;
+  try{
+    var raw = localStorage.getItem(SAVE_KEY);
+    if(raw){
+      var o = JSON.parse(raw);
+      hadSeen = (o.seen !== undefined);
+      s = merge(s, o);
+    }
+  }catch(e){ /* corrupt save, start fresh */ }
+
+  /* Re-grade saved rolls against the CURRENT rules, so a number that was worth
+     less when you rolled it (777777 was MYTHIC before IMPOSSIBLE existed) shows
+     the tier it deserves today. Banked XP stays as it was actually earned. */
+  try{
+    for(var i=0;i<s.top.length;i++){
+      var e = s.top[i], a = analyze(e.n), lb = [];
+      for(var j=0;j<a.tags.length;j++) lb.push(a.tags[j].label);
+      e.t = a.tier; e.x = a.xp; e.k = a.tags.length;
+      e.l = lb.slice(0,4).join(" · ");
+      if(e.q == null) e.q = i;
+    }
+    for(var fk in s.fame){
+      if(SPECIALS[fk]){ s.fame[fk].nm = SPECIALS[fk].nm; s.fame[fk].tier = SPECIALS[fk].tier; }
+    }
+    if(s.best){ s.best.tier = analyze(s.best.n).tier; }
+    /* one-time recovery: a save from before the counter existed still has its
+       last rolls, so seed those. Never re-run, or reloading would inflate counts. */
+    if(!hadSeen){
+      for(var h=0;h<s.hist.length;h++){
+        var hn = s.hist[h].n;
+        s.seen[hn] = (s.seen[hn]||0) + 1;
+      }
+    }
+  }catch(e2){ /* nothing to migrate */ }
+  return s;
+}
+setInterval(function(){
+  tickWheel();
+  if(autoOn() && !spinning && Date.now()-S.wheel.lastAuto >= 60000){
+    S.wheel.lastAuto = Date.now();
+    spin();
+  }
+  if(letAutoOn() && !letSpinning && Date.now()-S.let.wheel.lastAuto >= 60000){
+    S.let.wheel.lastAuto = Date.now();
+    spinLetters();
+  }
+}, 1000);
+setInterval(function(){ save(true); }, 30000);
+addEventListener("beforeunload",function(){ save(); });
+
+/* ============================ WIRING ============================ */
+S = load();
+musicOn = !!S.music; sfxOn = !!S.sfx;
+
+$("spin").addEventListener("click", function(){ sfxClick(); spin(); });
+$("letSpin").addEventListener("click", function(){ audio(); sfxClick(); spinLetters(); });
+$("tabNum").addEventListener("click", function(){ audio(); sfxClick(); setMode("num"); });
+$("tabLet").addEventListener("click", function(){ audio(); sfxClick(); setMode("let"); });
+$("musicBtn").addEventListener("click", function(){ audio(); setMusic(!musicOn); });
+$("sfxBtn").addEventListener("click", function(){ audio(); setSfx(!sfxOn); sfxClick(); });
+/* ---- full screen: the card itself is moved into the overlay and put back
+   afterwards, so every panel keeps updating live while blown up ---- */
+var blown = null, slot = document.createComment("card");
+function expandCard(card){
+  if(blown) collapseCard();
+  blown = card;
+  var h2 = card.querySelector("h2");
+  $("modalTitle").textContent = h2 ? h2.textContent.replace("⤢","").trim() : "";
+  card.parentNode.insertBefore(slot, card);
+  card.classList.add("blown");
+  $("modalBody").appendChild(card);
+  $("modal").hidden = false;
+  audio(); sfxClick();
+  var m = $("modal");
+  if(m.requestFullscreen) m.requestFullscreen().catch(function(){});
+}
+function collapseCard(){
+  if(!blown) return;
+  var card = blown; blown = null;
+  card.classList.remove("blown");
+  slot.parentNode.insertBefore(card, slot);
+  slot.parentNode.removeChild(slot);
+  $("modal").hidden = true;
+  if(document.fullscreenElement && document.exitFullscreen)
+    document.exitFullscreen().catch(function(){});
+}
+/* ---- daily wheel ---- */
+var wheelAngle = 0, wheelBusy = false;
+function tickWheel(){
+  var ready = wheelReady(), btn = $("wheelBtn");
+  btn.disabled = wheelBusy || !ready;
+  btn.textContent = wheelBusy ? "SPINNING…" : (ready ? "SPIN THE WHEEL" : "LOCKED");
+  $("wheelWhen").textContent = ready ? "· ready" : "· in "+clockStr(S.wheel.last+DAY-Date.now());
+
+  var bf = "";
+  if(S.wheel.xpUp) bf += '<span class="buff" style="color:#4ade80">+'+(S.wheel.xpUp*10)+'% XP</span>';
+  if(S.wheel.shUp) bf += '<span class="buff" style="color:#60a5fa">+'+(S.wheel.shUp*10)+'% SHARDS</span>';
+  if(boostOn()) bf += '<span class="buff" style="color:#c084fc">+3% BOTH · '+clockStr(S.wheel.boostTo-Date.now())+'</span>';
+  if(luckOn())  bf += '<span class="buff" style="color:#fbbf24">LUCK +10% · '+clockStr(S.wheel.luckTo-Date.now())+'</span>';
+  if(autoOn())  bf += '<span class="buff" style="color:#ff5ea8">AUTO SPIN · '+clockStr(S.wheel.autoTo-Date.now())+'</span>';
+  $("buffs").innerHTML = bf;
+}
+function spinWheel(){
+  if(wheelBusy || !wheelReady()) return;
+  wheelBusy = true;
+  audio(); sfxClick(); tickWheel();
+
+  var idx = Math.floor(Math.random()*PRIZES.length);
+  /* land the middle of that segment under the pin, after 5 full turns */
+  var target = 360*5 - (idx*72 + 36) + (Math.random()*40-20);
+  wheelAngle += (target - (wheelAngle % 360));
+  while(wheelAngle < 360*4) wheelAngle += 360;
+  $("wheel").style.transform = "rotate("+wheelAngle+"deg)";
+
+  var ticks = 0, tk = setInterval(function(){
+    if(sfxOn && AC) blip(300+Math.random()*70,0.05,"sine",0.03,sfxGain,0,1400);
+    if(++ticks > 26) clearInterval(tk);
+  }, 150);
+
+  setTimeout(function(){
+    clearInterval(tk);
+    var P = PRIZES[idx], now = Date.now();
+    S.wheel.last = now;
+    if(P.id==="xp")    S.wheel.xpUp++;
+    if(P.id==="sh")    S.wheel.shUp++;
+    if(P.id==="boost") S.wheel.boostTo = now + 5*60*1000;
+    if(P.id==="luck")  S.wheel.luckTo  = now + 60*60*1000;
+    if(P.id==="auto"){ S.wheel.autoTo  = now + 60*60*1000; S.wheel.lastAuto = now; }
+    wheelBusy = false;
+    sfxLevel(); burst(90, P.col);
+    toast(P.nm, P.col);
+    render(); save(true);
+  }, 4400);
+}
+
+function spinLetWheel(){
+  if(letWheelBusy || !letWheelReady()) return;
+  letWheelBusy = true;
+  audio(); sfxClick(); renderLetters();
+  var idx = Math.floor(Math.random()*PRIZES.length);
+  var target = 360*5 - (idx*72 + 36) + (Math.random()*40-20);
+  letWheelAngle += (target - (letWheelAngle % 360));
+  while(letWheelAngle < 360*4) letWheelAngle += 360;
+  $("letWheel").style.transform = "rotate("+letWheelAngle+"deg)";
+  var ticks = 0, tk = setInterval(function(){
+    if(sfxOn && AC) blip(300+Math.random()*70,0.05,"sine",0.03,sfxGain,0,1400);
+    if(++ticks > 26) clearInterval(tk);
+  }, 150);
+  setTimeout(function(){
+    clearInterval(tk);
+    var P = PRIZES[idx], now = Date.now(), W = S.let.wheel;
+    W.last = now;
+    if(P.id==="xp")    W.xpUp++;
+    if(P.id==="sh")    W.shUp++;
+    if(P.id==="boost") W.boostTo = now + 5*60*1000;
+    if(P.id==="luck")  W.luckTo  = now + 60*60*1000;
+    if(P.id==="auto"){ W.autoTo  = now + 60*60*1000; W.lastAuto = now; }
+    letWheelBusy = false;
+    sfxLevel(); burst(90, P.col); toast(P.nm, P.col);
+    render(); save(true);
+  }, 4400);
+}
+function pickSort(e){
+  var btn = e.target.closest("button[data-sort]"); if(!btn) return;
+  S.sort = btn.getAttribute("data-sort");
+  audio(); sfxClick(); render(); save();
+}
+var findTerm = "";
+function pickTier(e){
+  var btn = e.target.closest("button[data-tier]"); if(!btn) return;
+  var t = +btn.getAttribute("data-tier");
+  S.tierFilter = (S.tierFilter===t) ? -1 : t;      /* click again to clear */
+  audio(); sfxClick(); render(); save();
+}
+$("wheelBtn").addEventListener("click", spinWheel);
+$("sorts").addEventListener("click", pickSort);
+$("tiers").addEventListener("click", pickTier);
+$("letWheelBtn").addEventListener("click", spinLetWheel);
+$("letSorts").addEventListener("click", function(e){
+  var b2 = e.target.closest("button[data-lsort]"); if(!b2) return;
+  S.let.sort = b2.getAttribute("data-lsort"); audio(); sfxClick(); render(); save();
+});
+$("letTiers").addEventListener("click", function(e){
+  var b2 = e.target.closest("button[data-ltier]"); if(!b2) return;
+  var t2 = +b2.getAttribute("data-ltier");
+  S.let.tierFilter = (S.let.tierFilter===t2) ? -1 : t2;
+  audio(); sfxClick(); render(); save();
+});
+$("letFind").addEventListener("input", function(){
+  letFindTerm = this.value.toUpperCase().replace(/[^A-Z]/g,"");
+  render();
+});
+$("letFind").addEventListener("keydown", function(e){ e.stopPropagation(); });
+$("letFindClear").addEventListener("click", function(){
+  letFindTerm = ""; $("letFind").value = ""; sfxClick(); render();
+});
+$("letUps").addEventListener("click", function(e){
+  var b2 = e.target.closest("button[data-lup]"); if(!b2) return;
+  var id = b2.getAttribute("data-lup"), u = null;
+  for(var i=0;i<LET_UPGRADES.length;i++) if(LET_UPGRADES[i].id===id) u = LET_UPGRADES[i];
+  if(!u) return;
+  var lv = S.let.ups[id]; if(lv>=u.max) return;
+  var cost = upCost(u,lv);
+  if(S.let.shards < cost) return;
+  S.let.shards -= cost; S.let.ups[id] = lv+1;
+  audio(); sfxBuy(); render(); save(true);
+});
+$("letPacks").addEventListener("click", function(e){
+  var b2 = e.target.closest("button[data-lpack]"); if(!b2) return;
+  var id = b2.getAttribute("data-lpack"), P = null;
+  for(var i=0;i<PACKS.length;i++) if(PACKS[i].id===id) P = PACKS[i];
+  if(!P) return;
+  var px = P.xp, ps = P.sh;
+  if(P.id==="all"){ var dl = letAllDeal(); px = dl.xp; ps = dl.sh; }
+  if(!ps || S.let.bank < px) return;
+  S.let.bank -= px; S.let.shards += ps;
+  audio(); sfxBuy(); toast("◆ "+fmt(ps),"#fbbf24");
+  render(); save(true);
+});
+$("find").addEventListener("input", function(){
+  findTerm = this.value.replace(/[^0-9]/g,"");
+  render();
+});
+$("findClear").addEventListener("click", function(){
+  findTerm = ""; $("find").value = ""; sfxClick(); render();
+});
+/* typing in the box must not trigger a spin */
+$("find").addEventListener("keydown", function(e){ e.stopPropagation(); });
+$("modalClose").addEventListener("click", collapseCard);
+document.addEventListener("fullscreenchange", function(){
+  if(!document.fullscreenElement && blown) collapseCard();
+});
+/* give every panel its own expand button */
+(function(){
+  var cards = document.querySelectorAll("main .card");
+  for(var i=0;i<cards.length;i++){
+    var h2 = cards[i].querySelector("h2");
+    if(!h2) continue;
+    var btn = document.createElement("button");
+    btn.className = "expandBtn"; btn.title = "Full screen"; btn.textContent = "⤢";
+    btn.addEventListener("click", (function(c){
+      return function(){ expandCard(c); };
+    })(cards[i]));
+    h2.appendChild(btn);
+  }
+})();
+
+$("packs").addEventListener("click", function(e){
+  var btn = e.target.closest("button[data-pack]"); if(!btn) return;
+  var id = btn.getAttribute("data-pack"), P = null;
+  for(var i=0;i<PACKS.length;i++) if(PACKS[i].id===id) P = PACKS[i];
+  var px = P.xp, ps = P.sh;
+  if(P.id==="all"){ var dl = allDeal(); px = dl.xp; ps = dl.sh; }
+  if(!ps || S.bank < px) return;
+  S.bank -= px; S.shards += ps;
+  audio(); sfxBuy(); toast("◆ "+fmt(ps),"#fbbf24");
+  render(); save(true);
+});
+$("ups").addEventListener("click", function(e){
+  var btn = e.target.closest("button[data-up]"); if(!btn) return;
+  var id = btn.getAttribute("data-up"), u = null;
+  for(var i=0;i<UPGRADES.length;i++) if(UPGRADES[i].id===id) u = UPGRADES[i];
+  if(!u) return;
+  var lv = S.ups[id]; if(lv>=u.max) return;
+  var cost = upCost(u,lv);
+  if(S.shards < cost) return;
+  S.shards -= cost; S.ups[id] = lv+1;
+  audio(); sfxBuy(); render(); save(true);
+});
+addEventListener("keydown", function(e){
+  if(e.code==="Escape" && blown){ collapseCard(); return; }
+  if(e.code==="Space"){
+    e.preventDefault();
+    if(S.mode==="let"){ if(!letSpinning){ sfxClick(); spinLetters(); } }
+    else if(!spinning){ sfxClick(); spin(); }
+  }
+});
+
+setMusic(musicOn); setSfx(sfxOn); setMode(S.mode||"num");
+render();
+
+/* first gesture unlocks audio + soundtrack */
+function unlock(){
+  audio();
+  if(AC.state==="suspended") AC.resume();
+  if(musicOn) startMusic();
+  removeEventListener("pointerdown",unlock); removeEventListener("keydown",unlock);
+}
+addEventListener("pointerdown",unlock); addEventListener("keydown",unlock);
+
+})();
+</script>
+</body>
+</html>

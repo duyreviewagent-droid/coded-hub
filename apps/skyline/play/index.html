@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "skyline", "home": "/coded-hub/", "apps": [{"id": "skyline", "pad": null}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Skyline">
+<meta name="theme-color" content="#0b1220">
+<title>Skyline Blueprint</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="hudTop">
+    <div id="topLeft">
+      <div id="money">$400</div>
+      <div id="inv"></div>
+      <div id="powers"></div>
+    </div>
+    <div id="topCenter">
+      <div id="pieces"></div>
+      <div id="compass"><span id="arrow">▲</span><span id="compassText"></span></div>
+      <div id="job" class="hidden"><span id="jobArrow">▲</span><span id="jobText"></span></div>
+    </div>
+    <div id="topRight"><canvas id="minimap" width="170" height="170"></canvas><div id="roomInfo" class="hidden"></div></div>
+    <div id="tutorial" class="hidden"></div>
+  </div>
+  <div id="popup"></div>
+  <div id="bottomStack"><div id="prompt"></div><div id="hint"></div></div>
+  <div id="chat"></div>
+  <div id="timer"></div>
+</div>
+
+<div id="bpHud" class="hidden">
+  <div id="bpTop">BLUEPRINT <span id="bpSub"></span></div>
+  <div id="bpTools"></div>
+  <div id="bpStatus"></div>
+  <div id="bpKeys"></div>
+</div>
+
+<div id="toasts"></div>
+<div id="fade"></div>
+<div id="death"><div id="deathTitle"></div><div id="deathSub"></div></div>
+
+<div id="touch" class="hidden">
+  <div id="stickBase"><div id="stickKnob"></div></div>
+  <div class="tb" id="bJump">JUMP</div>
+  <div class="tb" id="bUse">USE</div>
+  <div class="tb small" id="bBP">PLAN</div>
+  <div class="tb small" id="bMenu">MENU</div>
+  <div class="tb small hidden" id="bChat">CHAT</div>
+  <div class="tb small hidden" id="bMic">MIC OFF</div>
+  <div class="tb small" id="bWalk">WALK</div>
+  <div id="bpButtons" class="hidden">
+    <div class="tb small" id="bBuild">BUILD</div>
+    <div class="tb small" id="bUndo">UNDO</div>
+    <div class="tb small" id="bClose">CLOSE</div>
+  </div>
+</div>
+
+<div id="chatBox" class="hidden"><input id="chatInput" maxlength="160" placeholder="Say something…" autocomplete="off" enterkeyhint="send"></div>
+
+<div id="menu" class="hidden"><div id="panel"></div></div>
+
+<div id="loading">
+  <div class="logo">SKYLINE<br><span>BLUEPRINT</span></div>
+  <div id="loadText">Building the city…</div>
+  <div id="loadBar"><div></div></div>
+  <div id="loadTip"></div>
+  <noscript>This game needs JavaScript.</noscript>
+</div>
+
+<script type="module" src="main.js"></script>
+</body>
+</html>

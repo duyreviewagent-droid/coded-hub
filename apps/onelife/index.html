@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "onelife", "home": "/coded-hub/", "apps": [{"id": "onelife", "pad": {"left": "wasd", "right": "arrows", "buttons": [["KeyE", "USE"], ["Space", "SPACE"], ["ShiftLeft", "RUN", "hold"], ["KeyC", "C"], ["Escape", "MENU"]]}}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One Life</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="fade"></div>
+
+<div id="hud" class="hide">
+  <div id="who">
+    <div id="hName"></div>
+    <div class="row"><span id="hAge"></span><span class="chip" id="hStage"></span></div>
+    <div class="row sub"><span id="hJob"></span><span id="hMoney"></span></div>
+    <div id="hFam"></div>
+  </div>
+  <div id="clock"><div id="hClock"></div><div id="hYear"></div></div>
+  <div id="needs">
+    <div class="need"><label>Hunger</label><div class="bar"><i id="b_hunger"></i></div></div>
+    <div class="need"><label>Energy</label><div class="bar"><i id="b_energy"></i></div></div>
+    <div class="need"><label>Fun</label><div class="bar"><i id="b_fun"></i></div></div>
+    <div class="need"><label>Hygiene</label><div class="bar"><i id="b_hygiene"></i></div></div>
+    <div class="need"><label>Social</label><div class="bar"><i id="b_social"></i></div></div>
+    <div class="need hp"><label>Health</label><div class="bar"><i id="b_health"></i></div></div>
+  </div>
+  <div id="prompt"></div>
+  <div id="toasts"></div>
+  <div id="keys"><kbd>WASD</kbd> move · <kbd>↑↓←→</kbd> turn view · <kbd>Shift</kbd> run · <kbd>Space</kbd> jump · <kbd>E</kbd> interact · <kbd>C</kbd> cry / call out · hold <kbd>T</kbd> fast-forward · drag mouse to look · hold <kbd>right-click</kbd> zoom · <kbd>Esc</kbd> menu</div>
+</div>
+<div id="qte" class="hide"><div id="qTitle"></div><div class="qbar"><i id="qZone"></i><i id="qFill"></i><b id="qMark"></b></div><div class="qtime"><i id="qTime"></i></div><div id="qHint"></div></div>
+<div id="card" class="card"></div>
+
+<div id="loading"><div class="lt">ONE LIFE</div><div class="lbar"><i id="lfill"></i></div><div id="lmsg">Loading the neighborhood…</div></div>
+
+<div id="title" class="hide">
+  <div class="panel">
+    <div class="logo">ONE LIFE</div>
+    <div class="tag">From your first breath to your last. Every year counts.</div>
+    <div class="pick"><button id="tBoy">Boy</button><button id="tGirl">Girl</button></div>
+    <div class="namerow"><input id="tName" maxlength="18" spellcheck="false"><button id="tDice" title="Random name">🎲</button></div>
+    <button id="tStart" class="go">Be born</button>
+    <button id="tCont" class="go alt hide">Continue</button>
+    <div class="fine">You start as a newborn. A whole year passes in one in-game day (3 minutes — change it in the menu). You can die at any age, just like in real life.</div>
+  </div>
+</div>
+
+<div id="menu" class="hide">
+  <div class="panel">
+    <div class="logo small">Paused</div>
+    <label class="set">One year of life lasts <input id="sYear" type="range" min="1" max="30" step="1"> <span id="sYearV"></span></label>
+    <label class="set">Music <input id="sMusic" type="range" min="0" max="1" step="0.05"></label>
+    <label class="set">Sound effects <input id="sSfx" type="range" min="0" max="1" step="0.05"></label>
+    <label class="set">Ambience <input id="sAmb" type="range" min="0" max="1" step="0.05"></label>
+    <label class="set">Mouse look speed <input id="sSens" type="range" min="0.3" max="2.5" step="0.1"></label>
+    <label class="set">Graphics <select id="sQual"><option value="0">Fast</option><option value="1">Balanced</option><option value="2">Sharpest</option></select></label>
+    <div class="help"><b>How to live:</b> walk up to things and press <kbd>E</kbd>. Eat when hungry, sleep when tired, play, wash, see people. As a baby press <kbd>C</kbd> to cry — Mom or Dad will come feed you, change you, or put you to bed. School is across the street to the west (7 AM–3 PM). Work is to the east (8 AM–5 PM). Watch out for cars. Someone special might be waiting at the park bench one day…</div>
+    <button id="bResume" class="go">Resume</button>
+    <button id="bRestart" class="go alt">End this life & start over</button>
+  </div>
+</div>
+
+<div id="dead" class="hide">
+  <div class="panel ob">
+    <div class="rip">In loving memory of</div>
+    <div id="obName"></div>
+    <div id="obDates"></div>
+    <div id="obAge"></div>
+    <div id="obCause"></div>
+    <div id="obLife"></div>
+    <button id="bAgain" class="go">Live another life</button>
+  </div>
+</div>
+
+<script type="importmap">{ "imports": { "three": "./three/three.module.js", "three/addons/": "./three/addons/" } }</script>
+<script type="module" src="js/game.js"></script>
+</body>
+</html>

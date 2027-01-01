@@ -1,0 +1,63 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "reptile", "home": "/coded-hub/", "apps": [{"id": "reptile", "pad": {"left": "wasd", "right": "arrows", "buttons": [["Space", "JUMP"], ["ShiftLeft", "RUN", "hold"], ["Enter", "OK"], ["Escape", "MENU"]]}}]};</script><script src="/coded-hub/kit.js"></script><meta charset="utf-8"><title>props lab</title>
+<style>html,body{margin:0;background:#000;overflow:hidden;font:12px monospace;color:#fff}#hud{position:fixed;left:6px;top:6px;background:rgba(0,0,0,.5);padding:4px 6px;white-space:pre;pointer-events:none}</style>
+<script type="importmap">{ "imports": { "three": "./three/three.module.js", "three/addons/": "./three/addons/" } }</script></head><body><div id="hud"></div>
+<script type="module">
+// Props lab. Query: props=0|1, kind=<name>&i=<n>&d=<dist mult>&el=<elev> (auto-frame instance n of a kind), cam=x,y,z&at=x,y,z,
+// S=<player size m> (shadow/grass/cull scale), t=<seconds simulated>, fov, hud=0. Free camera: drag to look, WASD/QE to move, shift = fast.
+import * as THREE from 'three';
+import { World } from './js/world.js';
+const q = new URLSearchParams(location.search);
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.setPixelRatio(1); R.setSize(innerWidth, innerHeight);
+R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05; R.outputColorSpace = THREE.SRGBColorSpace; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(R.domElement);
+const t0 = performance.now();
+const world = new World(R, { quality: 'high' });
+const tWorld = performance.now() - t0;
+let props = null, tProps = 0;
+if (q.get('props') !== '0') { const { Props } = await import('./js/props.js').catch(e => { console.error(e.message); window.done = true; throw e; }); const t1 = performance.now(); props = new Props(world, {}); tProps = performance.now() - t1; }
+const cam = new THREE.PerspectiveCamera(+(q.get('fov') || 55), innerWidth / innerHeight, .01, 900);
+let S = +(q.get('S') || .2);
+const focus = new THREE.Vector3(0, world.height(0, 0), 0);
+const kind = q.get('kind');
+if (kind && props) {
+  const sp = (props.spots[kind] || [])[+(q.get('i') || 0)] || props.spots[kind]?.[0];
+  if (sp) { const [x, y, z, r, fa] = sp, d = Math.max(.08, r * 2.6) * +(q.get('d') || 1), el = +(q.get('el') || .45), a = q.get('face') ? fa + +(q.get('face')) : +(q.get('a') || .7);
+    focus.set(x, y + r * .35, z);
+    let best = a, bs = -1e9;
+    for (let k = 0; k < 16; k++) { const aa = a + k * Math.PI / 8, cx = x + Math.cos(aa) * d, cz = z + Math.sin(aa) * d, cy = y + r * .35 + d * el; let sc = world.isFree(cx, cz, .15) ? 0 : -50;
+      for (let j = 1; j < 8; j++) { const u = j / 8, px = cx + (x - cx) * u, pz = cz + (z - cz) * u, py = cy + (focus.y - cy) * u; if (world.height(px, pz) > py - .01) sc -= 10; if (!world.isFree(px, pz, .05)) sc -= 10; }
+      if (sc > bs) { bs = sc; best = aa; } if (sc === 0 || q.get('face')) break; }
+    cam.position.set(x + Math.cos(best) * d, y + r * .35 + d * el, z + Math.sin(best) * d);
+    if (!q.get('S')) S = Math.max(.065, r * .8);
+  } else console.warn('no spot for', kind);
+} else if (q.get('cam')) { const c = q.get('cam').split(',').map(Number), at = (q.get('at') || '0,0,0').split(',').map(Number); cam.position.set(...c); focus.set(...at); }
+else { cam.position.set(6, world.height(6, 10) + 2.2, 10); focus.set(0, world.height(0, 0) + .5, 0); }
+// keep the camera above the ground
+const minY = world.height(cam.position.x, cam.position.z) + .02; if (cam.position.y < minY) cam.position.y = minY;
+cam.lookAt(focus);
+const look = new THREE.Euler().setFromQuaternion(cam.quaternion, 'YXZ');
+const keys = {}; addEventListener('keydown', e => keys[e.code] = true); addEventListener('keyup', e => keys[e.code] = false);
+let drag = false; addEventListener('mousedown', () => drag = true); addEventListener('mouseup', () => drag = false);
+addEventListener('mousemove', e => { if (!drag) return; look.y -= e.movementX * .004; look.x = Math.max(-1.5, Math.min(1.5, look.x - e.movementY * .004)); cam.quaternion.setFromEuler(look); });
+const sim = +(q.get('t') || 1.5); const dt = 1 / 60; let simT = 0;
+const ctx = { player: { S, pos: focus }, camera: cam, audio: null };
+const tick = () => { world.update(dt, focus, cam, S); props && props.update(dt, ctx); };
+for (let i = 0; i < sim * 60; i++) tick();
+R.render(world.scene, cam);
+R.info.autoReset = false; R.info.reset(); R.render(world.scene, cam);
+const info = { calls: R.info.render.calls, tris: R.info.render.triangles };
+const ft = []; for (let i = 0; i < 20; i++) { const a = performance.now(); props && props.update(dt, ctx); ft.push(performance.now() - a); }
+window.stats = { worldMs: Math.round(tWorld), propsMs: Math.round(tProps), calls: info.calls, tris: info.tris, updateMs: +(ft.sort((a, b) => a - b)[10]).toFixed(3), props: props && { ...props.stats, kinds: Props_count(props) } };
+function Props_count(p) { return Object.keys(p.kinds).length; }
+if (q.get('hud') !== '0') document.getElementById('hud').textContent = JSON.stringify(window.stats, null, 1) + (kind ? '\n' + kind : '');
+window.kindStats = props && Object.values(props.kinds).map(k => [k.name, k.count, k.verts, Math.round(props.timing[k.name])]); window.props = props; window.world = world; window.R = R; window.cam = cam;
+window.done = true;
+R.info.autoReset = true;
+let last = performance.now();
+function loop() { const now = performance.now(), d = Math.min(.05, (now - last) / 1000); last = now;
+  const sp = (keys.ShiftLeft ? 8 : 1.2) * d, f = new THREE.Vector3(); cam.getWorldDirection(f); const r = new THREE.Vector3().crossVectors(f, cam.up).normalize();
+  if (keys.KeyW) cam.position.addScaledVector(f, sp); if (keys.KeyS) cam.position.addScaledVector(f, -sp); if (keys.KeyD) cam.position.addScaledVector(r, sp); if (keys.KeyA) cam.position.addScaledVector(r, -sp);
+  if (keys.KeyE) cam.position.y += sp; if (keys.KeyQ) cam.position.y -= sp;
+  world.update(d, cam.position, cam, S); props && props.update(d, ctx); R.render(world.scene, cam); requestAnimationFrame(loop); }
+if (q.get('live') !== '0') requestAnimationFrame(loop);
+</script></body></html>

@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-guitar-song-live", "home": "/coded-hub/", "apps": [{"id": "cp-guitar-song-live", "pad": null}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guitar Song Demo</title>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// Standalone build: this page was authored for hosting where "publish" shares
+// state with every other viewer (window.__noHost.use("artifact")). Opened as a plain
+// local file there's no such platform, so that call safely resolves to
+// nothing and the page falls back to LOCAL-ONLY state — your like/dislike
+// and guestbook comments update on screen but aren't shared with anyone
+// else, and reset the next time you reload the page.
+let state = {"likes":0,"dislikes":0,"comments":[]};
+
+function ENGINE(){
+  "use strict";
+
+  // ============================================================
+  // Stylesheet — identical to the original guitar-song-demo page,
+  // with the vote/guestbook rules appended using the same tokens.
+  // Injected via JS so this exact function produces both this view
+  // and every republished version (no markup/CSS to keep in sync by hand).
+  // ============================================================
+  function css(){
+    return `
+      :root{
+        --bg:#0b0d14; --panel:#151827; --border:#333955;
+        --text:#e8ebf5; --dim:#8890ab; --accent:#7dd3fc; --accent2:#f472b6; --gold:#facc15;
+      }
+      *{ box-sizing:border-box; }
+      html,body{ margin:0; padding:0; background:var(--bg); color:var(--text); }
+      body{
+        min-height:100vh;
+        background:radial-gradient(circle at 30% 20%, #171b2c 0%, var(--bg) 60%);
+        font-family:system-ui,-apple-system,sans-serif;
+        display:flex; flex-direction:column; align-items:center;
+        gap:22px; padding:32px 16px 80px;
+      }
+      h1{ font-size:13px; letter-spacing:4px; color:var(--dim); font-weight:600; margin:0; }
+
+      /* -------- guitar profile illustration -------- */
+      #guitarWrap{ position:relative; width:130px; height:300px; }
+      #guitarWrap.playing #guitar{ animation:guitarSquare 6.72s linear infinite; }
+      @keyframes guitarSquare{
+        0%   { transform:translate(0px,   0px); }
+        25%  { transform:translate(26px,  0px); }
+        50%  { transform:translate(26px, 26px); }
+        75%  { transform:translate(0px,  26px); }
+        100% { transform:translate(0px,   0px); }
+      }
+      #guitar{ position:relative; display:block; }
+      #guitarWrap.playing .string{ animation:strum 0.42s ease-in-out infinite; }
+      .string:nth-child(2){ animation-delay:.02s !important; }
+      .string:nth-child(3){ animation-delay:.04s !important; }
+      .string:nth-child(4){ animation-delay:.06s !important; }
+      .string:nth-child(5){ animation-delay:.08s !important; }
+      .string:nth-child(6){ animation-delay:.1s !important; }
+      @keyframes strum{ 0%{opacity:.5;} 30%{opacity:1;} 100%{opacity:.5;} }
+
+      /* -------- play button -------- */
+      #btn{
+        font-size:15px; font-weight:700; letter-spacing:1px;
+        padding:14px 28px; border-radius:12px;
+        border:1px solid var(--border); background:var(--panel); color:var(--text);
+        cursor:pointer;
+      }
+      #btn:hover{ border-color:var(--accent); }
+      #btn.playing{ border-color:var(--accent2); color:var(--accent2); }
+
+      /* -------- scrollable song timeline -------- */
+      #timelineWrap{ width:min(700px, 92vw); }
+      #timelineLabel{ font-size:10px; letter-spacing:3px; color:var(--dim); margin-bottom:8px; text-align:center; }
+      #timeline{
+        display:flex; gap:8px; overflow-x:auto; padding:6px 4px 14px;
+        scroll-snap-type:x proximity;
+      }
+      #timeline::-webkit-scrollbar{ height:6px; }
+      #timeline::-webkit-scrollbar-thumb{ background:var(--border); border-radius:3px; }
+      .step{
+        flex:0 0 auto; width:58px;
+        background:var(--panel); border:1px solid var(--border); border-radius:10px;
+        padding:8px 6px; text-align:center; cursor:pointer; scroll-snap-align:center;
+        transition:border-color .15s ease, transform .15s ease, box-shadow .15s ease;
+      }
+      .step:hover{ border-color:var(--accent); }
+      .step.active{
+        border-color:var(--gold); transform:translateY(-4px);
+        box-shadow:0 0 16px rgba(250,204,21,0.45);
+      }
+      .step .chord{ font-size:9px; font-weight:800; color:var(--gold); min-height:11px; }
+      .step .idx{ font-size:9px; color:var(--dim); margin-bottom:4px; }
+      .step .icons{ font-size:13px; line-height:1.5; letter-spacing:1px; }
+      .step .icons .on{ color:var(--accent); }
+      .step .icons .off{ color:var(--border); }
+      .step .sax{ color:var(--accent2); }
+
+      #legend{
+        display:flex; gap:16px; flex-wrap:wrap; justify-content:center;
+        font-size:11px; color:var(--dim); margin-top:4px;
+      }
+      #legend b{ color:var(--text); }
+
+      /* -------- likes / dislikes -------- */
+      .votes{ display:flex; gap:10px; }
+      .voteBtn{
+        display:flex; align-items:center; gap:8px;
+        font-size:12px; font-weight:700; letter-spacing:1px;
+        padding:10px 16px; border-radius:8px; border:1px solid var(--border);
+        background:var(--panel); color:var(--dim); cursor:pointer;
+      }
+      .voteBtn .voteCount{ font-variant-numeric:tabular-nums; color:var(--text); }
+      .voteBtn:hover{ border-color:var(--accent); color:var(--text); }
+      .voteBtn.like.active{ border-color:var(--gold); color:var(--gold); }
+      .voteBtn.like.active .voteCount{ color:var(--gold); }
+      .voteBtn.dislike.active{ border-color:var(--accent2); color:var(--accent2); }
+      .voteBtn.dislike.active .voteCount{ color:var(--accent2); }
+      .voteBtn:disabled{ opacity:.5; cursor:default; }
+
+      .readonlyNote{
+        font-size:12px; color:var(--dim); background:var(--panel);
+        border:1px dashed var(--border); border-radius:8px; padding:10px 14px; text-align:center;
+      }
+
+      /* -------- guestbook -------- */
+      .guestbook{ width:min(500px, 92vw); display:flex; flex-direction:column; gap:14px; }
+      .sectionTitle{
+        font-size:10px; letter-spacing:3px; color:var(--dim); margin:0;
+        border-bottom:1px solid var(--border); padding-bottom:8px; text-align:center;
+      }
+      .gateNote{ font-size:12px; color:var(--dim); margin:0 0 8px; text-align:center; }
+      .nameRow{ display:flex; gap:8px; }
+      .nameInput, .commentInput{
+        font-family:inherit; font-size:13px; color:var(--text);
+        background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:9px 11px;
+      }
+      .nameInput{ flex:1; }
+      .nameInput:focus, .commentInput:focus{ outline:none; border-color:var(--accent); }
+      .commentForm{ display:flex; flex-direction:column; gap:8px; }
+      .signedAs{ font-size:11px; color:var(--dim); text-align:center; }
+      .signedAs b{ color:var(--accent); }
+      .commentInput{ resize:vertical; min-height:60px; }
+      .smallBtn{
+        align-self:flex-end;
+        font-size:11px; font-weight:700; letter-spacing:1px;
+        padding:8px 16px; border-radius:8px; border:1px solid var(--accent);
+        background:transparent; color:var(--accent); cursor:pointer;
+      }
+      .smallBtn:hover{ background:var(--accent); color:var(--bg); }
+      .smallBtn:disabled{ opacity:.5; cursor:default; background:none; color:var(--accent); }
+
+      .commentList{ display:flex; flex-direction:column; gap:8px; }
+      .emptyNote{ font-size:12px; color:var(--dim); font-style:italic; margin:0; text-align:center; }
+      .comment{ background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:11px 13px; }
+      .commentHead{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:3px; gap:10px; }
+      .commentName{ font-weight:700; color:var(--text); font-size:12px; }
+      .commentTime{ font-size:10px; color:var(--dim); flex-shrink:0; }
+      .commentText{ font-size:13px; color:var(--text); line-height:1.5; white-space:pre-wrap; word-break:break-word; }
+    `;
+  }
+
+  // ============================================================
+  // Data helpers
+  // ============================================================
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  }
+  function formatTime(ts){
+    try{
+      return new Date(ts).toLocaleString(undefined, { month:"short", day:"numeric", hour:"numeric", minute:"2-digit" });
+    }catch(e){ return ""; }
+  }
+  function ls(key, fallback){
+    try{ return localStorage.getItem(key) || fallback; }catch(e){ return fallback; }
+  }
+  function setLs(key, val){
+    try{ localStorage.setItem(key, val); }catch(e){}
+  }
+  function getViewerName(){ return ls("guitarSongName", null); }
+  function getMyVote(){ return ls("guitarSongVote", null); }
+
+  let readOnly = false;
+
+  // ============================================================
+  // Audio engine — verbatim from guitar-song.js, inlined so this page
+  // is fully self-contained (Artifacts can't load a sibling .js file).
+  // ============================================================
+  const Song = (function(){
+    let audioCtx=null, masterGain=null, songGain=null;
+    let guitarGain=null, drumGain=null, pianoGain=null, saxGain=null, sax2Gain=null;
+    let musicTimer=null, musicStepIndex=0, nextNoteTime=0, playing=false;
+    const stepListeners = [];
+    const SCHEDULE_AHEAD_S = 0.12, LOOKAHEAD_MS = 25;
+
+    function ensureAudio(){
+      if(audioCtx) return;
+      try{
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        masterGain = audioCtx.createGain(); masterGain.gain.value = 1; masterGain.connect(audioCtx.destination);
+        songGain = audioCtx.createGain(); songGain.gain.value = 1; songGain.connect(masterGain);
+        guitarGain = audioCtx.createGain(); guitarGain.gain.value = 0.09; guitarGain.connect(songGain);
+        drumGain = audioCtx.createGain(); drumGain.gain.value = 0.35; drumGain.connect(songGain);
+        pianoGain = audioCtx.createGain(); pianoGain.gain.value = 0.05; pianoGain.connect(songGain);
+        saxGain = audioCtx.createGain(); saxGain.gain.value = 0.08; saxGain.connect(songGain);
+        sax2Gain = audioCtx.createGain(); sax2Gain.gain.value = 0.09; sax2Gain.connect(songGain);
+      }catch(e){ audioCtx = null; }
+    }
+
+    const MUSIC_LOOP = [220.00,261.63,329.63,392.00, 174.61,220.00,261.63,329.63, 261.63,329.63,392.00,493.88, 196.00,246.94,293.66,349.23];
+    const MUSIC_STEP_MS = 420;
+    const MUSIC_NOTE_TAIL_S = 1.3;
+    const CHORD_NAMES = ["Am7","Fmaj7","Cmaj7","G7"];
+    const DRUM_PATTERN = [
+      {kick:true,hat:true},{hat:true},{hat:true},{hat:true},
+      {snare:true,hat:true},{hat:true},{kick:true,hat:true},{hat:true},
+      {kick:true,hat:true},{hat:true},{hat:true},{hat:true},
+      {snare:true,hat:true},{hat:true},{kick:true,hat:true},{hat:true}
+    ];
+    const SAX_PATTERN = [
+      null,null,{freq:329.63,dur:0.5},{freq:392.00,dur:0.4},
+      null,null,{freq:440.00,dur:0.6},null,
+      null,null,{freq:329.63,dur:0.5},{freq:392.00,dur:0.4},
+      null,null,{freq:293.66,dur:0.7},null
+    ];
+    const EXPRESSIVE_SAX_LOOP_STEPS = 48;
+    const EXPRESSIVE_SAX_PATTERN = (function(){
+      const p = new Array(EXPRESSIVE_SAX_LOOP_STEPS).fill(null);
+      p[2]={freq:329.63,dur:0.6}; p[7]={freq:523.25,dur:0.7}; p[11]={freq:392.00,dur:0.5}; p[14]={freq:293.66,dur:1.0};
+      p[18]={freq:440.00,dur:0.5}; p[22]={freq:349.23,dur:0.4}; p[23]={freq:440.00,dur:0.6}; p[27]={freq:493.88,dur:0.5}; p[30]={freq:392.00,dur:0.9};
+      p[33]={freq:523.25,dur:0.4}; p[34]={freq:659.25,dur:0.5}; p[38]={freq:440.00,dur:0.6}; p[39]={freq:392.00,dur:0.4};
+      p[42]={freq:659.25,dur:0.5}; p[43]={freq:523.25,dur:0.4}; p[46]={freq:293.66,dur:1.3};
+      return p;
+    })();
+
+    function karplusStrongBuffer(freq, duration, decay){
+      const sr = audioCtx.sampleRate;
+      const N = Math.max(2, Math.round(sr/freq));
+      const total = Math.floor(sr*duration);
+      const buf = audioCtx.createBuffer(1, total, sr);
+      const data = buf.getChannelData(0);
+      const ring = new Float32Array(N);
+      for(let i=0;i<N;i++) ring[i] = Math.random()*2-1;
+      let idx=0;
+      for(let i=0;i<total;i++){
+        const cur = ring[idx]; data[i] = cur;
+        ring[idx] = 0.5*(cur+ring[(idx+1)%N])*decay;
+        idx=(idx+1)%N;
+      }
+      const a = Math.min(60,total);
+      for(let i=0;i<a;i++) data[i] *= i/a;
+      const t = Math.min(Math.floor(sr*0.05), total);
+      for(let i=0;i<t;i++){ const p=total-t+i; data[p]*=1-(i/t); }
+      return buf;
+    }
+    const guitarCache = new Map();
+    function getGuitarBuffer(freq){
+      const k = freq.toFixed(2);
+      let b = guitarCache.get(k);
+      if(!b){ b = karplusStrongBuffer(freq, MUSIC_NOTE_TAIL_S, 0.996); guitarCache.set(k,b); }
+      return b;
+    }
+
+    function playKick(t0){
+      const o=audioCtx.createOscillator(); o.type="sine";
+      o.frequency.setValueAtTime(150,t0); o.frequency.exponentialRampToValueAtTime(45,t0+0.12);
+      const g=audioCtx.createGain(); g.gain.setValueAtTime(0.9,t0); g.gain.exponentialRampToValueAtTime(0.001,t0+0.18);
+      o.connect(g); g.connect(drumGain); o.start(t0); o.stop(t0+0.2);
+    }
+    function noiseBurst(dur){
+      const total=Math.floor(audioCtx.sampleRate*dur);
+      const buf=audioCtx.createBuffer(1,total,audioCtx.sampleRate);
+      const d=buf.getChannelData(0);
+      for(let i=0;i<total;i++) d[i]=(Math.random()*2-1)*(1-i/total);
+      return buf;
+    }
+    function playSnare(t0){
+      const n=audioCtx.createBufferSource(); n.buffer=noiseBurst(0.15);
+      const hp=audioCtx.createBiquadFilter(); hp.type="highpass"; hp.frequency.value=1500;
+      const ng=audioCtx.createGain(); ng.gain.setValueAtTime(0.5,t0); ng.gain.exponentialRampToValueAtTime(0.001,t0+0.15);
+      n.connect(hp); hp.connect(ng); ng.connect(drumGain); n.start(t0); n.stop(t0+0.15);
+      const o=audioCtx.createOscillator(); o.type="triangle"; o.frequency.value=180;
+      const og=audioCtx.createGain(); og.gain.setValueAtTime(0.35,t0); og.gain.exponentialRampToValueAtTime(0.001,t0+0.09);
+      o.connect(og); og.connect(drumGain); o.start(t0); o.stop(t0+0.1);
+    }
+    function playHat(t0, accent){
+      const n=audioCtx.createBufferSource(); n.buffer=noiseBurst(0.05);
+      const hp=audioCtx.createBiquadFilter(); hp.type="highpass"; hp.frequency.value=7000;
+      const g=audioCtx.createGain(); g.gain.setValueAtTime(accent?0.18:0.09,t0); g.gain.exponentialRampToValueAtTime(0.001,t0+0.05);
+      n.connect(hp); hp.connect(g); g.connect(drumGain); n.start(t0); n.stop(t0+0.05);
+    }
+    function playPiano(freq,t0,dur){
+      const filt=audioCtx.createBiquadFilter(); filt.type="lowpass";
+      filt.frequency.setValueAtTime(5000,t0); filt.frequency.exponentialRampToValueAtTime(700,t0+dur*0.8);
+      filt.connect(pianoGain);
+      [{m:1,g:0.5,d:dur},{m:2,g:0.25,d:dur*0.6},{m:3,g:0.12,d:dur*0.4},{m:4,g:0.06,d:dur*0.25}].forEach(h=>{
+        const o=audioCtx.createOscillator(); o.type="sine"; o.frequency.value=freq*h.m;
+        const g=audioCtx.createGain(); g.gain.setValueAtTime(0,t0); g.gain.linearRampToValueAtTime(h.g,t0+0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001,t0+h.d);
+        o.connect(g); g.connect(filt); o.start(t0); o.stop(t0+h.d+0.05);
+      });
+    }
+    function playSax(freq,t0,dur){
+      const o=audioCtx.createOscillator(); o.type="sawtooth"; o.frequency.setValueAtTime(freq,t0);
+      const v=audioCtx.createOscillator(); v.type="sine"; v.frequency.value=5.5;
+      const vg=audioCtx.createGain(); vg.gain.value=freq*0.012; v.connect(vg); vg.connect(o.frequency);
+      const filt=audioCtx.createBiquadFilter(); filt.type="bandpass"; filt.frequency.value=freq*2.2; filt.Q.value=3;
+      const g=audioCtx.createGain(); g.gain.setValueAtTime(0,t0); g.gain.linearRampToValueAtTime(0.55,t0+0.07);
+      g.gain.setValueAtTime(0.55,t0+dur*0.65); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+      o.connect(filt); filt.connect(g); g.connect(saxGain);
+      o.start(t0); v.start(t0); o.stop(t0+dur+0.1); v.stop(t0+dur+0.1);
+    }
+    function playSax2(freq,t0,dur){
+      const o=audioCtx.createOscillator(); o.type="sawtooth";
+      o.frequency.setValueAtTime(freq*0.94,t0); o.frequency.exponentialRampToValueAtTime(freq,t0+0.09);
+      o.frequency.setValueAtTime(freq,t0+dur*0.8); o.frequency.exponentialRampToValueAtTime(freq*0.92,t0+dur);
+      const v=audioCtx.createOscillator(); v.type="sine"; v.frequency.value=5.8;
+      const vg=audioCtx.createGain(); vg.gain.setValueAtTime(0,t0); vg.gain.linearRampToValueAtTime(freq*0.018,t0+0.25);
+      v.connect(vg); vg.connect(o.frequency);
+      const filt=audioCtx.createBiquadFilter(); filt.type="bandpass"; filt.frequency.value=freq*2.4; filt.Q.value=4;
+      const g=audioCtx.createGain(); g.gain.setValueAtTime(0,t0); g.gain.linearRampToValueAtTime(0.5,t0+0.1);
+      g.gain.linearRampToValueAtTime(0.62,t0+dur*0.5); g.gain.setValueAtTime(0.62,t0+dur*0.75);
+      g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+      o.connect(filt); filt.connect(g); g.connect(sax2Gain);
+      o.start(t0); v.start(t0); o.stop(t0+dur+0.15); v.stop(t0+dur+0.15);
+    }
+
+    function scheduleStep(step,t0,rawIndex){
+      const src=audioCtx.createBufferSource(); src.buffer=getGuitarBuffer(MUSIC_LOOP[step]);
+      const g=audioCtx.createGain(); g.gain.value=1; src.connect(g); g.connect(guitarGain); src.start(t0);
+      const beat=DRUM_PATTERN[step%DRUM_PATTERN.length];
+      if(beat.kick) playKick(t0); if(beat.snare) playSnare(t0); if(beat.hat) playHat(t0, step%4===0);
+      if(step%4===0){
+        const cd=(MUSIC_STEP_MS/1000)*4*0.95;
+        [MUSIC_LOOP[step],MUSIC_LOOP[step+1],MUSIC_LOOP[step+2]].forEach(f=>playPiano(f,t0,cd));
+      }
+      const s1=SAX_PATTERN[step]; if(s1) playSax(s1.freq,t0,s1.dur);
+      const s2=EXPRESSIVE_SAX_PATTERN[rawIndex%EXPRESSIVE_SAX_LOOP_STEPS]; if(s2) playSax2(s2.freq,t0,s2.dur);
+      const delayMs=Math.max(0,(t0-audioCtx.currentTime)*1000);
+      setTimeout(()=>{ stepListeners.forEach(cb=>{ try{ cb(step); }catch(e){} }); }, delayMs);
+    }
+    function scheduler(){
+      while(nextNoteTime < audioCtx.currentTime + SCHEDULE_AHEAD_S){
+        const raw=musicStepIndex, step=raw%MUSIC_LOOP.length;
+        scheduleStep(step,nextNoteTime,raw);
+        nextNoteTime += MUSIC_STEP_MS/1000; musicStepIndex++;
+      }
+    }
+
+    function start(){
+      ensureAudio(); if(!audioCtx) return;
+      if(audioCtx.state==="suspended") audioCtx.resume();
+      if(playing) return;
+      playing=true; nextNoteTime=audioCtx.currentTime+0.05; scheduler();
+      musicTimer=setInterval(scheduler, LOOKAHEAD_MS);
+    }
+    function stop(){ playing=false; clearInterval(musicTimer); musicTimer=null; }
+    function toggle(){ if(playing) stop(); else start(); return playing; }
+    function isPlaying(){ return playing; }
+    function seekTo(i){ const n=MUSIC_LOOP.length; musicStepIndex = ((Math.round(i)%n)+n)%n; }
+    function getStep(){ return musicStepIndex % MUSIC_LOOP.length; }
+    function onStep(cb){ stepListeners.push(cb); }
+    function getPattern(){
+      return {
+        stepCount: MUSIC_LOOP.length, stepMs: MUSIC_STEP_MS, chordNames: CHORD_NAMES.slice(),
+        guitarNotes: MUSIC_LOOP.slice(), drums: DRUM_PATTERN.map(b=>Object.assign({},b)),
+        sax: SAX_PATTERN.map(n=>n?Object.assign({},n):null)
+      };
+    }
+
+    return { start, stop, toggle, isPlaying, seekTo, getStep, onStep, getPattern };
+  })();
+
+  // ============================================================
+  // Markup templates — votes + guestbook
+  // ============================================================
+  function renderComment(c){
+    return `<div class="comment">
+      <div class="commentHead"><span class="commentName">${escapeHtml(c.name)}</span><span class="commentTime">${formatTime(c.ts)}</span></div>
+      <div class="commentText">${escapeHtml(c.text)}</div>
+    </div>`;
+  }
+
+  function renderCommentForm(){
+    const name = getViewerName();
+    if(!name){
+      return `<form id="nameForm" class="nameForm">
+        <p class="gateNote">Pick a name to sign the guestbook — it's permanent, so choose wisely.</p>
+        <div class="nameRow">
+          <input id="nameInput" class="nameInput" type="text" maxlength="40" placeholder="Your name" autocomplete="off" required />
+          <button type="submit" class="smallBtn">Sign in</button>
+        </div>
+      </form>`;
+    }
+    return `<form id="commentForm" class="commentForm">
+      <div class="signedAs">Signed in as <b>${escapeHtml(name)}</b></div>
+      <textarea id="commentInput" class="commentInput" maxlength="500" placeholder="Say something about the song…" ${readOnly?"disabled":""}></textarea>
+      <button type="submit" class="smallBtn" ${readOnly?"disabled":""}>Post</button>
+    </form>`;
+  }
+
+  function renderApp(s){
+    const myVote = getMyVote();
+    return `
+      <h1>GUITAR SONG DEMO</h1>
+
+      <div id="guitarWrap">
+      <svg id="guitar" width="130" height="300" viewBox="0 0 160 340">
+        <path d="M56,0 L104,0 L112,28 L48,28 Z" fill="#2a1c10" stroke="#160d06" stroke-width="2"/>
+        <circle cx="58" cy="9" r="4" fill="#c9c9c9"/><circle cx="58" cy="20" r="4" fill="#c9c9c9"/>
+        <circle cx="102" cy="9" r="4" fill="#c9c9c9"/><circle cx="102" cy="20" r="4" fill="#c9c9c9"/>
+        <rect x="68" y="26" width="24" height="128" fill="#3a2a1a" stroke="#20140a" stroke-width="2"/>
+        <g stroke="#5a4128" stroke-width="1.5">
+          <line x1="68" y1="46" x2="92" y2="46"/><line x1="68" y1="66" x2="92" y2="66"/>
+          <line x1="68" y1="86" x2="92" y2="86"/><line x1="68" y1="106" x2="92" y2="106"/>
+          <line x1="68" y1="126" x2="92" y2="126"/><line x1="68" y1="146" x2="92" y2="146"/>
+        </g>
+        <path d="M80,150 C50,150 25,175 25,205 C25,225 35,240 45,248 C30,258 20,275 20,300 C20,325 45,345 80,345 C115,345 140,325 140,300 C140,275 130,258 115,248 C125,240 135,225 135,205 C135,175 110,150 80,150 Z"
+              fill="#8a5a2e" stroke="#4a2f18" stroke-width="3" transform="translate(0,-15)"/>
+        <circle cx="80" cy="240" r="19" fill="#160d06" stroke="#4a2f18" stroke-width="3"/>
+        <rect x="63" y="278" width="34" height="9" rx="3" fill="#20140a"/>
+        <g class="strings">
+          <line class="string" x1="70" y1="2" x2="70" y2="282" stroke="#e8ebf5" stroke-width="1"/>
+          <line class="string" x1="74.4" y1="2" x2="74.4" y2="282" stroke="#e8ebf5" stroke-width="1"/>
+          <line class="string" x1="78.8" y1="2" x2="78.8" y2="282" stroke="#e8ebf5" stroke-width="1"/>
+          <line class="string" x1="83.2" y1="2" x2="83.2" y2="282" stroke="#e8ebf5" stroke-width="1"/>
+          <line class="string" x1="87.6" y1="2" x2="87.6" y2="282" stroke="#e8ebf5" stroke-width="1"/>
+          <line class="string" x1="92" y1="2" x2="92" y2="282" stroke="#e8ebf5" stroke-width="1"/>
+        </g>
+      </svg>
+      </div>
+
+      <button id="btn">▶ Play the song</button>
+
+      <div id="timelineWrap">
+        <div id="timelineLabel">SCROLL THROUGH THE SONG — click a step to jump there</div>
+        <div id="timeline"></div>
+        <div id="legend">
+          <span><b class="on-dot">●</b> kick</span>
+          <span><b>■</b> snare</span>
+          <span><b>·</b> hat</span>
+          <span><b>♪</b> piano chord</span>
+          <span><b style="color:#f472b6">🎷</b> sax</span>
+        </div>
+      </div>
+
+      <div class="votes">
+        <button id="likeBtn" class="voteBtn like${myVote==="like"?" active":""}" ${readOnly?"disabled":""}>
+          <span class="voteIcon">▲</span><span class="voteLabel">Like</span><span class="voteCount">${s.likes}</span>
+        </button>
+        <button id="dislikeBtn" class="voteBtn dislike${myVote==="dislike"?" active":""}" ${readOnly?"disabled":""}>
+          <span class="voteIcon">▼</span><span class="voteLabel">Dislike</span><span class="voteCount">${s.dislikes}</span>
+        </button>
+      </div>
+
+      ${readOnly ? '<p class="readonlyNote">You\'re viewing a read-only copy of this page — reactions and comments aren\'t available here.</p>' : ""}
+
+      <div class="guestbook">
+        <h2 class="sectionTitle">GUESTBOOK</h2>
+        ${readOnly ? "" : renderCommentForm()}
+        <div class="commentList">
+          ${s.comments.length ? s.comments.map(renderComment).join("") : '<p class="emptyNote">No one\'s signed the guestbook yet — be the first.</p>'}
+        </div>
+      </div>
+    `;
+  }
+
+  // ============================================================
+  // Full standalone document, for every other viewer to load —
+  // rebuilt from ENGINE's own source via toString() so it's always
+  // byte-identical to how this view itself was built.
+  // ============================================================
+  function renderFullDocument(s){
+    const safeState = JSON.stringify(s).replace(/</g, "\\u003c");
+    return '<!doctype html>\n<html lang="en"><head>' +
+      '<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">' +
+      '<title>Guitar Song Demo</title></head><body>' +
+      '<div id="app"></div>' +
+      '<script>let state = ' + safeState + ';\n(' + ENGINE.toString() + ')();<' + '/script>' +
+      '</body></html>';
+  }
+
+  // ============================================================
+  // Publishing — every like/dislike/comment republishes the whole page
+  // so every open viewer reloads to the new shared state.
+  // ============================================================
+  async function publishState(newState){
+    let artifact = null;
+    try{ artifact = await window.__noHost.use("artifact"); }catch(e){}
+    if(!artifact){
+      state = newState;
+      render();
+      return;
+    }
+    try{
+      await artifact.publish(renderFullDocument(newState));
+    }catch(err){
+      if(err && (err.code === "not_writer" || err.code === "not_granted")){
+        readOnly = true;
+        render();
+      }else if(err && err.code === "conflict"){
+        // a reload to the winning version is already underway
+      }else{
+        render();
+      }
+    }
+  }
+
+  // ============================================================
+  // Wiring
+  // ============================================================
+  let cells = [];
+
+  function buildTimeline(){
+    const timelineEl = document.getElementById("timeline");
+    if(!timelineEl) return;
+    timelineEl.innerHTML = "";
+    cells = [];
+    const pattern = Song.getPattern();
+    for(let i=0; i<pattern.stepCount; i++){
+      const beat = pattern.drums[i] || {};
+      const sax = pattern.sax[i];
+      const isChordStart = i % 4 === 0;
+
+      const cell = document.createElement("div");
+      cell.className = "step";
+      cell.innerHTML = `
+        <div class="chord">${isChordStart ? pattern.chordNames[i/4] : ""}</div>
+        <div class="idx">${i+1}</div>
+        <div class="icons">
+          <span class="${beat.kick ? "on" : "off"}">●</span>
+          <span class="${beat.snare ? "on" : "off"}">■</span>
+          <span class="${beat.hat ? "on" : "off"}">·</span>
+          ${isChordStart ? '<span class="on">♪</span>' : '<span class="off">♪</span>'}
+          <span class="sax" style="opacity:${sax ? 1 : .15}">🎷</span>
+        </div>
+      `;
+      cell.addEventListener("click", ()=>{ Song.seekTo(i); highlightStep(i); });
+      timelineEl.appendChild(cell);
+      cells.push(cell);
+    }
+  }
+
+  function highlightStep(i){
+    cells.forEach((c,idx)=> c.classList.toggle("active", idx === i));
+    const active = cells[i];
+    if(active) active.scrollIntoView({ behavior:"smooth", inline:"center", block:"nearest" });
+  }
+
+  function syncTransport(){
+    const wrap = document.getElementById("guitarWrap");
+    const btn = document.getElementById("btn");
+    if(!wrap || !btn) return;
+    const playing = Song.isPlaying();
+    wrap.classList.toggle("playing", playing);
+    btn.classList.toggle("playing", playing);
+    btn.textContent = playing ? "⏸ Stop" : "▶ Play the song";
+  }
+
+  function render(){
+    document.getElementById("app").innerHTML = renderApp(state);
+    buildTimeline();
+    highlightStep(Song.getStep());
+    bindHandlers();
+  }
+
+  function bindHandlers(){
+    syncTransport();
+
+    const btn = document.getElementById("btn");
+    if(btn) btn.addEventListener("click", ()=>{ Song.toggle(); syncTransport(); });
+
+    const likeBtn = document.getElementById("likeBtn");
+    if(likeBtn) likeBtn.addEventListener("click", ()=> vote("like"));
+    const dislikeBtn = document.getElementById("dislikeBtn");
+    if(dislikeBtn) dislikeBtn.addEventListener("click", ()=> vote("dislike"));
+
+    const nameForm = document.getElementById("nameForm");
+    if(nameForm) nameForm.addEventListener("submit", (e)=>{
+      e.preventDefault();
+      const input = document.getElementById("nameInput");
+      const name = (input.value || "").trim().slice(0,40);
+      if(!name) return;
+      setLs("guitarSongName", name);
+      render();
+    });
+
+    const commentForm = document.getElementById("commentForm");
+    if(commentForm) commentForm.addEventListener("submit", (e)=>{
+      e.preventDefault();
+      if(readOnly) return;
+      const ta = document.getElementById("commentInput");
+      const text = (ta.value || "").trim().slice(0,500);
+      if(!text) return;
+      const submitBtn = commentForm.querySelector("button[type=submit]");
+      ta.disabled = true; if(submitBtn) submitBtn.disabled = true;
+      const name = getViewerName();
+      let comments = [{ name, text, ts: Date.now() }].concat(state.comments);
+      if(comments.length > 200) comments = comments.slice(0,200);
+      publishState(Object.assign({}, state, { comments }));
+    });
+  }
+
+  function vote(kind){
+    if(readOnly) return;
+    const current = getMyVote();
+    if(current === kind) return;
+    const next = Object.assign({}, state);
+    if(current === "like") next.likes = Math.max(0, next.likes - 1);
+    if(current === "dislike") next.dislikes = Math.max(0, next.dislikes - 1);
+    if(kind === "like") next.likes++;
+    if(kind === "dislike") next.dislikes++;
+    setLs("guitarSongVote", kind);
+    publishState(next);
+  }
+
+  Song.onStep((step)=> highlightStep(step % 16));
+
+  // inject the stylesheet once, then do the first render
+  const styleEl = document.createElement("style");
+  styleEl.textContent = css();
+  document.head.appendChild(styleEl);
+  render();
+}
+
+ENGINE();
+</script>
+</body>
+</html>

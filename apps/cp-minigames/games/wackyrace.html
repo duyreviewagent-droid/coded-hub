@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-minigames", "home": "/coded-hub/", "apps": [{"id": "cp-minigames", "pad": {"left": "arrows", "buttons": [["Space", "SPACE"], ["ShiftLeft", "SHIFT", "hold"], ["Enter", "OK"]]}}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Tap Race</title>
+<style>
+:root{
+  --bg-1:#070912; --bg-2:#0d1224;
+  --panel:rgba(255,255,255,0.05); --panel-border:rgba(255,255,255,0.09);
+  --text:#eef1ff; --sub:#8b93b8;
+  --accent:#5ee7ff; --accent2:#c084fc;
+  --good:#4ade80; --bad:#f87171; --gold:#fbbf24;
+  --shadow:0 10px 30px rgba(0,0,0,0.45);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  margin:0; font-family:'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  background:
+    radial-gradient(circle at 15% 0%, #1a2350 0%, transparent 45%),
+    radial-gradient(circle at 85% 100%, #2a1548 0%, transparent 45%),
+    linear-gradient(180deg, var(--bg-1), var(--bg-2));
+  color:var(--text); overflow:hidden; height:100vh; display:flex; flex-direction:column; user-select:none;
+}
+#app{ display:flex; flex-direction:column; height:100%; max-width:900px; margin:0 auto; width:100%; position:relative; }
+#topbar{ display:flex; align-items:center; gap:10px; padding:12px 14px; background:linear-gradient(180deg, rgba(255,255,255,0.04), transparent); border-bottom:1px solid var(--panel-border); flex-shrink:0; position:relative; z-index:20; }
+#titleText{ font-size:15px; font-weight:800; letter-spacing:3px; margin:0; flex:1; text-align:center; background:linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.iconBtn{ background:var(--panel); border:1px solid var(--panel-border); color:var(--text); width:36px;height:36px; border-radius:10px; font-size:16px; display:flex;align-items:center;justify-content:center; cursor:pointer; text-decoration:none; flex-shrink:0; transition:transform .12s ease; }
+.iconBtn:active{ transform:scale(0.9); }
+.iconBtn.muted{ opacity:0.4; }
+#saveFlash{ position:absolute; top:52px; right:14px; background:rgba(74,222,128,0.15); border:1px solid rgba(74,222,128,0.4); color:var(--good); font-size:11px; font-weight:700; letter-spacing:1px; padding:4px 10px; border-radius:20px; opacity:0; pointer-events:none; transform:translateY(-6px); transition:opacity .3s ease, transform .3s ease; z-index:30; }
+#saveFlash.show{ opacity:1; transform:translateY(0); }
+main{ flex:1; position:relative; padding:16px; overflow-y:auto; display:flex; flex-direction:column; min-height:0; }
+.hud{ display:flex; justify-content:space-between; align-items:center; padding:4px 4px 14px; font-size:13px; color:var(--sub); flex-wrap:wrap; gap:8px; }
+.hud .stat{ background:var(--panel); border:1px solid var(--panel-border); padding:6px 12px; border-radius:10px; }
+.hud .stat b{ color:var(--text); font-size:15px; }
+.stage{ flex:1; position:relative; border-radius:20px; border:1px solid var(--panel-border); background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.15)); overflow:hidden; box-shadow:inset 0 0 40px rgba(0,0,0,0.3); min-height:280px; display:flex; flex-direction:column; padding:16px; gap:14px; }
+.overlay{ position:absolute; inset:0; background:rgba(6,8,18,0.72); backdrop-filter:blur(4px); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; padding:20px; z-index:15; }
+.overlay.hidden{ display:none; }
+.overlay h2{ margin:0; font-size:22px; }
+.overlay p{ margin:0; color:var(--sub); font-size:13px; max-width:340px; }
+.overlay .bigScore{ font-size:40px; font-weight:800; color:var(--gold); margin:4px 0; text-shadow:0 0 20px rgba(251,191,36,0.4); }
+.btn{ background:linear-gradient(135deg, var(--accent), var(--accent2)); color:#0a0e1c; border:none; font-weight:800; font-size:14px; padding:12px 26px; border-radius:14px; cursor:pointer; box-shadow:0 6px 18px rgba(94,231,255,0.25); transition:transform .12s ease; letter-spacing:.4px; }
+.btn:active{ transform:scale(0.95); }
+.btn.secondary{ background:var(--panel); color:var(--text); border:1px solid var(--panel-border); box-shadow:none; }
+.particle{ position:absolute; width:6px; height:6px; border-radius:50%; pointer-events:none; }
+::-webkit-scrollbar{ width:0; height:0; }
+  /* MOBILE-HARDENING */
+  input, textarea, select { font-size:16px; }
+  button, a, .btn, .iconBtn { touch-action: manipulation; }
+  #topbar { padding-top: calc(12px + env(safe-area-inset-top)); }
+  #app { padding-bottom: env(safe-area-inset-bottom); }
+  @media (max-width:480px){
+    .overlay h2{ font-size:19px; }
+    .overlay .bigScore{ font-size:32px; }
+    .btn{ padding:13px 22px; font-size:14px; }
+  }
+
+/* wacky race specific */
+.raceTrack{ position:relative; height:34px; border-radius:10px; background:rgba(255,255,255,0.05); border:1px solid var(--panel-border); overflow:hidden; }
+.raceTrack .finishFlag{ position:absolute; right:4px; top:50%; transform:translateY(-50%); font-size:16px; z-index:2; }
+.raceFill{ position:absolute; left:0; top:0; bottom:0; width:0%; border-radius:10px; }
+.raceFill.playerFill{ background:linear-gradient(90deg, rgba(94,231,255,0.35), rgba(94,231,255,0.15)); }
+.raceFill.cpuFill{ background:linear-gradient(90deg, rgba(248,113,113,0.35), rgba(248,113,113,0.15)); }
+.racer{ position:absolute; top:50%; font-size:20px; transform:translate(-50%,-50%); left:0%; z-index:3; transition:left .25s cubic-bezier(.2,.8,.3,1); }
+.racer.stumbling{ animation: stumbleAnim 0.4s ease; }
+@keyframes stumbleAnim{ 0%,100%{transform:translate(-50%,-50%);} 30%{transform:translate(-50%,-50%) rotate(-18deg) translateY(3px);} 60%{transform:translate(-50%,-50%) rotate(10deg);} }
+#promptArea{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; min-height:180px; }
+#promptGlyph{ font-size:52px; font-weight:800; min-height:60px; display:flex; align-items:center; justify-content:center; }
+#promptLabel{ font-size:13px; color:var(--sub); letter-spacing:2px; font-weight:700; text-align:center; }
+.dpad{ display:grid; grid-template-columns:64px 64px 64px; grid-template-rows:56px 56px; gap:8px; justify-content:center; }
+.dbtn{ background:var(--panel); border:1px solid var(--panel-border); border-radius:12px; color:var(--text); font-size:24px; display:flex; align-items:center; justify-content:center; touch-action:manipulation; min-width:44px; min-height:44px; }
+.dbtn:active{ transform:scale(0.9); background:rgba(94,231,255,0.2); }
+.dUp{ grid-column:2; grid-row:1; }
+.dLeft{ grid-column:1; grid-row:2; }
+.dRight{ grid-column:3; grid-row:2; }
+.dDown{ grid-column:2; grid-row:2; }
+.colorRow{ display:flex; gap:12px; }
+.cbtn{ width:78px; height:78px; border-radius:16px; border:2px solid rgba(255,255,255,0.2); font-weight:800; font-size:12px; color:#0a0e1c; display:flex; align-items:center; justify-content:center; touch-action:manipulation; }
+.cbtn:active{ transform:scale(0.9); }
+#tapNowBtn{ width:200px; height:110px; max-width:70vw; border-radius:18px; border:none; font-weight:800; font-size:20px; touch-action:manipulation; background:var(--panel); border:1px solid var(--panel-border); color:var(--sub); transition:background .1s ease, color .1s ease, transform .1s ease; }
+#tapNowBtn.go{ background:linear-gradient(135deg, var(--good), #22c55e); color:#052e14; }
+#tapNowBtn:active{ transform:scale(0.94); }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <a class="iconBtn" href="../index.html" aria-label="Back to Minigames">←</a>
+    <h1 id="titleText">TAP RACE</h1>
+    <button id="musicBtn" class="iconBtn" aria-label="Toggle music">🎵</button>
+    <button id="sfxBtn" class="iconBtn" aria-label="Toggle sound effects">🔊</button>
+    <div id="saveFlash">SAVED</div>
+  </header>
+  <main>
+    <div class="hud">
+      <div class="stat">PROMPT <b id="promptStat">0/12</b></div>
+      <div class="stat">TIME <b id="timeStat">0.0s</b></div>
+      <div class="stat">BEST <b id="bestStat">–</b></div>
+    </div>
+    <div class="stage" id="stage">
+      <div class="raceTrack" id="playerTrack">
+        <div class="raceFill playerFill" id="playerFill"></div>
+        <div class="finishFlag">🏁</div>
+        <div class="racer" id="playerRacer">🏃</div>
+      </div>
+      <div class="raceTrack" id="cpuTrack">
+        <div class="raceFill cpuFill" id="cpuFill"></div>
+        <div class="finishFlag">🏁</div>
+        <div class="racer" id="cpuRacer">🤖</div>
+      </div>
+      <div id="promptArea">
+        <div id="promptLabel">GET READY</div>
+        <div id="promptGlyph">🏁</div>
+        <div id="inputZone"></div>
+      </div>
+      <div class="overlay" id="startOverlay">
+        <h2>🏁 Tap Race</h2>
+        <p>Respond to each prompt as fast as you can — an arrow, a matching color, or a surprise "TAP NOW!" — to sprint ahead. Mess one up and you'll stumble, costing precious time. Beat the CPU and set your fastest course time!</p>
+        <button class="btn" id="startBtn">Start</button>
+      </div>
+      <div class="overlay hidden" id="overOverlay">
+        <h2 id="overTitle">You Win!</h2>
+        <div class="bigScore" id="finalScore">0.0s</div>
+        <p id="bestText">Best: –</p>
+        <button class="btn" id="retryBtn">Play Again</button>
+        <a class="btn secondary" href="../index.html">Home</a>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+const Audio1 = (function(){
+  let ctx = null, master, musicGain, sfxGain;
+  let musicMuted = false, sfxMuted = false;
+  let musicVol = 0.3, sfxVol = 0.6;
+  let musicPlaying = false;
+  let schedulerTimer = null;
+  let nextStepTime = 0, stepCounter = 0;
+  const stepDur = 60 / 100 / 4; // 100bpm 16th notes
+
+  const chords = [
+    { root: 220.00, notes: [220.00, 261.63, 329.63] }, // Am
+    { root: 174.61, notes: [174.61, 220.00, 261.63] }, // F
+    { root: 261.63, notes: [261.63, 329.63, 392.00] }, // C
+    { root: 196.00, notes: [196.00, 246.94, 293.66] }, // G
+  ];
+
+  function ensure(){
+    if(ctx) return;
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain(); master.gain.value = 1; master.connect(ctx.destination);
+    musicGain = ctx.createGain(); musicGain.gain.value = musicMuted ? 0 : musicVol; musicGain.connect(master);
+    sfxGain = ctx.createGain(); sfxGain.gain.value = sfxMuted ? 0 : sfxVol; sfxGain.connect(master);
+  }
+  function resume(){ ensure(); if(ctx.state === 'suspended') ctx.resume(); }
+
+  function playTone(when, freq, dur, type, vol, gainNode, slideTo){
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, when);
+    if(slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), when + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0005, vol), when + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    osc.connect(g); g.connect(gainNode);
+    osc.start(when); osc.stop(when + dur + 0.03);
+  }
+  function playNoise(when, dur, vol, gainNode){
+    const bufferSize = Math.floor(ctx.sampleRate * dur);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for(let i=0;i<bufferSize;i++){ data[i] = (Math.random()*2-1) * (1 - i/bufferSize); }
+    const src = ctx.createBufferSource(); src.buffer = buffer;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, when);
+    g.gain.exponentialRampToValueAtTime(0.0005, when + dur);
+    src.connect(g); g.connect(gainNode);
+    src.start(when);
+  }
+  function tone(opts){
+    ensure();
+    const when = ctx.currentTime + (opts.start || 0);
+    playTone(when, opts.freq, opts.dur !== undefined ? opts.dur : 0.15, opts.type || 'sine', opts.vol !== undefined ? opts.vol : 0.4, sfxGain, opts.slideTo);
+  }
+  function noise(opts){
+    ensure();
+    const when = ctx.currentTime + (opts.start || 0);
+    playNoise(when, opts.dur !== undefined ? opts.dur : 0.2, opts.vol !== undefined ? opts.vol : 0.4, sfxGain);
+  }
+
+  const sfx = {
+    click(){ tone({freq:700, dur:0.05, type:'square', vol:0.22}); },
+    select(){ tone({freq:340, dur:0.06, type:'sine', vol:0.22}); },
+    success(){ [523.25,659.25,783.99].forEach((f,i)=>tone({freq:f, start:i*0.08, dur:0.15, type:'triangle', vol:0.28})); },
+    fail(){ tone({freq:220, slideTo:80, dur:0.25, type:'sawtooth', vol:0.28}); },
+    win(){ [523.25,659.25,783.99,1046.5].forEach((f,i)=>tone({freq:f, start:i*0.1, dur:0.2, type:'triangle', vol:0.32})); },
+    gameOver(){ [392,329.63,261.63,196].forEach((f,i)=>tone({freq:f, start:i*0.12, dur:0.18, type:'sawtooth', vol:0.28})); },
+    countdownGo(){ tone({freq:880, dur:0.2, type:'square', vol:0.32}); },
+    perfect(){ tone({freq:1046.5, dur:0.09, type:'triangle', vol:0.32}); },
+    hit(){ tone({freq:660, dur:0.07, type:'triangle', vol:0.24}); },
+    stumble(){ tone({freq:170, slideTo:60, dur:0.22, type:'sawtooth', vol:0.26}); },
+    go(){ tone({freq:900, dur:0.12, type:'square', vol:0.3}); },
+  };
+
+  function scheduleStep(idx, when){
+    const barIndex = Math.floor(idx/16) % chords.length;
+    const chord = chords[barIndex];
+    const pos = idx % 16;
+    if(pos === 0) chord.notes.forEach(f => playTone(when, f, stepDur*15.2, 'sine', 0.05, musicGain));
+    if(pos === 0 || pos === 8) playTone(when, chord.root/2, stepDur*3.4, 'triangle', 0.11, musicGain);
+    if(pos % 2 === 0){
+      const arpIdx = (pos/2) % chord.notes.length;
+      playTone(when, chord.notes[arpIdx]*2, stepDur*0.85, 'triangle', 0.07, musicGain);
+    }
+  }
+  function schedulerTick(){
+    while(nextStepTime < ctx.currentTime + 0.2){
+      scheduleStep(stepCounter, nextStepTime);
+      nextStepTime += stepDur;
+      stepCounter++;
+    }
+  }
+  function startMusic(){
+    ensure(); resume();
+    if(musicPlaying) return;
+    musicPlaying = true;
+    stepCounter = 0;
+    nextStepTime = ctx.currentTime + 0.1;
+    schedulerTick();
+    schedulerTimer = setInterval(schedulerTick, 50);
+  }
+  function stopMusic(){ musicPlaying = false; if(schedulerTimer){ clearInterval(schedulerTimer); schedulerTimer = null; } }
+  function setMusicMuted(m){ musicMuted = m; if(musicGain) musicGain.gain.value = m ? 0 : musicVol; }
+  function setSfxMuted(m){ sfxMuted = m; if(sfxGain) sfxGain.gain.value = m ? 0 : sfxVol; }
+
+  return { ensure, resume, sfx, startMusic, stopMusic, setMusicMuted, setSfxMuted };
+})();
+
+let musicOn = true, sfxOn = true;
+document.getElementById('musicBtn').addEventListener('click', ()=>{
+  Audio1.resume();
+  musicOn = !musicOn;
+  Audio1.setMusicMuted(!musicOn);
+  document.getElementById('musicBtn').classList.toggle('muted', !musicOn);
+  document.getElementById('musicBtn').textContent = musicOn ? '🎵' : '🔇';
+});
+document.getElementById('sfxBtn').addEventListener('click', ()=>{
+  Audio1.resume();
+  sfxOn = !sfxOn;
+  Audio1.setSfxMuted(!sfxOn);
+  document.getElementById('sfxBtn').classList.toggle('muted', !sfxOn);
+  if(sfxOn) Audio1.sfx.click();
+});
+let musicStarted = false;
+function kickstartAudio(){
+  if(musicStarted) return;
+  musicStarted = true;
+  Audio1.resume();
+  Audio1.startMusic();
+  window.removeEventListener('pointerdown', kickstartAudio);
+  window.removeEventListener('keydown', kickstartAudio);
+}
+window.addEventListener('pointerdown', kickstartAudio, {once:true});
+window.addEventListener('keydown', kickstartAudio, {once:true});
+
+const SAVE_KEY = 'minigames-save-v1';
+function loadAll(){ try{ return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; }catch(e){ return {}; } }
+function saveField(field, value){
+  const all = loadAll();
+  all[field] = value;
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(all)); }catch(e){}
+}
+let dirty = false;
+function markDirty(){ dirty = true; }
+function flashSaved(){
+  const el = document.getElementById('saveFlash');
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), 1400);
+}
+setInterval(()=>{ if(dirty){ dirty = false; flashSaved(); } }, 30000);
+
+function burstParticles(container, x, y, color, count){
+  count = count || 10;
+  for(let i=0;i<count;i++){
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = x+'px'; p.style.top = y+'px';
+    p.style.background = color; p.style.boxShadow = '0 0 6px '+color;
+    container.appendChild(p);
+    const angle = Math.random()*Math.PI*2;
+    const dist = 30 + Math.random()*50;
+    const dx = Math.cos(angle)*dist, dy = Math.sin(angle)*dist;
+    const dur = 400 + Math.random()*300;
+    p.animate([
+      { transform:'translate(0,0) scale(1)', opacity:1 },
+      { transform:`translate(${dx}px, ${dy}px) scale(0)`, opacity:0 }
+    ], { duration:dur, easing:'cubic-bezier(.2,.7,.3,1)' });
+    setTimeout(()=>p.remove(), dur+50);
+  }
+}
+
+// ---------------- Tap Race game ----------------
+const stage = document.getElementById('stage');
+const playerFill = document.getElementById('playerFill');
+const cpuFill = document.getElementById('cpuFill');
+const playerRacer = document.getElementById('playerRacer');
+const cpuRacer = document.getElementById('cpuRacer');
+const promptGlyph = document.getElementById('promptGlyph');
+const promptLabel = document.getElementById('promptLabel');
+const inputZone = document.getElementById('inputZone');
+const promptStat = document.getElementById('promptStat');
+const timeStat = document.getElementById('timeStat');
+const bestStat = document.getElementById('bestStat');
+const startOverlay = document.getElementById('startOverlay');
+const overOverlay = document.getElementById('overOverlay');
+const overTitle = document.getElementById('overTitle');
+const finalScore = document.getElementById('finalScore');
+const bestText = document.getElementById('bestText');
+const startBtn = document.getElementById('startBtn');
+const retryBtn = document.getElementById('retryBtn');
+
+const N_PROMPTS = 12;
+const RESPONSE_WINDOW_MS = 1600;
+const GAP_MS = 260;
+const STUMBLE_MS = 550;
+
+let best = loadAll().wackyrace;
+if(best !== undefined && best !== null){ bestStat.textContent = best.toFixed(1)+'s'; }
+
+let running = false;
+let promptIndex = 0;
+let promptsCompleted = 0;
+let raceStartPerf = 0;
+let cpuTime = 10;
+let currentPrompt = null;
+let timerInterval = null;
+
+const ARROWS = [
+  { dir:'up', glyph:'⬆️' },
+  { dir:'down', glyph:'⬇️' },
+  { dir:'left', glyph:'⬅️' },
+  { dir:'right', glyph:'➡️' },
+];
+const COLORS = [
+  { id:'red', label:'RED', hex:'#f87171' },
+  { id:'green', label:'GREEN', hex:'#4ade80' },
+  { id:'blue', label:'BLUE', hex:'#5ee7ff' },
+  { id:'yellow', label:'YELLOW', hex:'#fbbf24' },
+];
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+
+function updateProgress(){
+  const pct = (promptsCompleted / N_PROMPTS) * 100;
+  playerFill.style.width = pct + '%';
+  playerRacer.style.left = pct + '%';
+  promptStat.textContent = promptsCompleted + '/' + N_PROMPTS;
+}
+
+function clearInputZone(){
+  inputZone.innerHTML = '';
+}
+
+function buildArrowPrompt(){
+  const target = ARROWS[Math.floor(Math.random()*ARROWS.length)];
+  promptGlyph.textContent = target.glyph;
+  promptLabel.textContent = 'TAP THE MATCHING ARROW';
+  clearInputZone();
+  const dpad = document.createElement('div');
+  dpad.className = 'dpad';
+  ARROWS.forEach(a=>{
+    const btn = document.createElement('div');
+    btn.className = 'dbtn d' + a.dir.charAt(0).toUpperCase()+a.dir.slice(1);
+    btn.textContent = { up:'⬆️', down:'⬇️', left:'⬅️', right:'➡️' }[a.dir];
+    btn.addEventListener('pointerdown', (e)=>{ e.preventDefault(); handleAnswer(a.dir === target.dir); });
+    dpad.appendChild(btn);
+  });
+  inputZone.appendChild(dpad);
+  return { type:'arrow', answer:target.dir };
+}
+
+function buildColorPrompt(){
+  const target = COLORS[Math.floor(Math.random()*COLORS.length)];
+  promptGlyph.innerHTML = '<span style="display:inline-block;width:44px;height:44px;border-radius:50%;background:'+target.hex+';box-shadow:0 0 16px '+target.hex+'"></span>';
+  promptLabel.textContent = 'TAP THE MATCHING COLOR';
+  clearInputZone();
+  const row = document.createElement('div');
+  row.className = 'colorRow';
+  shuffle(COLORS).forEach(c=>{
+    const btn = document.createElement('div');
+    btn.className = 'cbtn';
+    btn.style.background = c.hex;
+    btn.textContent = c.label;
+    btn.addEventListener('pointerdown', (e)=>{ e.preventDefault(); handleAnswer(c.id === target.id); });
+    row.appendChild(btn);
+  });
+  inputZone.appendChild(row);
+  return { type:'color', answer:target.id };
+}
+
+function buildTapNowPrompt(){
+  promptGlyph.textContent = '⏳';
+  promptLabel.textContent = 'WAIT FOR IT...';
+  clearInputZone();
+  const btn = document.createElement('button');
+  btn.id = 'tapNowBtn';
+  btn.textContent = 'WAIT...';
+  btn.addEventListener('pointerdown', (e)=>{
+    e.preventDefault();
+    if(currentPrompt.resolved) return;
+    if(!currentPrompt.goShown){
+      handleAnswer(false); // false start
+    } else {
+      handleAnswer(true);
+    }
+  });
+  inputZone.appendChild(btn);
+  const waitMs = 700 + Math.random()*1300;
+  const waitTimer = setTimeout(()=>{
+    if(!running || currentPrompt.resolved) return;
+    currentPrompt.goShown = true;
+    currentPrompt.goAt = performance.now();
+    promptGlyph.textContent = '⚡';
+    promptLabel.textContent = 'TAP NOW!';
+    btn.classList.add('go');
+    btn.textContent = 'TAP!';
+    if(sfxOn) Audio1.sfx.go();
+    currentPrompt.deadlineTimer = setTimeout(()=>{ if(!currentPrompt.resolved) handleAnswer(false); }, 1000);
+  }, waitMs);
+  return { type:'tapnow', answer:true, goShown:false, waitTimer };
+}
+
+function pickPromptType(){
+  const r = Math.random();
+  if(r < 0.38) return 'arrow';
+  if(r < 0.72) return 'color';
+  return 'tapnow';
+}
+
+function handleAnswer(correct){
+  if(!currentPrompt || currentPrompt.resolved) return;
+  currentPrompt.resolved = true;
+  if(currentPrompt.deadlineTimer) clearTimeout(currentPrompt.deadlineTimer);
+  if(currentPrompt.waitTimer) clearTimeout(currentPrompt.waitTimer);
+
+  promptsCompleted++;
+  updateProgress();
+
+  const rect = stage.getBoundingClientRect();
+  const racerRect = playerRacer.getBoundingClientRect();
+  if(correct){
+    if(sfxOn) Audio1.sfx.hit();
+    burstParticles(stage, racerRect.left-rect.left+10, racerRect.top-rect.top+10, '#5ee7ff', 8);
+  } else {
+    if(sfxOn) Audio1.sfx.stumble();
+    playerRacer.classList.add('stumbling');
+    setTimeout(()=>playerRacer.classList.remove('stumbling'), 400);
+    burstParticles(stage, racerRect.left-rect.left+10, racerRect.top-rect.top+10, '#f87171', 6);
+  }
+
+  if(promptsCompleted >= N_PROMPTS){
+    finishRace();
+    return;
+  }
+  const delay = GAP_MS + (correct ? 0 : STUMBLE_MS);
+  setTimeout(()=>nextPrompt(), delay);
+}
+
+function nextPrompt(){
+  if(!running) return;
+  promptIndex++;
+  const type = pickPromptType();
+  let built;
+  if(type === 'arrow') built = buildArrowPrompt();
+  else if(type === 'color') built = buildColorPrompt();
+  else built = buildTapNowPrompt();
+  built.resolved = false;
+  built.shownAt = performance.now();
+  currentPrompt = built;
+  if(type !== 'tapnow'){
+    currentPrompt.deadlineTimer = setTimeout(()=>{ if(!currentPrompt.resolved) handleAnswer(false); }, RESPONSE_WINDOW_MS);
+  }
+}
+
+function tickTimer(){
+  if(!running) return;
+  const elapsed = (performance.now() - raceStartPerf)/1000;
+  timeStat.textContent = elapsed.toFixed(1) + 's';
+}
+
+function startRace(){
+  startOverlay.classList.add('hidden');
+  overOverlay.classList.add('hidden');
+  promptIndex = 0;
+  promptsCompleted = 0;
+  updateProgress();
+  playerFill.style.width = '0%';
+  playerRacer.style.left = '0%';
+  cpuFill.style.transition = 'none';
+  cpuFill.style.width = '0%';
+  cpuRacer.style.transition = 'none';
+  cpuRacer.style.left = '0%';
+  cpuTime = 9 + Math.random()*3; // 9-12s steady cpu pace
+  promptGlyph.textContent = '3';
+  promptLabel.textContent = 'GET READY';
+  clearInputZone();
+  if(timerInterval) clearInterval(timerInterval);
+
+  let count = 3;
+  const countdown = setInterval(()=>{
+    count--;
+    if(count > 0){ promptGlyph.textContent = count; if(sfxOn) Audio1.sfx.click(); }
+    else {
+      clearInterval(countdown);
+      promptGlyph.textContent = 'GO!';
+      if(sfxOn) Audio1.sfx.countdownGo();
+      running = true;
+      raceStartPerf = performance.now();
+      requestAnimationFrame(()=>{
+        cpuFill.style.transition = 'width ' + cpuTime + 's linear';
+        cpuFill.style.width = '100%';
+        cpuRacer.style.transition = 'left ' + cpuTime + 's linear';
+        cpuRacer.style.left = '100%';
+      });
+      timerInterval = setInterval(tickTimer, 100);
+      setTimeout(()=>nextPrompt(), 400);
+    }
+  }, 500);
+}
+
+function finishRace(){
+  running = false;
+  if(timerInterval){ clearInterval(timerInterval); timerInterval = null; }
+  if(currentPrompt){
+    if(currentPrompt.deadlineTimer) clearTimeout(currentPrompt.deadlineTimer);
+    if(currentPrompt.waitTimer) clearTimeout(currentPrompt.waitTimer);
+  }
+  const playerTime = (performance.now() - raceStartPerf)/1000;
+  clearInputZone();
+  promptGlyph.textContent = '🏁';
+  promptLabel.textContent = 'FINISHED';
+  timeStat.textContent = playerTime.toFixed(1)+'s';
+
+  const won = playerTime <= cpuTime;
+  overTitle.textContent = won ? 'You Win the Race!' : 'CPU Wins the Race';
+  finalScore.textContent = playerTime.toFixed(1) + 's';
+  if(won && sfxOn) Audio1.sfx.win();
+  if(!won && sfxOn) Audio1.sfx.gameOver();
+
+  if(best === undefined || best === null || playerTime < best){
+    best = playerTime;
+    saveField('wackyrace', best);
+    markDirty();
+    bestStat.textContent = best.toFixed(1)+'s';
+  }
+  bestText.textContent = 'Best: ' + (best !== undefined && best !== null ? best.toFixed(1)+'s' : '–');
+  overOverlay.classList.remove('hidden');
+}
+
+startBtn.addEventListener('click', ()=>{ Audio1.resume(); startRace(); });
+retryBtn.addEventListener('click', ()=>{ Audio1.resume(); startRace(); });
+
+window.addEventListener('keydown', (e)=>{
+  if(!running || !currentPrompt || currentPrompt.resolved) return;
+  if(currentPrompt.type === 'arrow'){
+    const map = { 'arrowup':'up','arrowdown':'down','arrowleft':'left','arrowright':'right' };
+    const k = e.key.toLowerCase();
+    if(k in map){ e.preventDefault(); handleAnswer(map[k] === currentPrompt.answer); }
+  } else if(currentPrompt.type === 'tapnow'){
+    if(e.code === 'Space' || e.key === 'Enter'){
+      e.preventDefault();
+      handleAnswer(!!currentPrompt.goShown);
+    }
+  }
+});
+</script>
+</body>
+</html>

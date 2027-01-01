@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-minigames", "home": "/coded-hub/", "apps": [{"id": "cp-minigames", "pad": {"left": "arrows", "buttons": [["Space", "SPACE"], ["ShiftLeft", "SHIFT", "hold"], ["Enter", "OK"]]}}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Darts</title>
+<style>
+:root{
+  --bg-1:#070912; --bg-2:#0d1224;
+  --panel:rgba(255,255,255,0.05); --panel-border:rgba(255,255,255,0.09);
+  --text:#eef1ff; --sub:#8b93b8;
+  --accent:#5ee7ff; --accent2:#c084fc;
+  --good:#4ade80; --bad:#f87171; --gold:#fbbf24;
+  --shadow:0 10px 30px rgba(0,0,0,0.45);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  margin:0; font-family:'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  background:
+    radial-gradient(circle at 15% 0%, #1a2350 0%, transparent 45%),
+    radial-gradient(circle at 85% 100%, #2a1548 0%, transparent 45%),
+    linear-gradient(180deg, var(--bg-1), var(--bg-2));
+  color:var(--text); overflow:hidden; height:100vh; display:flex; flex-direction:column; user-select:none;
+}
+#app{ display:flex; flex-direction:column; height:100%; max-width:900px; margin:0 auto; width:100%; position:relative; }
+#topbar{ display:flex; align-items:center; gap:10px; padding:12px 14px; background:linear-gradient(180deg, rgba(255,255,255,0.04), transparent); border-bottom:1px solid var(--panel-border); flex-shrink:0; position:relative; z-index:20; }
+#titleText{ font-size:15px; font-weight:800; letter-spacing:3px; margin:0; flex:1; text-align:center; background:linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.iconBtn{ background:var(--panel); border:1px solid var(--panel-border); color:var(--text); width:36px;height:36px; border-radius:10px; font-size:16px; display:flex;align-items:center;justify-content:center; cursor:pointer; text-decoration:none; flex-shrink:0; transition:transform .12s ease; }
+.iconBtn:active{ transform:scale(0.9); }
+.iconBtn.muted{ opacity:0.4; }
+#saveFlash{ position:absolute; top:52px; right:14px; background:rgba(74,222,128,0.15); border:1px solid rgba(74,222,128,0.4); color:var(--good); font-size:11px; font-weight:700; letter-spacing:1px; padding:4px 10px; border-radius:20px; opacity:0; pointer-events:none; transform:translateY(-6px); transition:opacity .3s ease, transform .3s ease; z-index:30; }
+#saveFlash.show{ opacity:1; transform:translateY(0); }
+main{ flex:1; position:relative; padding:16px; overflow-y:auto; display:flex; flex-direction:column; min-height:0; }
+.hud{ display:flex; justify-content:space-between; align-items:center; padding:4px 4px 14px; font-size:13px; color:var(--sub); flex-wrap:wrap; gap:8px; }
+.hud .stat{ background:var(--panel); border:1px solid var(--panel-border); padding:6px 12px; border-radius:10px; }
+.hud .stat b{ color:var(--text); font-size:15px; }
+.stage{ flex:1; position:relative; border-radius:20px; border:1px solid var(--panel-border); background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.15)); overflow:hidden; box-shadow:inset 0 0 40px rgba(0,0,0,0.3); min-height:280px; }
+.overlay{ position:absolute; inset:0; background:rgba(6,8,18,0.72); backdrop-filter:blur(4px); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; padding:20px; z-index:15; }
+.overlay.hidden{ display:none; }
+.overlay h2{ margin:0; font-size:22px; }
+.overlay p{ margin:0; color:var(--sub); font-size:13px; max-width:340px; }
+.overlay .bigScore{ font-size:40px; font-weight:800; color:var(--gold); margin:4px 0; text-shadow:0 0 20px rgba(251,191,36,0.4); }
+.btn{ background:linear-gradient(135deg, var(--accent), var(--accent2)); color:#0a0e1c; border:none; font-weight:800; font-size:14px; padding:12px 26px; border-radius:14px; cursor:pointer; box-shadow:0 6px 18px rgba(94,231,255,0.25); transition:transform .12s ease; letter-spacing:.4px; }
+.btn:active{ transform:scale(0.95); }
+.btn.secondary{ background:var(--panel); color:var(--text); border:1px solid var(--panel-border); box-shadow:none; }
+.particle{ position:absolute; width:6px; height:6px; border-radius:50%; pointer-events:none; }
+::-webkit-scrollbar{ width:0; height:0; }
+  /* MOBILE-HARDENING */
+  input, textarea, select { font-size:16px; }
+  button, a, .btn, .iconBtn { touch-action: manipulation; }
+  #topbar { padding-top: calc(12px + env(safe-area-inset-top)); }
+  #app { padding-bottom: env(safe-area-inset-bottom); }
+  @media (max-width:480px){
+    .overlay h2{ font-size:19px; }
+    .overlay .bigScore{ font-size:32px; }
+    .btn{ padding:13px 22px; font-size:14px; }
+  }
+
+#board{ position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; }
+#throwFeed{ position:absolute; top:10px; left:50%; transform:translateX(-50%); font-size:13px; font-weight:800; letter-spacing:2px; padding:6px 14px; border-radius:20px; background:rgba(0,0,0,0.35); border:1px solid var(--panel-border); opacity:0; transition:opacity .2s ease; pointer-events:none; z-index:10; }
+#throwFeed.show{ opacity:1; }
+#throwFeed.big{ color:var(--gold); }
+#throwFeed.ok{ color:var(--good); }
+#throwFeed.miss{ color:var(--bad); }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <a class="iconBtn" href="../index.html" aria-label="Back to Minigames">←</a>
+    <h1 id="titleText">DARTS</h1>
+    <button id="musicBtn" class="iconBtn" aria-label="Toggle music">🎵</button>
+    <button id="sfxBtn" class="iconBtn" aria-label="Toggle sound effects">🔊</button>
+    <div id="saveFlash">SAVED</div>
+  </header>
+  <main>
+    <div class="hud">
+      <div class="stat">Dart <b id="hudDart">1</b>/9</div>
+      <div class="stat">Round <b id="hudRound">1</b>/3</div>
+      <div class="stat">Score <b id="hudScore">0</b></div>
+      <div class="stat">Best <b id="hudBest">0</b></div>
+    </div>
+    <div class="stage">
+      <canvas id="board"></canvas>
+      <div id="throwFeed"></div>
+      <div class="overlay" id="startOverlay">
+        <h2>🎯 Darts</h2>
+        <p>Drag to aim the crosshair over the board — it sways slightly, so time your release. Lift your finger to throw. 9 darts, 3 rounds. Highest total score wins!</p>
+        <button class="btn" id="startBtn">Start</button>
+      </div>
+      <div class="overlay hidden" id="overOverlay">
+        <h2 id="overTitle">Session Complete</h2>
+        <div class="bigScore" id="finalScore">0</div>
+        <p id="bestText">Best: 0</p>
+        <button class="btn" id="retryBtn">Play Again</button>
+        <a class="btn secondary" href="../index.html">Home</a>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+const Audio1 = (function(){
+  let ctx = null, master, musicGain, sfxGain;
+  let musicMuted = false, sfxMuted = false;
+  let musicVol = 0.3, sfxVol = 0.6;
+  let musicPlaying = false;
+  let schedulerTimer = null;
+  let nextStepTime = 0, stepCounter = 0;
+  const stepDur = 60 / 100 / 4;
+
+  const chords = [
+    { root: 220.00, notes: [220.00, 261.63, 329.63] },
+    { root: 174.61, notes: [174.61, 220.00, 261.63] },
+    { root: 261.63, notes: [261.63, 329.63, 392.00] },
+    { root: 196.00, notes: [196.00, 246.94, 293.66] },
+  ];
+
+  function ensure(){
+    if(ctx) return;
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain(); master.gain.value = 1; master.connect(ctx.destination);
+    musicGain = ctx.createGain(); musicGain.gain.value = musicMuted ? 0 : musicVol; musicGain.connect(master);
+    sfxGain = ctx.createGain(); sfxGain.gain.value = sfxMuted ? 0 : sfxVol; sfxGain.connect(master);
+  }
+  function resume(){ ensure(); if(ctx.state === 'suspended') ctx.resume(); }
+
+  function playTone(when, freq, dur, type, vol, gainNode, slideTo){
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, when);
+    if(slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), when + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0005, vol), when + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    osc.connect(g); g.connect(gainNode);
+    osc.start(when); osc.stop(when + dur + 0.03);
+  }
+  function playNoise(when, dur, vol, gainNode){
+    const bufferSize = Math.floor(ctx.sampleRate * dur);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for(let i=0;i<bufferSize;i++){ data[i] = (Math.random()*2-1) * (1 - i/bufferSize); }
+    const src = ctx.createBufferSource(); src.buffer = buffer;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, when);
+    g.gain.exponentialRampToValueAtTime(0.0005, when + dur);
+    src.connect(g); g.connect(gainNode);
+    src.start(when);
+  }
+  function tone(opts){
+    ensure();
+    const when = ctx.currentTime + (opts.start || 0);
+    playTone(when, opts.freq, opts.dur !== undefined ? opts.dur : 0.15, opts.type || 'sine', opts.vol !== undefined ? opts.vol : 0.4, sfxGain, opts.slideTo);
+  }
+  function noise(opts){
+    ensure();
+    const when = ctx.currentTime + (opts.start || 0);
+    playNoise(when, opts.dur !== undefined ? opts.dur : 0.2, opts.vol !== undefined ? opts.vol : 0.4, sfxGain);
+  }
+
+  const sfx = {
+    click(){ tone({freq:700, dur:0.05, type:'square', vol:0.22}); },
+    select(){ tone({freq:340, dur:0.06, type:'sine', vol:0.22}); },
+    success(){ [523.25,659.25,783.99].forEach((f,i)=>tone({freq:f, start:i*0.08, dur:0.15, type:'triangle', vol:0.28})); },
+    fail(){ tone({freq:220, slideTo:80, dur:0.25, type:'sawtooth', vol:0.28}); },
+    win(){ [523.25,659.25,783.99,1046.5].forEach((f,i)=>tone({freq:f, start:i*0.1, dur:0.2, type:'triangle', vol:0.32})); },
+    gameOver(){ [392,329.63,261.63,196].forEach((f,i)=>tone({freq:f, start:i*0.12, dur:0.18, type:'sawtooth', vol:0.28})); },
+    countdownGo(){ tone({freq:880, dur:0.2, type:'square', vol:0.32}); },
+    throwDart(){ tone({freq:500, slideTo:700, dur:0.06, type:'sine', vol:0.16}); },
+    thwack(){ noise({dur:0.05, vol:0.32}); tone({freq:180, dur:0.06, type:'square', vol:0.24}); },
+    bullseye(){ [880,1108.7,1318.5,1760].forEach((f,i)=>tone({freq:f, start:i*0.06, dur:0.16, type:'triangle', vol:0.3})); noise({dur:0.06,vol:0.2}); },
+    miss(){ tone({freq:200, slideTo:100, dur:0.18, type:'sawtooth', vol:0.22}); },
+  };
+
+  function scheduleStep(idx, when){
+    const barIndex = Math.floor(idx/16) % chords.length;
+    const chord = chords[barIndex];
+    const pos = idx % 16;
+    if(pos === 0) chord.notes.forEach(f => playTone(when, f, stepDur*15.2, 'sine', 0.05, musicGain));
+    if(pos === 0 || pos === 8) playTone(when, chord.root/2, stepDur*3.4, 'triangle', 0.11, musicGain);
+    if(pos % 2 === 0){
+      const arpIdx = (pos/2) % chord.notes.length;
+      playTone(when, chord.notes[arpIdx]*2, stepDur*0.85, 'triangle', 0.07, musicGain);
+    }
+  }
+  function schedulerTick(){
+    while(nextStepTime < ctx.currentTime + 0.2){
+      scheduleStep(stepCounter, nextStepTime);
+      nextStepTime += stepDur;
+      stepCounter++;
+    }
+  }
+  function startMusic(){
+    ensure(); resume();
+    if(musicPlaying) return;
+    musicPlaying = true;
+    stepCounter = 0;
+    nextStepTime = ctx.currentTime + 0.1;
+    schedulerTick();
+    schedulerTimer = setInterval(schedulerTick, 50);
+  }
+  function stopMusic(){ musicPlaying = false; if(schedulerTimer){ clearInterval(schedulerTimer); schedulerTimer = null; } }
+  function setMusicMuted(m){ musicMuted = m; if(musicGain) musicGain.gain.value = m ? 0 : musicVol; }
+  function setSfxMuted(m){ sfxMuted = m; if(sfxGain) sfxGain.gain.value = m ? 0 : sfxVol; }
+
+  return { ensure, resume, sfx, startMusic, stopMusic, setMusicMuted, setSfxMuted };
+})();
+
+let musicOn = true, sfxOn = true;
+document.getElementById('musicBtn').addEventListener('click', ()=>{
+  Audio1.resume();
+  musicOn = !musicOn;
+  Audio1.setMusicMuted(!musicOn);
+  document.getElementById('musicBtn').classList.toggle('muted', !musicOn);
+  document.getElementById('musicBtn').textContent = musicOn ? '🎵' : '🔇';
+});
+document.getElementById('sfxBtn').addEventListener('click', ()=>{
+  Audio1.resume();
+  sfxOn = !sfxOn;
+  Audio1.setSfxMuted(!sfxOn);
+  document.getElementById('sfxBtn').classList.toggle('muted', !sfxOn);
+  if(sfxOn) Audio1.sfx.click();
+});
+let musicStarted = false;
+function kickstartAudio(){
+  if(musicStarted) return;
+  musicStarted = true;
+  Audio1.resume();
+  Audio1.startMusic();
+  window.removeEventListener('pointerdown', kickstartAudio);
+  window.removeEventListener('keydown', kickstartAudio);
+}
+window.addEventListener('pointerdown', kickstartAudio, {once:true});
+window.addEventListener('keydown', kickstartAudio, {once:true});
+
+const SAVE_KEY = 'minigames-save-v1';
+function loadAll(){ try{ return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; }catch(e){ return {}; } }
+function saveField(field, value){
+  const all = loadAll();
+  all[field] = value;
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(all)); }catch(e){}
+}
+let dirty = false;
+function markDirty(){ dirty = true; }
+function flashSaved(){
+  const el = document.getElementById('saveFlash');
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), 1400);
+}
+setInterval(()=>{ if(dirty){ dirty = false; flashSaved(); } }, 30000);
+
+function burstParticles(container, x, y, color, count){
+  count = count || 10;
+  for(let i=0;i<count;i++){
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = x+'px'; p.style.top = y+'px';
+    p.style.background = color; p.style.boxShadow = '0 0 6px '+color;
+    container.appendChild(p);
+    const angle = Math.random()*Math.PI*2;
+    const dist = 30 + Math.random()*50;
+    const dx = Math.cos(angle)*dist, dy = Math.sin(angle)*dist;
+    const dur = 400 + Math.random()*300;
+    p.animate([
+      { transform:'translate(0,0) scale(1)', opacity:1 },
+      { transform:`translate(${dx}px, ${dy}px) scale(0)`, opacity:0 }
+    ], { duration:dur, easing:'cubic-bezier(.2,.7,.3,1)' });
+    setTimeout(()=>p.remove(), dur+50);
+  }
+}
+
+/* ===================== Darts game logic ===================== */
+
+const stage = document.querySelector('.stage');
+const canvas = document.getElementById('board');
+const ctx2d = canvas.getContext('2d');
+const startOverlay = document.getElementById('startOverlay');
+const overOverlay = document.getElementById('overOverlay');
+const overTitle = document.getElementById('overTitle');
+const finalScoreEl = document.getElementById('finalScore');
+const bestTextEl = document.getElementById('bestText');
+const hudDart = document.getElementById('hudDart');
+const hudRound = document.getElementById('hudRound');
+const hudScore = document.getElementById('hudScore');
+const hudBest = document.getElementById('hudBest');
+const throwFeed = document.getElementById('throwFeed');
+
+let W=0, H=0, DPR=1;
+function resize(){
+  const rect = stage.getBoundingClientRect();
+  W = rect.width; H = rect.height;
+  DPR = Math.min(window.devicePixelRatio||1, 2.5);
+  canvas.width = Math.round(W*DPR);
+  canvas.height = Math.round(H*DPR);
+  canvas.style.width = W+'px';
+  canvas.style.height = H+'px';
+  ctx2d.setTransform(DPR,0,0,DPR,0,0);
+  layout();
+}
+window.addEventListener('resize', resize);
+
+let best = loadAll().darts || 0;
+hudBest.textContent = best;
+
+let cx, cy, R, throwOrigin;
+function layout(){
+  cx = W*0.5;
+  cy = H*0.46;
+  R = Math.min(W, H)*0.42;
+  throwOrigin = { x: W*0.5, y: H*0.98 };
+}
+
+const totalDarts = 9;
+let dartNum = 1, totalScore = 0;
+let gameActive = false;
+
+let aiming = false, pointerPos = null;
+let stuckDarts = []; // {x,y} landed darts to draw as stuck
+let flight = null; // {t, T, from, to}
+let startT = performance.now()/1000;
+
+const SECTORS = [20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
+
+function resetForDart(){
+  aiming = false; pointerPos = null; flight = null;
+}
+
+function startGame(){
+  dartNum = 1; totalScore = 0;
+  gameActive = true;
+  layout();
+  stuckDarts = [];
+  resetForDart();
+  updateHud();
+  startOverlay.classList.add('hidden');
+  overOverlay.classList.add('hidden');
+  if(!rafId) rafId = requestAnimationFrame(loop);
+}
+
+function updateHud(){
+  hudDart.textContent = Math.min(dartNum, totalDarts);
+  hudRound.textContent = Math.min(Math.ceil(dartNum/3), 3);
+  hudScore.textContent = totalScore;
+}
+
+function showFeed(text, cls){
+  throwFeed.textContent = text;
+  throwFeed.className = 'show ' + cls;
+  setTimeout(()=>throwFeed.classList.remove('show'), 900);
+}
+
+function endSession(){
+  gameActive = false;
+  if(totalScore > best){
+    best = totalScore;
+    saveField('darts', best);
+    markDirty();
+  }
+  hudBest.textContent = best;
+  finalScoreEl.textContent = totalScore;
+  overTitle.textContent = totalScore >= 300 ? 'Outstanding!' : (totalScore >= 150 ? 'Solid Round!' : 'Session Complete');
+  bestTextEl.textContent = 'Best: ' + best;
+  overOverlay.classList.remove('hidden');
+  if(sfxOn){ totalScore >= 150 ? Audio1.sfx.win() : Audio1.sfx.gameOver(); }
+}
+
+function nextDart(){
+  dartNum++;
+  if(dartNum > totalDarts){
+    setTimeout(endSession, 600);
+    return;
+  }
+  resetForDart();
+  updateHud();
+}
+
+function getPointerPos(e){
+  const rect = canvas.getBoundingClientRect();
+  return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+}
+
+function swayOffset(t){
+  return {
+    x: R*0.02*Math.sin(t*3.3) + R*0.008*Math.sin(t*7.1+1),
+    y: R*0.02*Math.cos(t*2.7) + R*0.008*Math.cos(t*6.3+2),
+  };
+}
+
+canvas.addEventListener('pointerdown', (e)=>{
+  if(!gameActive || flight) return;
+  aiming = true;
+  pointerPos = getPointerPos(e);
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', (e)=>{
+  if(!aiming) return;
+  e.preventDefault();
+  pointerPos = getPointerPos(e);
+});
+canvas.addEventListener('pointerup', ()=>{
+  if(!aiming) return;
+  aiming = false;
+  const t = performance.now()/1000 - startT;
+  const sway = swayOffset(t);
+  const target = { x: pointerPos.x + sway.x, y: pointerPos.y + sway.y };
+  throwDart(target);
+});
+canvas.addEventListener('pointercancel', ()=>{ aiming = false; pointerPos = null; });
+
+function computeDartScore(dx, dy){
+  const r = Math.hypot(dx, dy);
+  const bullInner = R*0.045, bullOuter = R*0.10;
+  const tripleInner = R*0.42, tripleOuter = R*0.49;
+  const doubleInner = R*0.70, doubleOuter = R*0.79;
+  if(r <= bullInner) return { points: 50, label: 'BULLSEYE' };
+  if(r <= bullOuter) return { points: 25, label: 'OUTER BULL' };
+  if(r > doubleOuter) return { points: 0, label: 'MISS' };
+
+  let angle = Math.atan2(dx, -dy); // 0 = straight up
+  if(angle < 0) angle += Math.PI*2;
+  const sectorSize = Math.PI*2/20;
+  const idx = Math.floor(((angle + sectorSize/2) % (Math.PI*2)) / sectorSize);
+  const num = SECTORS[idx % 20];
+
+  if(r >= tripleInner && r <= tripleOuter) return { points: num*3, label: 'T'+num };
+  if(r >= doubleInner && r <= doubleOuter) return { points: num*2, label: 'D'+num };
+  return { points: num, label: 'S'+num };
+}
+
+function throwDart(target){
+  const clamped = clampToCanvas(target);
+  flight = {
+    t: 0, T: 0.42,
+    from: { x: throwOrigin.x, y: throwOrigin.y },
+    to: clamped,
+    resolved: false,
+  };
+  if(sfxOn) Audio1.sfx.throwDart();
+}
+function clampToCanvas(p){
+  return { x: Math.max(4, Math.min(W-4, p.x)), y: Math.max(4, Math.min(H-4, p.y)) };
+}
+
+function resolveThrow(){
+  if(flight.resolved) return;
+  flight.resolved = true;
+  const dx = flight.to.x - cx, dy = flight.to.y - cy;
+  const result = computeDartScore(dx, dy);
+  totalScore += result.points;
+  stuckDarts.push({ x: flight.to.x, y: flight.to.y });
+  if(stuckDarts.length > 30) stuckDarts.shift();
+
+  if(result.points === 50){
+    if(sfxOn) Audio1.sfx.bullseye();
+    burstParticles(stage, flight.to.x, flight.to.y, 'rgba(251,191,36,0.95)', 20);
+    showFeed('BULLSEYE! 50', 'big');
+  } else if(result.points === 0){
+    if(sfxOn) Audio1.sfx.miss();
+    showFeed('MISSED BOARD', 'miss');
+  } else {
+    if(sfxOn) Audio1.sfx.thwack();
+    const color = result.label[0]==='T' ? 'rgba(94,231,255,0.9)' : (result.label[0]==='D' ? 'rgba(192,132,252,0.9)' : 'rgba(255,255,255,0.7)');
+    burstParticles(stage, flight.to.x, flight.to.y, color, 10);
+    showFeed(result.label + '  (+' + result.points + ')', 'ok');
+  }
+  updateHud();
+  setTimeout(nextDart, 750);
+}
+
+let rafId = null, lastT = 0;
+function loop(t){
+  rafId = requestAnimationFrame(loop);
+  if(!lastT) lastT = t;
+  const dt = Math.min(0.033, (t-lastT)/1000);
+  lastT = t;
+
+  if(gameActive && flight && !flight.resolved){
+    flight.t += dt;
+    if(flight.t >= flight.T) resolveThrow();
+  }
+
+  draw();
+}
+
+function easeOutQuad(x){ return 1-(1-x)*(1-x); }
+
+function drawBoardFace(){
+  ctx2d.save();
+  // wall / surround
+  const wallR = R*1.14;
+  const wallGrad = ctx2d.createRadialGradient(cx,cy,R*0.2,cx,cy,wallR);
+  wallGrad.addColorStop(0,'rgba(70,45,25,0.9)');
+  wallGrad.addColorStop(1,'rgba(30,18,10,0.95)');
+  ctx2d.beginPath();
+  ctx2d.arc(cx,cy,wallR,0,Math.PI*2);
+  ctx2d.fillStyle = wallGrad;
+  ctx2d.fill();
+
+  const bullInner = R*0.045, bullOuter = R*0.10;
+  const tripleInner = R*0.42, tripleOuter = R*0.49;
+  const doubleInner = R*0.70, doubleOuter = R*0.79;
+  const sectorSize = Math.PI*2/20;
+
+  for(let i=0;i<20;i++){
+    const a0 = -Math.PI/2 - sectorSize/2 + i*sectorSize;
+    const a1 = a0 + sectorSize;
+    const dark = i%2===0;
+    // outer single
+    drawRing(a0,a1,doubleOuter,R, dark ? '#101014' : '#e9e3d3');
+    // double ring
+    drawRing(a0,a1,doubleInner,doubleOuter, dark ? '#1a8a3d' : '#c92c2c');
+    // inner single
+    drawRing(a0,a1,tripleOuter,doubleInner, dark ? '#101014' : '#e9e3d3');
+    // triple ring
+    drawRing(a0,a1,tripleInner,tripleOuter, dark ? '#1a8a3d' : '#c92c2c');
+    // center wedge to bull
+    drawRing(a0,a1,bullOuter,tripleInner, dark ? '#101014' : '#e9e3d3');
+  }
+  // bulls
+  ctx2d.beginPath(); ctx2d.arc(cx,cy,bullOuter,0,Math.PI*2); ctx2d.fillStyle = '#1a8a3d'; ctx2d.fill();
+  ctx2d.beginPath(); ctx2d.arc(cx,cy,bullInner,0,Math.PI*2); ctx2d.fillStyle = '#c92c2c'; ctx2d.fill();
+
+  // wire lines between sectors
+  ctx2d.strokeStyle = 'rgba(200,200,200,0.35)';
+  ctx2d.lineWidth = 1;
+  for(let i=0;i<20;i++){
+    const a = -Math.PI/2 - sectorSize/2 + i*sectorSize;
+    ctx2d.beginPath();
+    ctx2d.moveTo(cx+Math.cos(a)*bullOuter, cy+Math.sin(a)*bullOuter);
+    ctx2d.lineTo(cx+Math.cos(a)*R, cy+Math.sin(a)*R);
+    ctx2d.stroke();
+  }
+  ctx2d.beginPath(); ctx2d.arc(cx,cy,R,0,Math.PI*2); ctx2d.strokeStyle='rgba(200,200,200,0.4)'; ctx2d.lineWidth=2; ctx2d.stroke();
+
+  // sector numbers
+  ctx2d.fillStyle = '#f4f0e6';
+  ctx2d.font = Math.max(10, R*0.09) + 'px sans-serif';
+  ctx2d.textAlign = 'center';
+  ctx2d.textBaseline = 'middle';
+  for(let i=0;i<20;i++){
+    const a = -Math.PI/2 + i*sectorSize;
+    const nx = cx + Math.cos(a)*R*0.90;
+    const ny = cy + Math.sin(a)*R*0.90;
+    ctx2d.fillText(String(SECTORS[i]), nx, ny);
+  }
+  ctx2d.restore();
+}
+function drawRing(a0,a1,r0,r1,color){
+  ctx2d.beginPath();
+  ctx2d.arc(cx,cy,r1,a0,a1);
+  ctx2d.arc(cx,cy,r0,a1,a0,true);
+  ctx2d.closePath();
+  ctx2d.fillStyle = color;
+  ctx2d.fill();
+}
+
+function drawDartAt(x,y,scale,rot){
+  ctx2d.save();
+  ctx2d.translate(x,y);
+  ctx2d.rotate(rot||0);
+  ctx2d.scale(scale,scale);
+  ctx2d.strokeStyle = '#dfe3ec';
+  ctx2d.lineWidth = 3;
+  ctx2d.lineCap = 'round';
+  ctx2d.beginPath();
+  ctx2d.moveTo(0,-14); ctx2d.lineTo(0,4);
+  ctx2d.stroke();
+  ctx2d.fillStyle = '#ff6b35';
+  ctx2d.beginPath();
+  ctx2d.moveTo(0,4); ctx2d.lineTo(-5,12); ctx2d.lineTo(0,9); ctx2d.lineTo(5,12); ctx2d.closePath();
+  ctx2d.fill();
+  ctx2d.fillStyle = '#1e293b';
+  ctx2d.beginPath(); ctx2d.arc(0,-14,2.4,0,Math.PI*2); ctx2d.fill();
+  ctx2d.restore();
+}
+
+function draw(){
+  ctx2d.clearRect(0,0,W,H);
+  const bgg = ctx2d.createRadialGradient(cx,cy,0,cx,cy,Math.max(W,H)*0.8);
+  bgg.addColorStop(0,'rgba(94,231,255,0.05)');
+  bgg.addColorStop(1,'rgba(10,12,24,0)');
+  ctx2d.fillStyle = bgg;
+  ctx2d.fillRect(0,0,W,H);
+
+  drawBoardFace();
+
+  // stuck darts
+  for(const d of stuckDarts) drawDartAt(d.x, d.y, 0.85, (Math.random()-0.5)*0.001);
+
+  const t = performance.now()/1000 - startT;
+  const sway = swayOffset(t);
+
+  // crosshair
+  if(gameActive && !flight){
+    let base = aiming && pointerPos ? pointerPos : { x: cx, y: cy };
+    const cxp = base.x + sway.x, cyp = base.y + sway.y;
+    ctx2d.save();
+    ctx2d.strokeStyle = aiming ? 'rgba(94,231,255,0.9)' : 'rgba(94,231,255,0.45)';
+    ctx2d.lineWidth = 2;
+    ctx2d.beginPath();
+    ctx2d.moveTo(cxp-14,cyp); ctx2d.lineTo(cxp+14,cyp);
+    ctx2d.moveTo(cxp,cyp-14); ctx2d.lineTo(cxp,cyp+14);
+    ctx2d.stroke();
+    ctx2d.beginPath();
+    ctx2d.arc(cxp,cyp,9,0,Math.PI*2);
+    ctx2d.stroke();
+    ctx2d.restore();
+  }
+
+  // flying dart
+  if(flight && !flight.resolved){
+    const z = Math.min(1, flight.t/flight.T);
+    const ez = easeOutQuad(z);
+    const x = flight.from.x + (flight.to.x-flight.from.x)*ez;
+    const y = flight.from.y + (flight.to.y-flight.from.y)*ez - Math.sin(z*Math.PI)*H*0.10;
+    const scale = 0.5 + z*0.6;
+    drawDartAt(x,y,scale,0);
+  }
+}
+
+document.getElementById('startBtn').addEventListener('click', ()=>{
+  Audio1.resume();
+  startGame();
+});
+document.getElementById('retryBtn').addEventListener('click', ()=>{
+  Audio1.resume();
+  startGame();
+});
+
+resize();
+draw();
+</script>
+</body>
+</html>

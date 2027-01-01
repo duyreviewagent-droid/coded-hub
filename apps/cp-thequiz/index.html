@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-thequiz", "home": "/coded-hub/", "apps": [{"id": "cp-thequiz", "pad": {"left": "wasd", "buttons": [["Enter", "OK"]]}}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>The Quiz?</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{
+  background:#12061f;
+  color:#fff;
+  font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;
+  overflow:hidden;
+  user-select:none;
+  display:flex;align-items:center;justify-content:center;
+}
+#bg{position:fixed;inset:0;background:
+  radial-gradient(1200px 700px at 50% -10%, #5a1b8f 0%, #2a0b47 45%, #12061f 100%);
+  z-index:0}
+#bg::after{content:"";position:absolute;inset:0;
+  background:repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px);
+  pointer-events:none}
+#stage{position:relative;z-index:2;width:min(980px,100vw);height:100%;
+  padding:calc(env(safe-area-inset-top,0px) + 8px) 14px calc(env(safe-area-inset-bottom,0px) + 10px);
+  display:flex;flex-direction:column;gap:10px}
+
+/* ---------- HUD ---------- */
+#hud{display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  font-size:14px;letter-spacing:.5px}
+.chip{background:rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.18);
+  border-radius:999px;padding:5px 12px;display:flex;align-items:center;gap:6px;
+  text-shadow:0 1px 0 #000}
+#lives span{filter:drop-shadow(0 0 5px #f36)}
+#lives span.dead{filter:none;opacity:.25}
+#qnum b{color:#ffe14d}
+#skipBtn{cursor:pointer;background:linear-gradient(#2fd36e,#159a46);border-color:#0b5c29;
+  color:#03210f;font-weight:bold;text-shadow:none}
+#skipBtn:hover{filter:brightness(1.15)}
+#skipBtn.off{background:#333;border-color:#222;color:#777;cursor:not-allowed;filter:none}
+#audioBtn{cursor:pointer}
+#saveFlash{position:fixed;right:12px;bottom:12px;z-index:60;
+  background:#0d2;color:#032;font-weight:bold;padding:6px 14px;border-radius:8px;
+  font-size:13px;letter-spacing:2px;opacity:0;transition:opacity .35s;pointer-events:none;
+  box-shadow:0 0 18px rgba(0,221,68,.6)}
+#saveFlash.show{opacity:1}
+
+/* ---------- timer bomb ---------- */
+#bomb{height:14px;border-radius:8px;background:rgba(0,0,0,.5);
+  border:2px solid rgba(255,255,255,.2);overflow:hidden;display:none}
+#bomb.on{display:block}
+#bombFill{height:100%;width:100%;background:linear-gradient(90deg,#ffe14d,#ff7a00,#ff2b4e);
+  transform-origin:left center}
+#bomb.panic{animation:shake .12s infinite}
+@keyframes shake{0%{transform:translateX(-2px)}50%{transform:translateX(2px)}100%{transform:translateX(-2px)}}
+
+/* ---------- panel ---------- */
+#panel{flex:1;min-height:0;position:relative;
+  background:linear-gradient(#ffffff,#f2ecff);
+  border:5px solid #1b0b2c;border-radius:16px;
+  box-shadow:0 14px 0 rgba(0,0,0,.45),inset 0 0 0 3px #b98bff;
+  display:flex;flex-direction:column;overflow:hidden}
+#qtext{flex:0 0 auto;padding:22px 18px 14px;color:#1b0b2c;text-align:center;
+  font-size:clamp(19px,3.4vw,31px);font-weight:bold;line-height:1.25;
+  text-shadow:1px 1px 0 rgba(255,255,255,.8)}
+#qsub{padding:0 18px 8px;text-align:center;color:#6b4b8a;font-size:14px;font-style:italic;min-height:0}
+#answers{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:12px;
+  padding:8px 14px 16px;position:relative}
+.ans{position:relative;border:4px solid #1b0b2c;border-radius:12px;cursor:pointer;
+  background:linear-gradient(#ffd85e,#f2a52a);color:#2a1300;
+  font-weight:bold;font-size:clamp(15px,2.4vw,22px);
+  display:flex;align-items:center;justify-content:center;text-align:center;padding:8px 10px;
+  box-shadow:0 5px 0 rgba(0,0,0,.35);transition:transform .07s,filter .12s;
+  overflow:hidden}
+.ans:hover{filter:brightness(1.1)}
+.ans:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.ans.fade{transition:opacity .18s}
+.ans.fade:hover{opacity:0}
+.ans.shrinky{transition:transform .18s ease-out}
+.ans.fleeing{transition:transform .09s linear;z-index:5}
+.ans.hidden{visibility:hidden}
+#answers.one{grid-template-columns:1fr;grid-template-rows:1fr}
+#answers.hunt{display:block}
+.decoy{position:absolute;z-index:1;border:3px dashed rgba(27,11,44,.35);border-radius:10px;
+  color:#5a3d78;display:flex;align-items:center;justify-content:center;font-size:14px;
+  padding:6px;text-align:center;cursor:pointer}
+#spot{position:absolute;width:26px;height:26px;border-radius:50%;cursor:pointer;z-index:4;
+  background:rgba(255,0,80,.06)}
+#typeWrap{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:12px}
+#typeIn{font:bold 22px "Trebuchet MS",sans-serif;padding:10px 14px;width:min(420px,90%);
+  border:4px solid #1b0b2c;border-radius:10px;text-align:center;background:#fff;color:#1b0b2c}
+#typeGo{border:4px solid #1b0b2c;border-radius:10px;background:linear-gradient(#2fd36e,#159a46);
+  color:#03210f;font:bold 18px "Trebuchet MS",sans-serif;padding:10px 26px;cursor:pointer;
+  box-shadow:0 5px 0 rgba(0,0,0,.35)}
+#rigBadge{position:absolute;right:8px;bottom:6px;z-index:9;font-size:11px;letter-spacing:3px;
+  color:#ff2b4e;font-weight:bold;opacity:.28;cursor:pointer;padding:6px;
+  animation:blink 1.1s infinite}
+@keyframes blink{0%,100%{opacity:.14}50%{opacity:.5}}
+
+/* ---------- overlays ---------- */
+.screen{position:fixed;inset:0;z-index:40;display:none;flex-direction:column;
+  align-items:center;justify-content:center;gap:16px;text-align:center;padding:26px 18px;
+  background:rgba(10,3,20,.94);backdrop-filter:blur(3px)}
+.screen.on{display:flex}
+.screen h1{margin:0;font-size:clamp(44px,12vw,104px);line-height:.9;
+  background:linear-gradient(#fff,#ffd85e 55%,#ff7a00);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  text-shadow:0 6px 0 rgba(0,0,0,.4);letter-spacing:-2px}
+.screen h2{margin:0;font-size:clamp(26px,7vw,52px);color:#ff2b4e;text-shadow:0 4px 0 rgba(0,0,0,.5)}
+.screen p{margin:0;max-width:640px;color:#d8c6ef;font-size:16px;line-height:1.5}
+.screen p em{color:#ffe14d;font-style:normal}
+.btn{cursor:pointer;border:4px solid #1b0b2c;border-radius:12px;
+  background:linear-gradient(#ffd85e,#f2a52a);color:#2a1300;font-weight:bold;
+  font-size:19px;padding:12px 30px;box-shadow:0 6px 0 rgba(0,0,0,.45);
+  font-family:inherit}
+.btn:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(0,0,0,.45)}
+.btn.alt{background:linear-gradient(#b98bff,#7a3fd1);color:#fff}
+.btn.small{font-size:15px;padding:9px 20px}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+#titleTag{color:#b98bff;letter-spacing:6px;font-size:13px;text-transform:uppercase}
+#flash{position:fixed;inset:0;z-index:50;pointer-events:none;opacity:0;background:#fff}
+#flash.hit{animation:hitf .45s}
+@keyframes hitf{0%{opacity:.85;background:#ff2b4e}100%{opacity:0}}
+#flash.good{animation:goodf .4s}
+@keyframes goodf{0%{opacity:.6;background:#2fd36e}100%{opacity:0}}
+#toast{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:45;
+  background:#1b0b2c;border:3px solid #ffe14d;border-radius:12px;padding:10px 20px;
+  font-weight:bold;color:#ffe14d;opacity:0;transition:opacity .2s;pointer-events:none;
+  max-width:88vw;text-align:center}
+#toast.show{opacity:1}
+#prog{height:8px;width:min(560px,90%);background:rgba(255,255,255,.12);border-radius:6px;overflow:hidden}
+#progFill{height:100%;width:0;background:linear-gradient(90deg,#2fd36e,#ffe14d)}
+@media(max-width:520px){
+  #answers{gap:9px;padding:6px 10px 12px}
+  .ans{border-width:3px}
+  #hud{font-size:12px;gap:7px}
+  .chip{padding:4px 9px}
+}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+
+<div id="stage">
+  <div id="hud">
+    <div class="chip" id="qnum">Q <b>1</b>/100</div>
+    <div class="chip" id="lives"></div>
+    <div class="chip" id="skipBtn">SKIP <b id="skipN">5</b></div>
+    <div class="chip" id="cpChip">CP 0</div>
+    <div class="chip" id="audioBtn">&#9834; ON</div>
+  </div>
+  <div id="bomb"><div id="bombFill"></div></div>
+  <div id="panel">
+    <div id="qtext"></div>
+    <div id="qsub"></div>
+    <div id="answers"></div>
+  </div>
+</div>
+
+<div id="flash"></div>
+<div id="toast"></div>
+<div id="saveFlash">SAVED</div>
+
+<div class="screen on" id="scTitle">
+  <div id="titleTag">100 questions &middot; 0 fairness</div>
+  <h1>The Quiz?</h1>
+  <p>It looks like a quiz. It is shaped like a quiz. It is <em>rigged</em>.<br>
+     Three lives. Five skips. Checkpoints every twenty questions.<br>
+     Read every word. Then read the words that aren't there.</p>
+  <div class="row">
+    <button class="btn" id="btnStart">START</button>
+    <button class="btn alt" id="btnCont" style="display:none">CONTINUE</button>
+  </div>
+  <p style="font-size:13px;color:#7a5f9c">Sound is procedural. Turn it up.</p>
+</div>
+
+<div class="screen" id="scDead">
+  <h2 id="deadTitle">WRONG</h2>
+  <p id="deadWhy"></p>
+  <p id="deadStat" style="color:#b98bff"></p>
+  <div class="row">
+    <button class="btn" id="btnRetry">RETRY FROM CHECKPOINT</button>
+    <button class="btn alt small" id="btnQuit">TITLE</button>
+  </div>
+</div>
+
+<div class="screen" id="scCheck">
+  <h2 style="color:#2fd36e">CHECKPOINT</h2>
+  <p id="checkTxt"></p>
+  <div id="prog"><div id="progFill"></div></div>
+  <button class="btn" id="btnGo">KEEP GOING</button>
+</div>
+
+<div class="screen" id="scWin">
+  <h1>YOU WON?</h1>
+  <p id="winTxt"></p>
+  <button class="btn" id="btnAgain">PLAY AGAIN</button>
+</div>
+
+<script>
+/* =========================================================
+   THE QUIZ?  —  100 questions.
+   ty: btn(default) | hunt | type | hold | wait | count | seq | rigged
+   r : flee | swap | fade | shrink | tiny | scramble
+   ========================================================= */
+const QUESTIONS = [
+/* ---------- STAGE 1 : warming you up (1-20) ---------- */
+{q:"Are you ready for The Quiz?",a:["Yes","No","The Quiz?","Ready"],c:2,
+ w:"The title ends in a question mark. That was the question."},
+{q:"How many holes does a straw have?",a:["One","Two","Zero","Yes"],c:0,
+ w:"One. It is a tube. The tube has one hole."},
+{q:"What is the capital of France?",a:["Paris","F","Baguette","Lyon"],c:1,
+ w:"The capital of “France” is F."},
+{q:"Pick the odd one out.",a:["Odd","Even","Prime","Seven"],c:0,
+ w:"“Odd” was the odd one. It was sitting right there."},
+{q:"2 + 2 = ?",a:["4","5","22","Fish"],c:2,
+ w:"We used string concatenation. You agreed to this by clicking START."},
+{q:"Click the green answer.",a:["Green","Red","Blue","Yellow"],c:1,
+ col:["#e6455a","#3fd17a","#4a8cf0","#f2c53a"],
+ w:"“Red” was the green one. Colours, not words."},
+{q:"How do you spell “it”?",a:["I-T","IT","“it”","it"],c:2,
+ w:"With the quote marks. You asked for “it”, not it."},
+{q:"What comes after 1, 2, 3?",a:["4","5","...","Nothing"],c:2,
+ w:"A comma, then an ellipsis. Look at the question again."},
+{q:"Which answer is the correct answer?",a:["This one","That one","The other one","None"],c:0,
+ w:"“This one” is always this one."},
+{q:"Count the F's: FINISHED FILES ARE THE RESULT OF YEARS OF SCIENTIFIC STUDY",a:["3","4","5","6"],c:3,
+ w:"Six. Your brain eats the F in “OF”. Twice."},
+
+{q:"Do NOT click anything. At all. For five seconds.",ty:"wait",n:5,
+ w:"You clicked. We said not to. In capital letters."},
+{q:"What is the last letter of the alphabet?",a:["Z","T","Zed","Zee"],c:1,
+ w:"“The alphabeT” ends in T."},
+{q:"Find the button.",ty:"hunt",spot:{x:50,y:22,r:22},
+ decoys:["not here","or here","definitely not here","cold"],
+ w:"It was hiding just under the question. It's always under the question."},
+{q:"Which of these colours is real?",a:["Blurple","Greige","Smaragdine","Flonk"],c:2,
+ w:"Smaragdine = emerald green. Greige is also real. We only accept one. Rigged."},
+{q:"Type the word.",sub:"Type: the word",ty:"type",ans:["the word"],
+ w:"You were told to type “the word”. So you type: the word."},
+{q:"How many letter E's are in this question?",a:["6","7","8","9"],c:2,
+ w:"Eight. We counted. Twice. Grudgingly."},
+{q:"Hold the button. Three seconds. Do not let go.",ty:"hold",n:3,a:["DON'T HOLD THIS"],
+ w:"The label lies. The instruction doesn't."},
+{q:"A plane crashes exactly on the border. Where do you bury the survivors?",
+ a:["Their home country","The border","Nowhere","Both countries"],c:2,
+ w:"You don't bury survivors. That's the whole joke and it's older than you."},
+{q:"Click the buttons in alphabetical order.",ty:"seq",a:["Zebra","Apple","Mango","Kiwi"],order:[1,3,2,0],
+ w:"Apple, Kiwi, Mango, Zebra. You can read. You just didn't."},
+{q:"What was question 7?",a:["A colour","Spelling “it”","A straw","Alphabetical order"],c:1,
+ w:"Q7 was how to spell “it”. Pay attention. There will be more of these."},
+
+/* ---------- STAGE 2 : it starts biting (21-40) ---------- */
+{q:"How many seconds are in a year?",a:["31,536,000","12","365","Too many"],c:1,
+ w:"Twelve. Jan 2nd, Feb 2nd, Mar 2nd..."},
+{q:"Pick the biggest.",a:["Elephant","Blue whale","The word “biggest”","Your ego"],c:2,
+ r:"shrink",w:"The word “biggest”. It was also running away. Two problems."},
+{q:"Quick.",a:["Left","Right","Up","Down"],c:1,t:3,
+ w:"Right. We told you it was quick."},
+{q:"What is the answer to this question?",a:["42","This","Yes","The answer"],c:3,
+ w:"“The answer”. You asked for it by name."},
+{q:"Which button do you click?",a:["This one","Not this one","This one","Not this one"],c:2,
+ w:"The third. There were two identical liars and we only trust the second honest one."},
+{q:"Click the answer exactly 7 times.",ty:"count",n:7,a:["CLICK ME"],
+ w:"Seven. Not six. Not eight. Seven."},
+{q:"How many months have 28 days?",a:["1","2","12","0"],c:2,
+ w:"All twelve of them have (at least) 28 days."},
+{q:"Don't click the red one.",a:["Red","Red","Red","Red"],c:1,
+ col:["#e6455a","#3fd17a","#e6455a","#e6455a"],
+ w:"Only one of them wasn't actually red. The labels were noise."},
+{q:"What's heavier: a kilo of feathers or a kilo of steel?",
+ a:["Feathers","Steel","Same","The guilt"],c:3,
+ w:"The guilt. It is always the guilt."},
+{q:"Type your answer.",sub:"Type: your answer",ty:"type",ans:["your answer"],
+ w:"“Type your answer”. So: your answer. Literally those two words."},
+
+{q:"Catch it.",a:["CATCH ME","Nope","Nope","Nope"],c:0,r:"flee",t:12,
+ w:"Corner it. Buttons can't leave the box."},
+{q:"How many questions have you got wrong so far?",
+ a:["None","Some","Enough","It's not tracked"],c:2,
+ w:"Enough. It's always enough."},
+{q:"Which of these is NOT a real thing?",a:["Quokka","Axolotl","Fossa","Jackalope"],c:3,
+ w:"Jackalope. The other three are alive and confused."},
+{q:"Do nothing for 4 seconds. Again.",ty:"wait",n:4,
+ w:"We asked you to do literally nothing and you found a way to fail."},
+{q:"Spell “wrong” correctly.",a:["W-R-O-N-G","wrong","“wrong”","Correctly"],c:3,
+ w:"You spell it C-O-R-R-E-C-T-L-Y."},
+{q:"Which came first?",a:["Chicken","Egg","This question","Q1"],c:3,
+ w:"Question 1 came first. It came 35 questions ago."},
+{q:"Find it again.",ty:"hunt",spot:{x:88,y:84,r:18},
+ decoys:["warm","cold","freezing","not it"],t:12,
+ w:"Bottom-right corner. Corners are where we hide things."},
+{q:"Pick the button that is lying.",a:["I am lying","I am honest","I am a button","I am here"],c:2,
+ w:"“I am a button” — it's a div. They're all divs."},
+{q:"6 × 7 = ?",a:["42","The answer to everything","Both","Neither"],c:2,
+ w:"Both. Obviously both."},
+{q:"Hold for 5. The bar is lying to you.",ty:"hold",n:5,a:["HOLD"],t:9,
+ w:"Five real seconds, while a bomb burns. Welcome to stage three."},
+
+/* ---------- STAGE 3 : actively unfair (41-60) ---------- */
+{q:"Click the correct answer.",a:["Correct","Wrong","Incorrect","False"],c:0,r:"swap",
+ w:"“Correct”. It just wouldn't stay still."},
+{q:"What does this button say?",a:["You'll never know","Read it","Look closer","Nothing"],c:0,r:"fade",
+ w:"They vanish when you look at them. First one, always."},
+{q:"How many sides does a circle have?",a:["0","1","2","Infinite"],c:2,
+ w:"Two. Inside and outside."},
+{q:"Which is the smallest?",a:["Ant","Atom","This button","Nothing"],c:3,
+ w:"Nothing is smaller than nothing."},
+{q:"Type the answer to question 5.",sub:"(2 + 2 = ?)",ty:"type",ans:["22"],
+ w:"22. String concatenation, remember? We warned you it would come back."},
+{q:"Don't press anything for 6 seconds.",ty:"wait",n:6,
+ w:"Sit on your hands. It's the only skill this game rewards."},
+{q:"Pick a number between 1 and 10.",a:["7","3","Between","9"],c:2,
+ w:"“Between” 1 and 10. The word was sitting between them."},
+{q:"Click me.",a:["ME","Me","me","Mе"],c:3,t:8,
+ w:"The last one uses a Cyrillic е. It is the most “me” of them all."},
+{q:"Alphabetical. Go.",ty:"seq",a:["Onion","Igloo","Umbrella","Emu"],order:[3,1,0,2],
+ w:"Emu, Igloo, Onion, Umbrella. Vowels are not a suggestion."},
+{q:"Catch it. It's faster now.",a:["HERE","No","No","No"],c:0,r:"flee",t:10,
+ w:"Corners. Always corners."},
+
+{q:"What is 1/3 + 2/3?",a:["1","3/3","Both","0.999..."],c:2,
+ w:"Both. And 0.999... too, but we're only rigged in one direction."},
+{q:"How many lives do you have left?",a:["3","2","1","Fewer than you'd like"],c:3,
+ w:"Fewer than you'd like. Always true. Unfalsifiable. Beautiful."},
+{q:"Click 12 times. Exactly.",ty:"count",n:12,a:["TAP"],t:10,
+ w:"Twelve, in under ten seconds. Use two thumbs."},
+{q:"Which word is spelled incorrectly in this sentance?",
+ a:["spelled","incorrectly","sentance","which"],c:2,
+ w:"“sentance”. It's been staring at you since the question loaded."},
+{q:"Pick the safe one.",a:["Safe","Safe","Safe","Safe"],c:3,r:"scramble",
+ w:"The fourth. They shuffle, but the safe one is always last after the shuffle."},
+{q:"What's the opposite of “opposite”?",a:["Same","Etisoppo","Opposite","There isn't one"],c:2,
+ w:"The opposite of opposite is opposite. Think about it. Don't think about it."},
+{q:"Find the button. Nine seconds.",ty:"hunt",spot:{x:12,y:78,r:18},
+ decoys:["cold","cold","cold","cold"],t:9,
+ w:"Bottom-left. We alternate corners, because we're predictable and you're not looking."},
+{q:"Type nothing.",sub:"The box must be empty.",ty:"type",ans:[""],
+ w:"Leave it blank and submit. “Nothing” is not nothing."},
+{q:"How many fingers am I holding up?",a:["Four","Five","None, I'm software","Two"],c:2,
+ w:"I am software. I have no fingers. I have opinions."},
+{q:"Hold. Seven seconds. No bomb. Probably.",ty:"hold",n:7,a:["TRUST ME"],
+ w:"Seven seconds of nothing happening. That was the test."},
+
+/* ---------- STAGE 4 : the rigging goes public (61-80) ---------- */
+{q:"Quick! Left or right?",a:["Left","Right","Neither","Both"],c:2,t:2,
+ w:"Neither. Two seconds isn't enough time to choose, so don't."},
+{q:"What colour is this button?",a:["Blue","Blue","Blue","Blue"],c:0,
+ col:["#4a8cf0","#4a8cf0","#4a8cf0","#4a8cf0"],r:"swap",
+ w:"They're all blue and all identical, so the first is as right as any. It just moves."},
+{q:"Which number is missing? 1 2 3 4 6 7 8",a:["0","5","9","None"],c:1,
+ w:"Five. Five is missing. Five is always missing."},
+{q:"Click the button you clicked on question 1.",
+ a:["Yes","No","The Quiz?","Ready"],c:2,
+ w:"“The Quiz?” — the same third button. It never changed."},
+{q:"Do nothing. Eight seconds. We're serious.",ty:"wait",n:8,
+ w:"Eight seconds. Put the mouse down and look out a window."},
+{q:"This question is rigged. Every answer is wrong.",
+ ty:"rigged",a:["Wrong","Wrong","Wrong","Wrong"],
+ w:"Every button was wrong. The blinking RIGGED tag in the corner was the answer."},
+{q:"How many times has this quiz lied to you?",
+ a:["Once","Never","Constantly","Define “lie”"],c:2,
+ w:"Constantly. It's the core mechanic."},
+{q:"Type the word “rigged” backwards.",ty:"type",ans:["deggir"],t:10,
+ w:"deggir. Ten seconds was plenty."},
+{q:"Catch it. Last time. Honest.",a:["FINAL","No","No","No"],c:0,r:"flee",t:8,
+ w:"It was not the last time."},
+{q:"Which of these has never been in The Quiz?",
+ a:["A bomb","A straw","A jackalope","A refund"],c:3,
+ w:"A refund. There are no refunds."},
+
+{q:"Alphabetical. Bomb. Go.",ty:"seq",a:["Quiz","Bomb","Skip","Life"],order:[1,3,0,2],t:9,
+ w:"Bomb, Life, Quiz, Skip."},
+{q:"How much is a skip worth?",a:["Nothing","One question","Everything, later","A life"],c:2,
+ w:"Everything, later. Save them. That is a genuine hint and you should take it."},
+{q:"Click exactly 3 times.",ty:"count",n:3,a:["THREE"],t:6,
+ w:"Three. After twelve, three feels impossible. That's psychology, not code."},
+{q:"What is the sound of one hand clapping?",
+ a:["Silence","A clap","Half a clap","*click*"],c:3,
+ w:"*click*. You're playing a browser game. That's the only sound your hand makes."},
+{q:"Find it. Seven seconds. New corner.",ty:"hunt",spot:{x:90,y:18,r:16},
+ decoys:["no","no","no","no"],t:7,
+ w:"Top-right. We said we alternate corners. We finished the set."},
+{q:"Which is worth more?",a:["A life","A skip","A checkpoint","This question"],c:2,
+ w:"A checkpoint. It saves the twenty questions behind it."},
+{q:"The correct answer is the one you won't pick.",
+ a:["This one","That one","Neither","The one I won't pick"],c:3,
+ w:"The fourth one said it out loud and you still didn't pick it."},
+{q:"Hold for 4 while a bomb burns for 6.",ty:"hold",n:4,a:["HOLD"],t:6,
+ w:"Start immediately. Hesitation costs two seconds you don't have."},
+{q:"What happens at question 100?",a:["You win","Nothing","Something rigged","It ends"],c:2,
+ w:"Something rigged. Obviously something rigged."},
+{q:"Type the number of questions left after this one.",ty:"type",ans:["20"],t:10,
+ w:"Twenty. This was question 80."},
+
+/* ---------- STAGE 5 : the last twenty (81-100) ---------- */
+{q:"Still here?",a:["Yes","Barely","No","Who's asking"],c:1,
+ w:"Barely. Be honest."},
+{q:"Pick the one that's different.",a:["Same","Same","Same","Sarne"],c:3,
+ w:"“Sarne”. r-n, not m. Squint harder."},
+{q:"Quick. You remember this one.",a:["A","B","C","D"],c:3,t:2,
+ w:"D. Last one. Always the last one when we only give you two seconds."},
+{q:"Do nothing. Ten seconds. Final nothing.",ty:"wait",n:10,
+ w:"Ten seconds. The longest ten seconds in the game."},
+{q:"How many skips do you have left?",
+ a:["Enough","Not enough","You'll find out at 100","Five"],c:2,
+ w:"You'll find out at 100. This was your last warning."},
+{q:"Catch it. It learned.",a:["GOTCHA","No","No","No"],c:0,r:"flee",t:7,
+ w:"Faster, smarter, same corner trick."},
+{q:"Which letter comes next? O T T F F S S",a:["E","N","T","S"],c:0,
+ w:"E for Eight. One Two Three Four Five Six Seven Eight."},
+{q:"Click 20 times. You have 8 seconds.",ty:"count",n:20,a:["FASTER"],t:8,
+ w:"Twenty in eight. Both thumbs. Or a skip."},
+{q:"What's the answer to question 66?",
+ a:["Wrong","The RIGGED tag","There wasn't one","Skip"],c:1,
+ w:"The RIGGED tag in the corner. It's still there, by the way."},
+{q:"Alphabetical. Five seconds.",ty:"seq",a:["Rig","Quiz","Trap","Skip"],order:[1,0,3,2],t:5,
+ w:"Quiz, Rig, Skip, Trap."},
+
+{q:"Type: I should have saved my skips",ty:"type",ans:["i should have saved my skips"],t:12,
+ w:"Exactly that. Lowercase is fine. Foreshadowing is not."},
+{q:"Find it. Five seconds. Dead centre?",ty:"hunt",spot:{x:50,y:52,r:15},
+ decoys:["no","no","no","no"],t:5,
+ w:"Dead centre. The one place you never click."},
+{q:"How many of these answers are correct?",a:["0","1","2","3"],c:1,
+ w:"Exactly one, and “1” is it. Self-consistency is rare here."},
+{q:"Hold for 6. Bomb at 8. No talking.",ty:"hold",n:6,a:["—"],t:8,
+ w:"Six seconds of holding, two of margin."},
+{q:"Pick the honest button.",a:["I'm lying","I'm lying","I'm lying","I'm honest"],c:0,
+ w:"The first one. It told the truth about lying. The fourth lied about honesty."},
+{q:"Quick. Last quick one.",a:["Now","Later","Never","Yes"],c:0,t:2,
+ w:"Now. “Quick” always means now."},
+{q:"What have you actually learned?",
+ a:["Nothing","To read","To distrust","All three, badly"],c:3,
+ w:"All three, badly. That's the curriculum."},
+{q:"Click exactly 1 time.",ty:"count",n:1,a:["ONCE"],t:5,
+ w:"Once. After twenty, once is genuinely hard."},
+{q:"Are you about to win The Quiz?",a:["Yes","No","The Quiz?","Probably not"],c:2,
+ w:"“The Quiz?” — same as question 1. We do like symmetry."},
+{q:"Final question. Use a skip.",ty:"final",a:["Answer A","Answer B","Answer C","Answer D"],
+ w:"There was no correct answer. You had to spend a SKIP on it. We told you at 72, 85 and 91."}
+];
+
+/* =========================================================
+   AUDIO — everything is synthesised, nothing is downloaded
+   ========================================================= */
+const A = {ctx:null, master:null, musicGain:null, on:true, playing:false,
+           step:0, next:0, timer:null, intensity:0};
+
+function audioInit(){
+  if(A.ctx) return;
+  const C = window.AudioContext || window.webkitAudioContext;
+  A.ctx = new C();
+  A.master = A.ctx.createGain(); A.master.gain.value = 0.9;
+  A.master.connect(A.ctx.destination);
+  A.musicGain = A.ctx.createGain(); A.musicGain.gain.value = 0.32;
+  A.musicGain.connect(A.master);
+}
+function mtof(m){ return 440*Math.pow(2,(m-69)/12); }
+function now(){ return A.ctx.currentTime; }
+
+function blip(freq, dur, type, vol, dest, slideTo){
+  if(!A.ctx) return;
+  const t = now();
+  const o = A.ctx.createOscillator(), g = A.ctx.createGain();
+  o.type = type||"square"; o.frequency.setValueAtTime(freq,t);
+  if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20,slideTo), t+dur);
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(vol==null?0.2:vol, t+0.006);
+  g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+  o.connect(g); g.connect(dest||A.master);
+  o.start(t); o.stop(t+dur+0.02);
+}
+function noise(dur, vol, hp){
+  if(!A.ctx) return;
+  const t = now(), n = Math.floor(A.ctx.sampleRate*dur);
+  const buf = A.ctx.createBuffer(1,n,A.ctx.sampleRate), d = buf.getChannelData(0);
+  for(let i=0;i<n;i++) d[i] = (Math.random()*2-1)*(1-i/n);
+  const src = A.ctx.createBufferSource(); src.buffer = buf;
+  const f = A.ctx.createBiquadFilter(); f.type="highpass"; f.frequency.value = hp||3000;
+  const g = A.ctx.createGain(); g.gain.value = vol||0.12;
+  src.connect(f); f.connect(g); g.connect(A.master); src.start(t);
+}
+const SFX = {
+  click(){ blip(660,0.05,"square",0.10); },
+  hover(){ blip(1200,0.02,"sine",0.04); },
+  right(){ [0,4,7,12].forEach((s,i)=>setTimeout(()=>blip(mtof(72+s),0.16,"square",0.16),i*55)); },
+  wrong(){ blip(180,0.42,"sawtooth",0.24,null,55); noise(0.25,0.10,900); },
+  skip(){ [0,5,10].forEach((s,i)=>setTimeout(()=>blip(mtof(76+s),0.1,"triangle",0.16),i*45)); },
+  tick(){ blip(1800,0.025,"square",0.07); },
+  panic(){ blip(2400,0.03,"square",0.11); },
+  dead(){ [0,-2,-5,-9,-14].forEach((s,i)=>setTimeout(()=>blip(mtof(64+s),0.4,"sawtooth",0.2),i*130)); noise(0.6,0.12,400); },
+  check(){ [0,4,7,12,16,19].forEach((s,i)=>setTimeout(()=>blip(mtof(60+s),0.3,"triangle",0.16),i*80)); },
+  win(){ [0,4,7,12,7,12,16,24].forEach((s,i)=>setTimeout(()=>blip(mtof(60+s),0.45,"square",0.18),i*130)); },
+  rig(){ blip(90,0.6,"sawtooth",0.22,null,40); blip(91.5,0.6,"sawtooth",0.18,null,41); }
+};
+
+/* ----- the loop: Am - F - C - G, chiptune, gets meaner ----- */
+const CHORDS = [[57,60,64,69],[53,57,60,65],[48,52,55,60],[55,59,62,67]];
+const ARP = [0,1,2,3,2,1,2,3];
+function musicStart(){
+  audioInit();
+  if(A.playing) return; A.playing = true; A.step = 0;
+  A.next = now()+0.06;
+  A.timer = setInterval(schedule, 26);
+}
+function musicStop(){ A.playing=false; clearInterval(A.timer); }
+function schedule(){
+  if(!A.playing || !A.ctx) return;
+  const bpm = 118 + A.intensity*13;
+  const spb = 60/bpm/4;                       // 16th note
+  if(A.next < now()) A.next = now()+0.05;
+  while(A.next < now()+0.12){
+    playStep(A.step, A.next, spb);
+    A.next += spb; A.step = (A.step+1) % 64;
+  }
+}
+function playStep(s, t, spb){
+  const bar = Math.floor(s/16), pos = s%16;
+  const ch = CHORDS[bar], g = A.musicGain;
+  // kick
+  if(pos===0 || pos===6 || pos===10){
+    const o=A.ctx.createOscillator(), gg=A.ctx.createGain();
+    o.type="sine"; o.frequency.setValueAtTime(150,t);
+    o.frequency.exponentialRampToValueAtTime(42,t+0.13);
+    gg.gain.setValueAtTime(0.5,t); gg.gain.exponentialRampToValueAtTime(0.001,t+0.16);
+    o.connect(gg); gg.connect(g); o.start(t); o.stop(t+0.18);
+  }
+  // hat
+  if(pos%2===1 && A.intensity>0){
+    const n=Math.floor(A.ctx.sampleRate*0.03), b=A.ctx.createBuffer(1,n,A.ctx.sampleRate), d=b.getChannelData(0);
+    for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*(1-i/n);
+    const src=A.ctx.createBufferSource(); src.buffer=b;
+    const f=A.ctx.createBiquadFilter(); f.type="highpass"; f.frequency.value=7000;
+    const gg=A.ctx.createGain(); gg.gain.value=0.05+A.intensity*0.012;
+    src.connect(f); f.connect(gg); gg.connect(g); src.start(t);
+  }
+  // snare
+  if(pos===8){
+    const n=Math.floor(A.ctx.sampleRate*0.12), b=A.ctx.createBuffer(1,n,A.ctx.sampleRate), d=b.getChannelData(0);
+    for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2);
+    const src=A.ctx.createBufferSource(); src.buffer=b;
+    const f=A.ctx.createBiquadFilter(); f.type="bandpass"; f.frequency.value=1900;
+    const gg=A.ctx.createGain(); gg.gain.value=0.22;
+    src.connect(f); f.connect(gg); gg.connect(g); src.start(t);
+  }
+  // bass
+  if(pos%4===0){
+    const o=A.ctx.createOscillator(), gg=A.ctx.createGain(), f=A.ctx.createBiquadFilter();
+    f.type="lowpass"; f.frequency.value=520+A.intensity*90;
+    o.type="sawtooth"; o.frequency.value=mtof(ch[0]-24);
+    gg.gain.setValueAtTime(0,t); gg.gain.linearRampToValueAtTime(0.26,t+0.01);
+    gg.gain.exponentialRampToValueAtTime(0.001,t+spb*3.4);
+    o.connect(f); f.connect(gg); gg.connect(g); o.start(t); o.stop(t+spb*4);
+  }
+  // arp lead
+  const note = ch[ARP[pos%8]] + (A.intensity>2?12:0);
+  const o=A.ctx.createOscillator(), gg=A.ctx.createGain();
+  o.type = A.intensity>3 ? "sawtooth" : "square";
+  o.frequency.value = mtof(note);
+  gg.gain.setValueAtTime(0,t); gg.gain.linearRampToValueAtTime(0.085,t+0.006);
+  gg.gain.exponentialRampToValueAtTime(0.001,t+spb*1.6);
+  o.connect(gg); gg.connect(g); o.start(t); o.stop(t+spb*2);
+}
+
+/* =========================================================
+   GAME
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const panel=$("#panel"), qtext=$("#qtext"), qsub=$("#qsub"), answers=$("#answers"),
+      bomb=$("#bomb"), bombFill=$("#bombFill"), toastEl=$("#toast");
+const CHECKPOINTS = [0,20,40,60,80];
+const SAVE_KEY = "thequiz.save.v1";
+/* The Quiz? never tells you the answer. It only tells you that you are wrong. */
+const TAUNTS = [
+ "Everything you needed was on the screen. It still is.",
+ "Read the question again. Then read it a third time.",
+ "You answered the question you expected, not the one you were asked.",
+ "The obvious answer is there to be clicked by people like you.",
+ "No hints. That was never the deal.",
+ "It was simpler than that. It is always simpler than that.",
+ "Look at what the words are doing, not what they mean.",
+ "You were close. That is the worst place to be.",
+ "The Quiz? is rigged. The rig is consistent, which makes it solvable.",
+ "Somewhere on that screen was something you did not click."
+];
+
+const S = { i:0, lives:3, skips:5, cp:0, best:0, deaths:0, running:false };
+let cleanup = [];      // per-question teardown
+let bombRaf = null, bombEnd = 0, lastTick = 0;
+let saveTimer = null;
+
+/* ---------- helpers ---------- */
+function on(el, ev, fn, opt){ el.addEventListener(ev,fn,opt); cleanup.push(()=>el.removeEventListener(ev,fn,opt)); }
+function later(fn, ms){ const id=setTimeout(fn,ms); cleanup.push(()=>clearTimeout(id)); return id; }
+function every(fn, ms){ const id=setInterval(fn,ms); cleanup.push(()=>clearInterval(id)); return id; }
+function toast(msg, ms){
+  toastEl.textContent = msg; toastEl.classList.add("show");
+  clearTimeout(toast._t); toast._t = setTimeout(()=>toastEl.classList.remove("show"), ms||1400);
+}
+function flash(kind){
+  const f=$("#flash"); f.className=""; void f.offsetWidth; f.className=kind;
+}
+function shuffled(a){ const b=a.slice(); for(let i=b.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[b[i],b[j]]=[b[j],b[i]];} return b; }
+
+/* ---------- save ---------- */
+function save(quiet){
+  try{
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      i:S.i, lives:S.lives, skips:S.skips, cp:S.cp, best:S.best, deaths:S.deaths
+    }));
+    if(!quiet){
+      const sf=$("#saveFlash"); sf.classList.add("show");
+      setTimeout(()=>sf.classList.remove("show"),900);
+    }
+  }catch(e){}
+}
+function load(){
+  try{ return JSON.parse(localStorage.getItem(SAVE_KEY)||"null"); }catch(e){ return null; }
+}
+
+/* ---------- HUD ---------- */
+function drawHUD(){
+  $("#qnum").innerHTML = "Q <b>"+(S.i+1)+"</b>/100";
+  let h=""; for(let k=0;k<3;k++) h += '<span class="'+(k<S.lives?"":"dead")+'">&#10084;</span>';
+  $("#lives").innerHTML = h;
+  $("#skipN").textContent = S.skips;
+  $("#skipBtn").classList.toggle("off", S.skips<=0);
+  $("#cpChip").textContent = "CP " + (S.cp||0);
+  A.intensity = Math.min(4, Math.floor(S.i/20));
+}
+
+/* ---------- bomb ---------- */
+function stopBomb(){
+  if(bombRaf) cancelAnimationFrame(bombRaf);
+  bombRaf=null; bomb.className=""; bombFill.style.transform="scaleX(1)";
+}
+function startBomb(sec){
+  stopBomb(); bomb.className="on"; bombEnd = performance.now()+sec*1000; lastTick=0;
+  const tickStep = 1000;
+  (function frame(t){
+    const left = bombEnd - performance.now();
+    const f = Math.max(0,left/(sec*1000));
+    bombFill.style.transform = "scaleX("+f+")";
+    if(f<0.33) bomb.classList.add("panic");
+    const whole = Math.ceil(left/tickStep);
+    if(whole !== lastTick && whole>=0){ lastTick=whole; f<0.33?SFX.panic():SFX.tick(); }
+    if(left<=0){ stopBomb(); wrong("The bomb went off."); return; }
+    bombRaf = requestAnimationFrame(frame);
+  })();
+}
+
+/* ---------- flow ---------- */
+function teardown(){
+  cleanup.forEach(f=>{try{f()}catch(e){}}); cleanup=[];
+  stopBomb();
+  answers.className=""; answers.innerHTML=""; qsub.textContent="";
+  const rb=$("#rigBadge"); if(rb) rb.remove();
+}
+function startGame(from){
+  audioInit(); if(A.ctx.state==="suspended") A.ctx.resume();
+  if(A.on) musicStart();
+  S.i = from!=null ? from : 0;
+  S.cp = CHECKPOINTS.filter(c=>c<=S.i).pop() || 0;
+  S.lives = 3; S.running = true;
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("on"));
+  clearInterval(saveTimer); saveTimer = setInterval(()=>{ if(S.running) save(false); }, 30000);
+  render();
+}
+function next(){
+  S.best = Math.max(S.best, S.i+1);
+  S.i++;
+  if(S.i>=QUESTIONS.length){ return win(); }
+  if(CHECKPOINTS.indexOf(S.i)>0){
+    S.cp = S.i; save(true); teardown(); S.running=false;
+    SFX.check();
+    $("#checkTxt").innerHTML = "You survived <em>"+S.i+"</em> questions with "+S.lives+
+      " "+(S.lives===1?"life":"lives")+" and "+S.skips+" "+(S.skips===1?"skip":"skips")+" left."+
+      "<br>Lives reset here. Skips do not. Skips never do.";
+    $("#progFill").style.width = (S.i)+"%";
+    $("#scCheck").classList.add("on");
+    return;
+  }
+  render();
+}
+function correct(){
+  SFX.right(); flash("good");
+  teardown();
+  next();
+}
+function wrong(reason){
+  teardown();
+  S.lives--; S.deaths++;
+  flash("hit"); SFX.wrong();
+  drawHUD();
+  if(S.lives<=0){ return dead(reason); }
+  toast(reason || "Wrong.", 1200);
+  setTimeout(render, 520);
+}
+function dead(reason){
+  S.running=false; musicStop(); SFX.dead(); save(true);
+  const q = QUESTIONS[S.i];
+  let mercy = "";
+  if(q.ty==="final" && S.skips<=0){ S.skips = 1; mercy = "  -  The Quiz? has handed you one skip. It is not being kind."; }
+  $("#deadTitle").textContent = reason==="The bomb went off." ? "BOOM" : "GAME OVER";
+  $("#deadWhy").innerHTML = "<em>Question "+(S.i+1)+"</em> beat you.<br>" + TAUNTS[(S.i+S.deaths)%TAUNTS.length];
+  $("#deadStat").textContent = "Furthest: Q"+S.best+"  ·  Restarting from question "+(S.cp+1)+
+                               "  ·  Skips kept: "+S.skips+mercy;
+  $("#scDead").classList.add("on");
+}
+function win(){
+  S.running=false; SFX.win(); save(true);
+  teardown();
+  $("#winTxt").innerHTML = "100 questions. <em>"+S.deaths+"</em> wrong answers. "+S.skips+
+    " skips unspent.<br>The Quiz? was rigged the entire time and you beat it anyway.<br>"+
+    "<span style='color:#7a5f9c'>That is not a compliment. It is a diagnosis.</span>";
+  $("#scWin").classList.add("on");
+}
+
+/* ---------- skip ---------- */
+function doSkip(){
+  if(!S.running || S.skips<=0) return;
+  const q = QUESTIONS[S.i];
+  S.skips--; SFX.skip(); drawHUD();
+  if(q.ty==="final"){ teardown(); toast("...that was the answer.",1600); S.best=100; setTimeout(win,600); return; }
+  teardown(); next();
+}
+$("#skipBtn").onclick = doSkip;
+$("#audioBtn").onclick = function(){
+  A.on = !A.on;
+  this.innerHTML = A.on ? "&#9834; ON" : "&#9834; OFF";
+  if(A.on){ audioInit(); A.ctx.resume(); musicStart(); if(A.master)A.master.gain.value=0.9; }
+  else { musicStop(); if(A.master) A.master.gain.value=0; }
+};
+
+/* =========================================================
+   RENDER — one function, eight kinds of unfairness
+   ========================================================= */
+function mkBtn(txt, cls){
+  const d=document.createElement("div");
+  d.className="ans"+(cls?" "+cls:""); d.textContent=txt; return d;
+}
+function norm(s){
+  return s.toLowerCase().trim().replace(/[“”"'`.!?,]/g,"").replace(/\s+/g," ");
+}
+
+function render(){
+  teardown();
+  const q = QUESTIONS[S.i];
+  drawHUD();
+  qtext.textContent = q.q;
+  if(q.sub) qsub.textContent = q.sub;
+
+  /* the badge that is always watching */
+  const badge = document.createElement("div");
+  badge.id="rigBadge"; badge.textContent="RIGGED";
+  panel.appendChild(badge);
+  const ty = q.ty || "btn";
+  badge.onclick = (e)=>{
+    e.stopPropagation();
+    if(ty==="rigged"){ SFX.rig(); correct(); }
+    else { SFX.click(); toast("Not this time.",900); }
+  };
+
+  if(ty==="btn" || ty==="rigged" || ty==="final") renderButtons(q, ty);
+  else if(ty==="hunt")  renderHunt(q);
+  else if(ty==="type")  renderType(q);
+  else if(ty==="hold")  renderHold(q);
+  else if(ty==="wait")  renderWait(q);
+  else if(ty==="count") renderCount(q);
+  else if(ty==="seq")   renderSeq(q);
+
+  if(q.t && ty!=="wait") startBomb(q.t);
+}
+
+/* ---------- plain buttons + rigs ---------- */
+function renderButtons(q, ty){
+  const rig = q.r || "";
+  const els = q.a.map((txt,idx)=>{
+    const b = mkBtn(txt, rig==="fade" ? "fade" : "");
+    if(q.col) b.style.background = q.col[idx];
+    b.dataset.idx = idx;
+    on(b,"click",()=>{
+      SFX.click();
+      if(ty==="rigged"){ wrong("Wrong."); return; }
+      if(ty==="final"){ wrong("Wrong."); return; }
+      if(rig==="scramble"){
+        if(b === answers.lastElementChild) correct();
+        else wrong("Not that one.");
+        return;
+      }
+      if(idx===q.c) correct(); else wrong("Wrong.");
+    });
+    answers.appendChild(b);
+    return b;
+  });
+
+  if(rig==="swap" || rig==="scramble"){
+    const mix = ()=>{ shuffled(els).forEach(e=>answers.appendChild(e)); };
+    if(rig==="swap"){
+      let last=0;
+      on(answers,"pointermove",()=>{ const t=Date.now(); if(t-last>420){ last=t; mix(); } });
+    } else {
+      every(mix, 950);
+    }
+  }
+
+  if(rig==="flee" || rig==="shrink"){
+    const target = els[q.c];
+    target.classList.add(rig==="flee"?"fleeing":"shrinky");
+    let fx=0, fy=0;
+    on(answers,"pointermove",(e)=>{
+      const cw=answers.clientWidth, chh=answers.clientHeight;
+      const bx=target.offsetLeft, by=target.offsetTop;
+      const w=target.offsetWidth, h=target.offsetHeight;
+      const ar=answers.getBoundingClientRect();
+      const px=e.clientX-ar.left, py=e.clientY-ar.top;
+      const cx=bx+fx+w/2, cy=by+fy+h/2;
+      const dx=cx-px, dy=cy-py, d=Math.hypot(dx,dy)||1;
+      if(rig==="shrink"){
+        const k = Math.max(0.34, Math.min(1, d/260));
+        target.style.transform = "scale("+k+")";
+        return;
+      }
+      const reach = 165;
+      if(d<reach){
+        const push = (reach-d)*0.55;
+        fx += (dx/d)*push; fy += (dy/d)*push;
+        fx = Math.max(-bx, Math.min(cw-bx-w, fx));
+        fy = Math.max(-by, Math.min(chh-by-h, fy));
+        target.style.transform = "translate("+fx+"px,"+fy+"px)";
+      }
+    });
+  }
+}
+
+/* ---------- hunt: find the pixel ---------- */
+function renderHunt(q){
+  answers.className="hunt";
+  const spots=[[8,10],[64,14],[14,60],[62,66]];
+  (q.decoys||[]).forEach((txt,i)=>{
+    const d=document.createElement("div");
+    d.className="decoy"; d.textContent=txt;
+    d.style.left=spots[i%4][0]+"%"; d.style.top=spots[i%4][1]+"%";
+    d.style.width="30%"; d.style.height="26%";
+    answers.appendChild(d);
+  });
+  const s=document.createElement("div");
+  s.id="spot";
+  const r=q.spot.r||20;
+  s.style.width=r*2+"px"; s.style.height=r*2+"px";
+  s.style.left="calc("+q.spot.x+"% - "+r+"px)";
+  s.style.top ="calc("+q.spot.y+"% - "+r+"px)";
+  answers.appendChild(s);
+  on(s,"pointerdown",(e)=>{ e.stopPropagation(); correct(); });
+  on(answers,"pointerdown",()=>{ SFX.click(); wrong("Nothing there."); });
+}
+
+/* ---------- type ---------- */
+function renderType(q){
+  const wrap=document.createElement("div"); wrap.id="typeWrap";
+  const inp=document.createElement("input");
+  inp.id="typeIn"; inp.type="text"; inp.autocomplete="off"; inp.spellcheck=false;
+  inp.placeholder="type here";
+  const go=document.createElement("button"); go.id="typeGo"; go.textContent="SUBMIT";
+  wrap.appendChild(inp); wrap.appendChild(go); answers.appendChild(wrap);
+  setTimeout(()=>inp.focus(),50);
+  const submit=()=>{
+    SFX.click();
+    const v=norm(inp.value);
+    if(q.ans.some(a=>norm(a)===v)) correct();
+    else wrong("That's not it.");
+  };
+  on(go,"click",submit);
+  on(inp,"keydown",e=>{ if(e.key==="Enter") submit(); });
+}
+
+/* ---------- hold ---------- */
+function renderHold(q){
+  answers.className="one";
+  const b=mkBtn(q.a?q.a[0]:"HOLD");
+  const bar=document.createElement("div");
+  bar.style.cssText="position:absolute;left:0;bottom:0;height:8px;width:0;background:#2fd36e";
+  b.appendChild(bar); answers.appendChild(b);
+  let t0=0, raf=null, done=false;
+  const stop=()=>{ if(raf)cancelAnimationFrame(raf); raf=null; };
+  cleanup.push(stop);
+  const start=(e)=>{
+    e.preventDefault(); if(done) return;
+    t0=performance.now(); SFX.click();
+    (function f(){
+      const el=(performance.now()-t0)/1000;
+      bar.style.width=Math.min(100,el/q.n*100)+"%";
+      if(el>=q.n){ done=true; stop(); correct(); return; }
+      raf=requestAnimationFrame(f);
+    })();
+  };
+  const end=()=>{
+    if(done||!raf) return; stop();
+    wrong("You let go at "+((performance.now()-t0)/1000).toFixed(1)+"s.");
+  };
+  on(b,"pointerdown",start);
+  on(window,"pointerup",end);
+  on(window,"pointercancel",end);
+}
+
+/* ---------- wait ---------- */
+function renderWait(q){
+  answers.className="one";
+  const d=document.createElement("div");
+  d.className="ans"; d.style.cursor="default";
+  d.style.background="linear-gradient(#e9dcff,#cdb4f5)";
+  d.style.fontSize="42px";
+  answers.appendChild(d);
+  let left=q.n; d.textContent=left.toFixed(1);
+  const t0=performance.now();
+  let armed=false; setTimeout(()=>armed=true, 180);
+  const id=every(()=>{
+    left = q.n-(performance.now()-t0)/1000;
+    if(left<=0){ clearInterval(id); d.textContent="✓"; correct(); return; }
+    d.textContent=left.toFixed(1);
+    if(Math.ceil(left)!==Math.ceil(left+0.06)) SFX.tick();
+  },50);
+  on(panel,"pointerdown",()=>{ if(armed){ SFX.click(); wrong("You clicked. We said don't."); } });
+}
+
+/* ---------- count ---------- */
+function renderCount(q){
+  answers.className="one";
+  const b=mkBtn(q.a?q.a[0]:"CLICK");
+  const tag=document.createElement("div");
+  tag.style.cssText="position:absolute;top:6px;right:12px;font-size:16px;opacity:.7";
+  tag.textContent="0 / "+q.n;
+  b.appendChild(tag); answers.appendChild(b);
+  let c=0, idle=null;
+  on(b,"click",()=>{
+    c++; SFX.click(); tag.textContent=c+" / "+q.n;
+    if(c>q.n){ wrong("That was "+c+". You needed "+q.n+"."); return; }
+    clearTimeout(idle);
+    idle=later(()=>{ c===q.n ? correct() : wrong("You stopped at "+c+"."); }, 1100);
+  });
+}
+
+/* ---------- seq ---------- */
+function renderSeq(q){
+  let step=0;
+  q.a.forEach((txt,idx)=>{
+    const b=mkBtn(txt);
+    on(b,"click",()=>{
+      SFX.click();
+      if(q.order[step]===idx){
+        b.style.background="linear-gradient(#2fd36e,#159a46)";
+        b.style.pointerEvents="none";
+        step++;
+        if(step>=q.order.length) correct();
+      } else {
+        wrong("Out of order at step "+(step+1)+".");
+      }
+    });
+    answers.appendChild(b);
+  });
+}
+
+/* =========================================================
+   BOOT
+   ========================================================= */
+$("#btnStart").onclick = ()=>{ SFX.click(); S.skips=5; S.deaths=0; S.best=0; startGame(0); };
+$("#btnCont").onclick  = ()=>{ const s=load(); startGame(s?s.cp:0); };
+$("#btnGo").onclick    = ()=>{ SFX.click(); $("#scCheck").classList.remove("on"); S.lives=3; S.running=true; if(A.on)musicStart(); render(); };
+$("#btnRetry").onclick = ()=>{ SFX.click(); startGame(S.cp); };
+$("#btnQuit").onclick  = ()=>{ SFX.click(); musicStop(); S.running=false;
+                               document.querySelectorAll(".screen").forEach(s=>s.classList.remove("on"));
+                               $("#scTitle").classList.add("on"); refreshTitle(); };
+$("#btnAgain").onclick = ()=>{ SFX.click(); S.skips=5; S.deaths=0; S.best=0; startGame(0); };
+
+function refreshTitle(){
+  const s=load();
+  if(s && s.cp>0){
+    const c=$("#btnCont");
+    c.style.display="";
+    c.textContent="CONTINUE — Q"+(s.cp+1);
+    S.skips=s.skips; S.best=s.best||0; S.deaths=s.deaths||0;
+  }
+}
+refreshTitle();
+drawHUD();
+
+document.addEventListener("keydown", e=>{
+  if(e.key==="s" && S.running && document.activeElement.id!=="typeIn") doSkip();
+});
+window.addEventListener("blur", ()=>{ if(A.ctx && A.playing) A.musicGain.gain.value=0.08; });
+window.addEventListener("focus",()=>{ if(A.ctx && A.playing) A.musicGain.gain.value=0.32; });
+</script>
+</body>
+</html>

@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-timetraveler", "home": "/coded-hub/", "apps": [{"id": "cp-timetraveler", "pad": null}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>Time Traveler</title>
+<style>
+  * {
+    box-sizing: border-box; -webkit-tap-highlight-color: transparent;
+    user-select: none; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none;
+  }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: radial-gradient(ellipse at 50% -10%, #241a4a 0%, #120b28 45%, #07040f 100%);
+    color: #e8e4ff;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    overflow-x: hidden;
+  }
+
+  #stars {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+  }
+  .star {
+    position: absolute; width: 2px; height: 2px; background: #cfc8ff;
+    border-radius: 50%; opacity: 0.6; animation: twinkle 3s infinite ease-in-out;
+  }
+  @keyframes twinkle { 0%,100% { opacity: .15; } 50% { opacity: .9; } }
+
+  #app {
+    position: relative; z-index: 1;
+    max-width: 1100px; margin: 0 auto;
+    padding: 14px 16px 60px;
+  }
+
+  header {
+    text-align: center;
+    padding: 6px 0 12px;
+  }
+  header h1 {
+    margin: 0; font-size: 2.1rem; letter-spacing: 3px;
+    font-weight: 800;
+    background: linear-gradient(90deg, #a78bfa, #67e8f9, #a78bfa);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    text-shadow: 0 0 30px rgba(167,139,250,0.35);
+  }
+  header .sub { color: #8a80c0; font-size: 0.8rem; letter-spacing: 2px; margin-top: 2px;}
+
+  #statsBar {
+    display: flex; justify-content: center; gap: 28px; flex-wrap: wrap;
+    margin: 10px 0 4px; font-size: 0.95rem;
+  }
+  #statsBar .stat { text-align: center; }
+  #statsBar .stat .label { color: #8a80c0; font-size: 0.68rem; letter-spacing: 1.5px; text-transform: uppercase;}
+  #statsBar .stat .val { font-size: 1.05rem; font-weight: 700; color: #d7d2ff; }
+  #timeFlowVal { color: #67e8f9; font-size: 1.15rem; text-shadow: 0 0 12px rgba(103,232,249,.5); }
+
+  #main {
+    display: grid; grid-template-columns: 1fr 1.15fr; gap: 22px; margin-top: 18px;
+  }
+  @media (max-width: 780px) {
+    #main { grid-template-columns: 1fr; }
+  }
+
+  #clickPane {
+    display: flex; flex-direction: column; align-items: center; gap: 14px;
+    position: relative;
+  }
+
+  #deviceBg {
+    position: absolute; top: 50%; left: 50%;
+    width: 380px; height: 380px;
+    transform: translate(-50%, -50%);
+    z-index: 0; pointer-events: none;
+  }
+  .bgIcon {
+    position: absolute;
+    opacity: 0.5;
+    filter: drop-shadow(0 0 6px rgba(103,232,249,0.3));
+    animation: bgFloat 6s ease-in-out infinite;
+    transform: translate(-50%, -50%);
+  }
+  @keyframes bgFloat { 0%,100% { transform: translate(-50%,-50%) translateY(0); } 50% { transform: translate(-50%,-50%) translateY(-8px); } }
+  .bgIconOverflow {
+    font-size: 0.7rem; font-weight: 700; color: #cfc8ff;
+    background: rgba(60,45,110,0.6); border-radius: 8px; padding: 2px 6px;
+    opacity: 0.8; filter: none; animation: none;
+  }
+
+  #portalWrap { position: relative; z-index: 1; width: 260px; height: 260px; margin-top: 8px; }
+  #portal {
+    width: 260px; height: 260px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #7c5cff 0%, #4b2e9e 35%, #1c1140 75%, #0a0620 100%);
+    border: 3px solid rgba(167,139,250,0.55);
+    box-shadow: 0 0 60px rgba(124,92,255,0.55), inset 0 0 40px rgba(103,232,249,0.25);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 5.2rem; cursor: pointer;
+    animation: spin 26s linear infinite;
+    transition: transform 0.08s ease;
+    position: relative; z-index: 2;
+  }
+  #portal:active { transform: scale(0.94); }
+  #portal span { display:inline-block; animation: counterspin 26s linear infinite; }
+  @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  @keyframes counterspin { from { transform: rotate(0deg); } to { transform: rotate(-360deg); } }
+
+  .ring {
+    position: absolute; border-radius: 50%; border: 1px solid rgba(167,139,250,0.25);
+    top: 50%; left: 50%; transform: translate(-50%,-50%);
+  }
+  #ring1 { width: 300px; height: 300px; animation: spin 18s linear infinite reverse; }
+  #ring2 { width: 335px; height: 335px; border-style: dashed; animation: spin 40s linear infinite; }
+
+  .particle {
+    position: absolute; pointer-events: none; font-weight: 700; color: #b9f5ff;
+    text-shadow: 0 0 8px rgba(103,232,249,0.8);
+    animation: floatUp 0.9s ease-out forwards;
+    z-index: 5; white-space: nowrap;
+  }
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translate(-50%,0) scale(1); }
+    100% { opacity: 0; transform: translate(-50%,-70px) scale(1.15); }
+  }
+
+  #clickPowerInfo { color: #8a80c0; font-size: 0.85rem; text-align: center; }
+
+  #upgradePopup {
+    display: flex; align-items: center; gap: 10px;
+    max-width: 300px; width: 100%;
+    background: linear-gradient(160deg, rgba(103,232,249,0.16), rgba(124,92,255,0.14));
+    border: 1px solid rgba(103,232,249,0.55);
+    border-radius: 12px; padding: 10px 12px;
+    box-shadow: 0 0 24px rgba(103,232,249,0.25);
+    opacity: 0; transform: translateY(-10px) scale(0.95);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    pointer-events: none;
+  }
+  #upgradePopup.show {
+    opacity: 1; transform: translateY(0) scale(1);
+    animation: popupPulse 0.5s ease;
+  }
+  @keyframes popupPulse {
+    0% { box-shadow: 0 0 0 rgba(103,232,249,0.6); }
+    40% { box-shadow: 0 0 34px rgba(103,232,249,0.55); }
+    100% { box-shadow: 0 0 24px rgba(103,232,249,0.25); }
+  }
+  #upgradePopup .icon { font-size: 1.7rem; flex-shrink: 0; }
+  #upgradePopup .info { min-width: 0; }
+  #upgradePopup .tag {
+    font-size: 0.62rem; letter-spacing: 1.5px; text-transform: uppercase;
+    color: #67e8f9; font-weight: 700;
+  }
+  #upgradePopup .name { font-size: 0.88rem; font-weight: 700; color: #ece9ff; }
+  #upgradePopup .desc { font-size: 0.72rem; color: #b6aee0; }
+
+  .panel {
+    background: rgba(30, 20, 60, 0.55);
+    border: 1px solid rgba(140,110,255,0.25);
+    border-radius: 14px;
+    padding: 14px;
+    backdrop-filter: blur(6px);
+  }
+  .panel h2 {
+    margin: 0 0 10px; font-size: 0.9rem; letter-spacing: 2px; text-transform: uppercase;
+    color: #a99bff; border-bottom: 1px solid rgba(140,110,255,0.25); padding-bottom: 8px;
+  }
+  .panelHead {
+    display: flex; align-items: baseline; justify-content: space-between;
+    border-bottom: 1px solid rgba(140,110,255,0.25); margin-bottom: 10px; padding-bottom: 8px;
+    gap: 10px; flex-wrap: wrap;
+  }
+  .panelHead h2 { margin: 0; border-bottom: none; padding-bottom: 0; }
+  #buyQtySelector { display: flex; gap: 4px; }
+  .qtyBtn {
+    background: rgba(60,45,110,0.4); color: #9a8fd0; border: 1px solid rgba(140,110,255,0.25);
+    border-radius: 6px; padding: 3px 9px; font-size: 0.68rem; font-weight: 700;
+    letter-spacing: 0.5px; cursor: pointer; transition: all 0.12s ease;
+  }
+  .qtyBtn:hover { color: #cfc8ff; border-color: rgba(140,110,255,0.5); }
+  .qtyBtn.active {
+    background: rgba(103,232,249,0.2); color: #67e8f9; border-color: rgba(103,232,249,0.6);
+  }
+  #shopList { display: flex; flex-direction: column; gap: 8px; max-height: 340px; overflow-y: auto; padding-right: 4px;}
+  #upgradesPanel { margin-top: 16px; }
+  #upgradesList { display: flex; flex-direction: column; gap: 8px; max-height: 220px; overflow-y: auto; padding-right: 4px;}
+
+  .shopItem, .upgradeItem {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px; border-radius: 10px;
+    background: rgba(60,45,110,0.35);
+    border: 1px solid rgba(140,110,255,0.18);
+    cursor: pointer; transition: all 0.12s ease;
+    opacity: 0.45;
+  }
+  .shopItem.afford, .upgradeItem.afford { opacity: 1; }
+  .shopItem.afford:hover, .upgradeItem.afford:hover {
+    background: rgba(103,232,249,0.15); border-color: rgba(103,232,249,0.5);
+    transform: translateY(-1px);
+  }
+  .shopItem .icon, .upgradeItem .icon { font-size: 1.5rem; width: 34px; text-align: center; flex-shrink: 0;}
+  .shopItem .info, .upgradeItem .info { flex: 1; min-width: 0; }
+  .shopItem .name, .upgradeItem .name { font-weight: 700; font-size: 0.88rem; color: #ece9ff;}
+  .shopItem .desc, .upgradeItem .desc { font-size: 0.72rem; color: #9a8fd0; }
+  .shopItem .cost, .upgradeItem .cost { font-size: 0.82rem; color: #67e8f9; font-weight: 700; text-align: right; flex-shrink:0; min-width: 62px;}
+  .shopItem .cost .qtyTag { display: block; font-size: 0.62rem; color: #7a70ac; font-weight: 600; margin-top: 1px; }
+  .shopItem .count { font-size: 0.78rem; color: #cfc8ff; background: rgba(103,232,249,0.12); border-radius: 6px; padding: 2px 7px; margin-left: 4px; flex-shrink:0;}
+
+  #bottomBar {
+    display: flex; justify-content: center; margin-top: 22px; gap: 10px;
+  }
+  button.ghostBtn {
+    background: transparent; color: #8a80c0; border: 1px solid rgba(140,110,255,0.3);
+    border-radius: 8px; padding: 7px 14px; font-size: 0.75rem; cursor: pointer; letter-spacing: 1px;
+  }
+  button.ghostBtn:hover { color: #ff9d9d; border-color: rgba(255,120,120,0.4); }
+  #ascendBtn:disabled { opacity: 0.4; cursor: not-allowed; }
+  #ascendBtn:disabled:hover { color: #8a80c0; border-color: rgba(140,110,255,0.3); }
+  #ascendBtn:not(:disabled) {
+    color: #67e8f9; border-color: rgba(103,232,249,0.6);
+    box-shadow: 0 0 18px rgba(103,232,249,0.35);
+    animation: ascendPulse 2s ease-in-out infinite;
+  }
+  #ascendBtn:not(:disabled):hover { color: #0a0620; background: #67e8f9; border-color: #67e8f9; }
+  @keyframes ascendPulse {
+    0%,100% { box-shadow: 0 0 12px rgba(103,232,249,0.3); }
+    50% { box-shadow: 0 0 24px rgba(103,232,249,0.6); }
+  }
+
+  #saveFlash {
+    position: fixed; top: 14px; right: 16px;
+    background: rgba(103,232,249,0.15); color: #67e8f9;
+    border: 1px solid rgba(103,232,249,0.5);
+    padding: 6px 14px; border-radius: 20px;
+    font-size: 0.72rem; letter-spacing: 2px; font-weight: 700;
+    opacity: 0; transition: opacity 0.4s ease; z-index: 50;
+    pointer-events: none;
+  }
+  #saveFlash.show { opacity: 1; }
+
+  #welcomeBack {
+    position: fixed; inset: 0; background: rgba(5,3,15,0.82);
+    display: flex; align-items: center; justify-content: center; z-index: 100;
+  }
+  #welcomeBack .card {
+    background: linear-gradient(160deg, #241a4a, #150e30);
+    border: 1px solid rgba(167,139,250,0.4);
+    border-radius: 16px; padding: 26px 30px; max-width: 380px; text-align: center;
+    box-shadow: 0 0 50px rgba(124,92,255,0.35);
+  }
+  #welcomeBack h3 { margin: 0 0 8px; color: #a78bfa; letter-spacing: 1px;}
+  #welcomeBack p { color: #cfc8ff; font-size: 0.9rem; line-height: 1.5;}
+  #welcomeBack button {
+    margin-top: 14px; background: linear-gradient(90deg,#7c5cff,#67e8f9); border: none;
+    color: #0a0620; font-weight: 800; padding: 9px 22px; border-radius: 10px;
+    cursor: pointer; letter-spacing: 1px; font-size: 0.85rem;
+  }
+  #welcomeBack.hidden { display: none; }
+
+  ::-webkit-scrollbar { width: 7px; }
+  ::-webkit-scrollbar-thumb { background: rgba(140,110,255,0.35); border-radius: 10px; }
+</style>
+</head>
+<body>
+
+<div id="stars"></div>
+
+<div id="saveFlash">SAVED</div>
+
+<div id="welcomeBack" class="hidden">
+  <div class="card">
+    <h3>⏳ WHILE YOU WERE AWAY</h3>
+    <p id="welcomeText"></p>
+    <button id="welcomeCloseBtn">CONTINUE</button>
+  </div>
+</div>
+
+<div id="app">
+  <header>
+    <h1>TIME TRAVELER</h1>
+    <div class="sub">bend the flow of time, one click at a time</div>
+  </header>
+
+  <div id="statsBar">
+    <div class="stat">
+      <div class="label">Time Flow</div>
+      <div class="val" id="timeFlowVal">0.01x</div>
+    </div>
+    <div class="stat">
+      <div class="label">Per Second</div>
+      <div class="val" id="cpsVal">0.00x/s</div>
+    </div>
+    <div class="stat">
+      <div class="label">Per Click</div>
+      <div class="val" id="clickVal">0.01x</div>
+    </div>
+    <div class="stat">
+      <div class="label">Total Earned</div>
+      <div class="val" id="totalVal">0.01x</div>
+    </div>
+    <div class="stat" id="prestigeStat" style="display:none;">
+      <div class="label">Ascension</div>
+      <div class="val" id="prestigeVal">x1</div>
+    </div>
+  </div>
+
+  <div id="main">
+    <div id="clickPane">
+      <div id="portalWrap">
+        <div id="deviceBg"></div>
+        <div class="ring" id="ring2"></div>
+        <div class="ring" id="ring1"></div>
+        <div id="portal"><span>⏱️</span></div>
+      </div>
+      <div id="clickPowerInfo">Click the portal to accelerate time</div>
+      <div id="upgradePopup">
+        <div class="icon" id="upgradePopupIcon">👆</div>
+        <div class="info">
+          <div class="tag" id="upgradePopupTag">Anomaly Acquired</div>
+          <div class="name" id="upgradePopupName"></div>
+          <div class="desc" id="upgradePopupDesc"></div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel">
+        <div class="panelHead">
+          <h2>Time Devices</h2>
+          <div id="buyQtySelector">
+            <button class="qtyBtn" data-qty="1">x1</button>
+            <button class="qtyBtn" data-qty="10">x10</button>
+            <button class="qtyBtn" data-qty="100">x100</button>
+            <button class="qtyBtn" data-qty="1000">x1000</button>
+          </div>
+        </div>
+        <div id="shopList"></div>
+      </div>
+      <div class="panel" id="upgradesPanel">
+        <h2>Anomalies &amp; Upgrades</h2>
+        <div id="upgradesList"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="bottomBar">
+    <button class="ghostBtn" id="ascendBtn" disabled>ASCEND (own a Wormhole Generator)</button>
+    <button class="ghostBtn" id="resetBtn">RESET TIMELINE</button>
+  </div>
+</div>
+
+<script>
+(function(){
+
+  // ---------- Data ----------
+  const buildingsDef = [
+    { name: "Auto Clicker",        icon: "🖱️", baseCost: 3,            cps: 0.01 },
+    { name: "Pocket Watch",        icon: "⌚", baseCost: 10,           cps: 0.1 },
+    { name: "Sundial",             icon: "🌞", baseCost: 60,           cps: 1 },
+    { name: "Hourglass",           icon: "⏳", baseCost: 650,          cps: 9.3 },
+    { name: "Grandfather Clock",   icon: "🕰️", baseCost: 7000,         cps: 75 },
+    { name: "Time Capsule",        icon: "📦", baseCost: 75000,        cps: 600 },
+    { name: "DeLorean",            icon: "🚗", baseCost: 800000,       cps: 4500 },
+    { name: "Wormhole Generator",  icon: "🌀", baseCost: 12000000,     cps: 40000 },
+    { name: "Chrono Reactor",      icon: "⚛️", baseCost: 200000000,    cps: 400000 },
+    { name: "Paradox Engine",      icon: "♾️", baseCost: 3000000000,   cps: 3600000 },
+    { name: "Temporal Singularity",icon: "🕳️", baseCost: 45000000000, cps: 35000000 },
+    { name: "Time Machine",        icon: "⏰", baseCost: 600000000000, cps: 0,
+      burst: true, burstAmount: 3200000000, burstInterval: 10 },
+  ];
+  const COST_GROWTH = 1.12;
+
+  function buildUpgradeDefs(){
+    const list = [];
+    const clickTiers = [
+      { id:'click1',  name:'Wristwatch Focus',    req: 1,      power: 0.02 },
+      { id:'click2',  name:'Steady Hands',        req: 2,      power: 0.05 },
+      { id:'click3',  name:'Temporal Grip',       req: 5,      power: 0.1 },
+      { id:'click4',  name:'Paradox Touch',       req: 8,      power: 0.15 },
+      // Power is set so cost/power stays a flat ~100 ratio all the way up —
+      // every tier is exactly as "worth it" as the one before it, no matter
+      // how deep into the tree you go.
+      { id:'click6',  name:'Quickened Pulse',     req: 25,     power: 0.5 },
+      { id:'click7',  name:'Chrono Reflexes',     req: 75,     power: 1.5 },
+      { id:'click8',  name:'Split-Second Timing', req: 250,    power: 5 },
+      { id:'click9',  name:'Accelerated Tap',     req: 750,    power: 15 },
+      { id:'click10', name:'Flux Finger',         req: 2500,   power: 50 },
+      { id:'click11', name:'Temporal Overdrive',  req: 9000,   power: 180 },
+      { id:'click12', name:'Causality Snap',      req: 35000,  power: 700 },
+      { id:'click13', name:'Timeline Surge',      req: 120000, power: 2400 },
+    ];
+    clickTiers.forEach((t)=>{
+      list.push({
+        id: t.id, name: t.name,
+        desc: 'Click power becomes ' + t.power.toFixed(2) + 'x per click',
+        icon: '👆', cost: t.req * 2,
+        unlocked: (state)=> state.totalEarned >= t.req,
+        apply: (state)=>{ state.clickPower = t.power; }
+      });
+    });
+    list.push({
+      id: 'click5', name: 'Fabric of Time', icon: '👆',
+      desc: 'Click power x3, clicks also channel 1% of your flow/sec',
+      cost: 600000,
+      unlocked: (state)=> state.totalEarned >= 300000,
+      apply: (state)=>{ state.clickMultiplier *= 3; state.clickAddsCps = true; }
+    });
+
+    // Each tier's cost jumps ~10x — its multiplier jumps at least as much,
+    // so a pricier ascension-tier upgrade is never a worse deal than the one before it.
+    const clickMultTiers = [
+      { id:'clickMult1', name:'Overclocked Cursor', req: 3000000,    mult: 3 },
+      { id:'clickMult2', name:'Kinetic Resonance',   req: 30000000,   mult: 4 },
+      { id:'clickMult3', name:'Paradox Cascade',     req: 600000000,  mult: 6 },
+      { id:'clickMult4', name:'Eternal Return',      req: 6000000000, mult: 10 },
+    ];
+    clickMultTiers.forEach((t)=>{
+      list.push({
+        id: t.id, name: t.name, icon: '👆',
+        desc: 'Click power x' + t.mult,
+        cost: t.req * 2,
+        unlocked: (state)=> state.totalEarned >= t.req,
+        apply: (state)=>{ state.clickMultiplier *= t.mult; }
+      });
+    });
+
+    buildingsDef.forEach((b,i)=>{
+      list.push({
+        id: 'bld'+i+'a', name: b.name+' Mastery', icon: b.icon,
+        desc: 'Doubles '+b.name+' production',
+        cost: Math.round(b.baseCost*20),
+        unlocked: (state)=> state.buildings[i] >= 5,
+        apply: (state)=>{ state.buildingMult[i] *= 2; }
+      });
+      list.push({
+        id: 'bld'+i+'b', name: b.name+' Convergence', icon: b.icon,
+        desc: 'Doubles '+b.name+' production again',
+        cost: Math.round(b.baseCost*100),
+        unlocked: (state)=> state.buildings[i] >= 25,
+        apply: (state)=>{ state.buildingMult[i] *= 2; }
+      });
+    });
+
+    list.push({
+      id: 'global1', name: 'Chrono Convergence', icon: '🌌',
+      desc: 'All time devices produce +100% more',
+      cost: 600000000,
+      unlocked: (state)=> state.totalEarned >= 600000000,
+      apply: (state)=>{ state.globalMult *= 2; }
+    });
+
+    return list;
+  }
+  const upgradeDefs = buildUpgradeDefs();
+
+  // ---------- State ----------
+  function freshState(){
+    return {
+      timeFlow: 0.01,
+      totalEarned: 0.01,
+      clickPower: 0.01,
+      clickMultiplier: 1,
+      clickAddsCps: false,
+      globalMult: 1,
+      buildings: buildingsDef.map(()=>0),
+      buildingMult: buildingsDef.map(()=>1),
+      upgradesOwned: [],
+      prestigeMult: 1,
+      ascensionCount: 0,
+    };
+  }
+  let state = freshState();
+
+  const SAVE_KEY = 'timeTravelerSave';
+
+  // ---------- Formatting ----------
+  // Full numbers with comma separators — no K/M/B/T shortening.
+  function fmt(n){
+    if (n === undefined || n === null || isNaN(n)) return '0.00';
+    const sign = n < 0 ? '-' : '';
+    n = Math.abs(n);
+    return sign + n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function fmtCost(n){
+    n = Math.ceil(n);
+    return n.toLocaleString();
+  }
+
+  // ---------- Derived ----------
+  function buildingCost(i){
+    return Math.ceil(buildingsDef[i].baseCost * Math.pow(COST_GROWTH, state.buildings[i]));
+  }
+  // Total price to buy `qty` more of device i at once, starting from the
+  // current owned count — sums each individual unit's price (same per-unit
+  // rounding as a single buy) rather than approximating with a closed form.
+  function buildingCostForQty(i, qty){
+    const base = buildingsDef[i].baseCost;
+    const owned = state.buildings[i];
+    let total = 0;
+    for (let k = 0; k < qty; k++){
+      total += Math.ceil(base * Math.pow(COST_GROWTH, owned + k));
+    }
+    return total;
+  }
+  // Steady per-tick production only — excludes burst devices, which pay out
+  // in lump sums on their own timer instead of accruing continuously.
+  // Ascension bonus — permanent, survives resets, never discounts prices.
+  function prestigeMultiplier(){
+    return state.prestigeMult || 1;
+  }
+  function continuousCps(){
+    let sum = 0;
+    for(let i=0;i<buildingsDef.length;i++){
+      if (buildingsDef[i].burst) continue;
+      sum += state.buildings[i] * buildingsDef[i].cps * state.buildingMult[i];
+    }
+    return sum * state.globalMult * prestigeMultiplier();
+  }
+  // Average-equivalent rate for burst devices (amount / interval), used only
+  // for display, offline catch-up, and the click-siphon upgrade — never for
+  // the live per-tick loop, which would double-count against the burst timer.
+  function burstAvgCps(){
+    let sum = 0;
+    for(let i=0;i<buildingsDef.length;i++){
+      const b = buildingsDef[i];
+      if (!b.burst) continue;
+      sum += state.buildings[i] * (b.burstAmount / b.burstInterval) * state.buildingMult[i];
+    }
+    return sum * state.globalMult * prestigeMultiplier();
+  }
+  function totalCps(){
+    return continuousCps() + burstAvgCps();
+  }
+  function clickGain(){
+    let gain = state.clickPower * state.clickMultiplier * prestigeMultiplier();
+    if (state.clickAddsCps) gain += totalCps() * 0.01;
+    return gain;
+  }
+
+  // ---------- DOM refs ----------
+  const timeFlowVal = document.getElementById('timeFlowVal');
+  const cpsVal = document.getElementById('cpsVal');
+  const clickVal = document.getElementById('clickVal');
+  const totalVal = document.getElementById('totalVal');
+  const prestigeStat = document.getElementById('prestigeStat');
+  const prestigeVal = document.getElementById('prestigeVal');
+  const ascendBtn = document.getElementById('ascendBtn');
+  const portal = document.getElementById('portal');
+  const portalWrap = document.getElementById('portalWrap');
+  const shopList = document.getElementById('shopList');
+  let buyQty = 1;
+  document.querySelectorAll('.qtyBtn').forEach(btn=>{
+    if (btn.dataset.qty === '1') btn.classList.add('active');
+    btn.addEventListener('click', ()=>{
+      buyQty = parseInt(btn.dataset.qty, 10);
+      document.querySelectorAll('.qtyBtn').forEach(b => b.classList.toggle('active', b === btn));
+      renderShop();
+    });
+  });
+  const deviceBg = document.getElementById('deviceBg');
+  const upgradesList = document.getElementById('upgradesList');
+  const saveFlash = document.getElementById('saveFlash');
+  const welcomeBack = document.getElementById('welcomeBack');
+  const welcomeText = document.getElementById('welcomeText');
+  const upgradePopup = document.getElementById('upgradePopup');
+  const upgradePopupIcon = document.getElementById('upgradePopupIcon');
+  const upgradePopupTag = document.getElementById('upgradePopupTag');
+  const upgradePopupName = document.getElementById('upgradePopupName');
+  const upgradePopupDesc = document.getElementById('upgradePopupDesc');
+  let upgradePopupTimer = null;
+
+  function showUpgradePopup(u){
+    upgradePopupTag.textContent = u.tag || 'Anomaly Acquired';
+    upgradePopupIcon.textContent = u.icon;
+    upgradePopupName.textContent = u.name;
+    upgradePopupDesc.textContent = u.desc;
+    upgradePopup.classList.remove('show');
+    // restart the animation even if a popup is already showing
+    void upgradePopup.offsetWidth;
+    upgradePopup.classList.add('show');
+    clearTimeout(upgradePopupTimer);
+    upgradePopupTimer = setTimeout(()=> upgradePopup.classList.remove('show'), 3000);
+  }
+
+  // ---------- Rendering ----------
+  function renderStats(){
+    timeFlowVal.textContent = fmt(state.timeFlow) + 'x';
+    cpsVal.textContent = fmt(totalCps()) + 'x/s';
+    clickVal.textContent = fmt(clickGain()) + 'x';
+    totalVal.textContent = fmt(state.totalEarned) + 'x';
+    if (state.prestigeMult > 1){
+      prestigeStat.style.display = '';
+      prestigeVal.textContent = 'x' + state.prestigeMult.toLocaleString();
+    } else {
+      prestigeStat.style.display = 'none';
+    }
+    const whIndex = buildingsDef.findIndex(b => b.name === 'Wormhole Generator');
+    const eligible = whIndex >= 0 && state.buildings[whIndex] >= 1;
+    ascendBtn.disabled = !eligible;
+    ascendBtn.textContent = eligible
+      ? 'ASCEND (get x' + ascendGain().toLocaleString() + ' production)'
+      : 'ASCEND (own a Wormhole Generator)';
+  }
+
+  // Whatever Time Flow you're currently holding becomes the permanent
+  // production multiplier you walk away with — the more you bank before
+  // ascending, the bigger the payoff. Floored, and never less than x1.
+  function ascendGain(){
+    return Math.max(1, Math.floor(state.timeFlow));
+  }
+
+  // Deterministic pseudo-random in [0,1) so scattered icons don't jitter
+  // between re-renders — same seed always lands in the same spot.
+  function seededRand(n){
+    const x = Math.sin(n * 999.7 + 12.9898) * 43758.5453;
+    return x - Math.floor(x);
+  }
+
+  function renderDeviceBg(){
+    deviceBg.innerHTML = '';
+    const CAP_PER_TYPE = 24;
+    const CENTER = 190;
+    buildingsDef.forEach((b,i)=>{
+      const count = state.buildings[i];
+      if (count <= 0) return;
+      const shown = Math.min(count, CAP_PER_TYPE);
+      for (let k = 0; k < shown; k++){
+        const seed = i * 137 + k * 7;
+        const angle = seededRand(seed) * Math.PI * 2;
+        const radius = 95 + seededRand(seed + 1) * 55;
+        const x = CENTER + Math.cos(angle) * radius;
+        const y = CENTER + Math.sin(angle) * radius;
+        const el = document.createElement('div');
+        el.className = 'bgIcon';
+        el.textContent = b.icon;
+        el.style.left = x + 'px';
+        el.style.top = y + 'px';
+        el.style.fontSize = (0.95 + seededRand(seed + 2) * 0.7) + 'rem';
+        el.style.animationDelay = (seededRand(seed + 3) * 4) + 's';
+        deviceBg.appendChild(el);
+      }
+      if (count > CAP_PER_TYPE){
+        const seed = i * 137 + 999;
+        const angle = seededRand(seed) * Math.PI * 2;
+        const el = document.createElement('div');
+        el.className = 'bgIcon bgIconOverflow';
+        el.textContent = '+' + (count - CAP_PER_TYPE);
+        el.style.left = (CENTER + Math.cos(angle) * 148) + 'px';
+        el.style.top = (CENTER + Math.sin(angle) * 148) + 'px';
+        deviceBg.appendChild(el);
+      }
+    });
+  }
+
+  function renderShop(){
+    renderDeviceBg();
+    shopList.innerHTML = '';
+    buildingsDef.forEach((b,i)=>{
+      const cost = buildingCostForQty(i, buyQty);
+      const afford = state.timeFlow >= cost;
+      const row = document.createElement('div');
+      row.className = 'shopItem' + (afford ? ' afford' : '');
+      const desc = b.burst
+        ? fmt(b.burstAmount * state.buildingMult[i]) + 'x every ' + b.burstInterval + 's each'
+        : fmt(b.cps * state.buildingMult[i]) + 'x/s each';
+      row.innerHTML = `
+        <div class="icon">${b.icon}</div>
+        <div class="info">
+          <div class="name">${b.name} <span class="count">${state.buildings[i]}</span></div>
+          <div class="desc">${desc}</div>
+        </div>
+        <div class="cost">${fmtCost(cost)}x<span class="qtyTag">×${buyQty}</span></div>
+      `;
+      row.onclick = ()=> buyBuilding(i);
+      shopList.appendChild(row);
+    });
+
+    upgradesList.innerHTML = '';
+    let anyVisible = false;
+    upgradeDefs.forEach(u=>{
+      if (state.upgradesOwned.includes(u.id)) return;
+      if (!u.unlocked(state)) return;
+      anyVisible = true;
+      const afford = state.timeFlow >= u.cost;
+      const row = document.createElement('div');
+      row.className = 'upgradeItem' + (afford ? ' afford' : '');
+      row.innerHTML = `
+        <div class="icon">${u.icon}</div>
+        <div class="info">
+          <div class="name">${u.name}</div>
+          <div class="desc">${u.desc}</div>
+        </div>
+        <div class="cost">${fmtCost(u.cost)}x</div>
+      `;
+      row.onclick = ()=> buyUpgrade(u.id);
+      upgradesList.appendChild(row);
+    });
+    if (!anyVisible){
+      upgradesList.innerHTML = '<div style="color:#7a70ac;font-size:0.8rem;padding:6px;">Keep the timeline flowing to discover anomalies...</div>';
+    }
+  }
+
+  function refreshAffordability(){
+    document.querySelectorAll('.shopItem').forEach((el,i)=>{
+      el.classList.toggle('afford', state.timeFlow >= buildingCost(i));
+    });
+    document.querySelectorAll('.upgradeItem').forEach(el=>{
+      // cost text may include suffix, so recompute via data isn't stored; simplest is full re-render on tick throttle
+    });
+  }
+
+  // ---------- Actions ----------
+  function buyBuilding(i){
+    const cost = buildingCostForQty(i, buyQty);
+    if (state.timeFlow < cost) return;
+    state.timeFlow -= cost;
+    state.buildings[i] += buyQty;
+    renderShop();
+    renderStats();
+  }
+
+  function buyUpgrade(id){
+    const u = upgradeDefs.find(x=>x.id===id);
+    if (!u || state.upgradesOwned.includes(id)) return;
+    if (state.timeFlow < u.cost) return;
+    state.timeFlow -= u.cost;
+    u.apply(state);
+    state.upgradesOwned.push(id);
+    showUpgradePopup(u);
+    renderShop();
+    renderStats();
+  }
+
+  function spawnParticle(x, y, text){
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.textContent = '+' + text;
+    p.style.left = x + 'px';
+    p.style.top = y + 'px';
+    p.style.fontSize = (0.9 + Math.random()*0.5) + 'rem';
+    portalWrap.appendChild(p);
+    setTimeout(()=> p.remove(), 900);
+  }
+
+  portal.addEventListener('click', (e)=>{
+    const gain = clickGain();
+    state.timeFlow += gain;
+    state.totalEarned += gain;
+    const rect = portalWrap.getBoundingClientRect();
+    const x = e.clientX - rect.left + (Math.random()*30-15);
+    const y = e.clientY - rect.top + (Math.random()*20-10);
+    spawnParticle(x, y, fmt(gain) + 'x');
+    portal.style.transform = 'scale(0.95)';
+    setTimeout(()=> portal.style.transform = '', 90);
+    renderStats();
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', ()=>{
+    if (confirm('Erase your timeline and start over? This cannot be undone.')){
+      localStorage.removeItem(SAVE_KEY);
+      state = freshState();
+      renderShop();
+      renderStats();
+    }
+  });
+
+  document.getElementById('ascendBtn').addEventListener('click', ()=>{
+    const whIndex = buildingsDef.findIndex(b => b.name === 'Wormhole Generator');
+    if (whIndex < 0 || state.buildings[whIndex] < 1) return;
+    const gain = ascendGain();
+    if (!confirm('Ascend through the wormhole? Your devices and anomalies reset, but you keep an extra permanent x' + gain.toLocaleString() + ' on ALL production — equal to the ' + fmt(state.timeFlow) + 'x Time Flow you\'re banking right now (prices are not affected). Continue?')){
+      return;
+    }
+    const nextPrestigeMult = (state.prestigeMult || 1) * gain;
+    const nextAscensionCount = (state.ascensionCount || 0) + 1;
+    state = freshState();
+    state.prestigeMult = nextPrestigeMult;
+    state.ascensionCount = nextAscensionCount;
+    showUpgradePopup({
+      tag: 'ASCENDED', icon: '🌌', name: 'Timeline Reborn',
+      desc: 'All production now permanently x' + state.prestigeMult.toLocaleString()
+    });
+    renderShop();
+    renderStats();
+    save();
+  });
+
+  // ---------- Save / Load ----------
+  function save(){
+    const buildingCounts = {};
+    const buildingMults = {};
+    buildingsDef.forEach((b,i)=>{
+      buildingCounts[b.name] = state.buildings[i];
+      buildingMults[b.name] = state.buildingMult[i];
+    });
+    const data = Object.assign({}, state, {
+      buildings: undefined, buildingMult: undefined,
+      buildingCounts, buildingMults,
+      savedAt: Date.now()
+    });
+    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+    flashSaved();
+  }
+
+  function flashSaved(){
+    saveFlash.classList.add('show');
+    setTimeout(()=> saveFlash.classList.remove('show'), 1400);
+  }
+
+  function load(){
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return;
+    try {
+      const data = JSON.parse(raw);
+      const fresh = freshState();
+      state = Object.assign(fresh, data);
+      // Rebuild building arrays by name so inserting/reordering devices never
+      // shifts an old save's counts onto the wrong building.
+      if (data.buildingCounts || data.buildingMults){
+        state.buildings = buildingsDef.map(b => (data.buildingCounts && data.buildingCounts[b.name]) || 0);
+        state.buildingMult = buildingsDef.map(b => (data.buildingMults && data.buildingMults[b.name]) || 1);
+      } else if (Array.isArray(state.buildings) && state.buildings.length === buildingsDef.length - 1){
+        // Legacy positional save from before Auto Clicker existed at index 0 —
+        // shift every old count/mult up by one slot so nothing is lost.
+        state.buildings = [0, ...state.buildings];
+        state.buildingMult = [1, ...(Array.isArray(state.buildingMult) ? state.buildingMult : [])];
+        while (state.buildingMult.length < buildingsDef.length) state.buildingMult.push(1);
+      } else if (!Array.isArray(state.buildings) || state.buildings.length !== buildingsDef.length){
+        // Some other unexpected shape — start devices fresh rather than
+        // risk misattributing counts to the wrong building.
+        state.buildings = buildingsDef.map(()=> 0);
+        state.buildingMult = buildingsDef.map(()=> 1);
+      }
+
+      if (data.savedAt){
+        const elapsedSec = Math.max(0, (Date.now() - data.savedAt) / 1000);
+        const cappedSec = Math.min(elapsedSec, 8 * 3600); // cap offline gains at 8 hours
+        const offlineRate = 0.5; // 50% efficiency while away
+        const gained = totalCps() * cappedSec * offlineRate;
+        if (gained > 0.01 && elapsedSec > 30){
+          state.timeFlow += gained;
+          state.totalEarned += gained;
+          welcomeText.textContent = `Time kept flowing without you. You gained ${fmt(gained)}x from ${Math.floor(elapsedSec/60)} minute(s) away.`;
+          welcomeBack.classList.remove('hidden');
+        }
+      }
+    } catch(e){
+      console.warn('Failed to load save', e);
+    }
+  }
+
+  document.getElementById('welcomeCloseBtn').addEventListener('click', ()=>{
+    welcomeBack.classList.add('hidden');
+  });
+
+  // ---------- Loops ----------
+  let lastTick = Date.now();
+  function tick(){
+    const now = Date.now();
+    const dt = Math.min((now - lastTick) / 1000, 1);
+    lastTick = now;
+    const gain = continuousCps() * dt;
+    state.timeFlow += gain;
+    state.totalEarned += gain;
+    renderStats();
+  }
+
+  function triggerBurst(silent){
+    let total = 0;
+    buildingsDef.forEach((b,i)=>{
+      if (!b.burst) return;
+      const count = state.buildings[i];
+      if (count <= 0) return;
+      total += count * b.burstAmount * state.buildingMult[i] * state.globalMult * prestigeMultiplier();
+    });
+    if (total <= 0) return;
+    state.timeFlow += total;
+    state.totalEarned += total;
+    renderStats();
+    if (!silent){
+      showUpgradePopup({ tag: 'Time Skip', icon: '⏰', name: 'Time Machine Surge', desc: '+' + fmt(total) + 'x jumped in' });
+    }
+  }
+  setInterval(tick, 200);
+  setInterval(triggerBurst, 10000);
+  setInterval(renderShop, 600);
+  setInterval(save, 5000);
+  window.addEventListener('beforeunload', save);
+
+  // ---------- Starfield ----------
+  (function initStars(){
+    const container = document.getElementById('stars');
+    const count = 90;
+    for (let i=0;i<count;i++){
+      const s = document.createElement('div');
+      s.className = 'star';
+      s.style.left = Math.random()*100 + '%';
+      s.style.top = Math.random()*100 + '%';
+      s.style.animationDelay = (Math.random()*3) + 's';
+      s.style.width = s.style.height = (Math.random()*2+1) + 'px';
+      container.appendChild(s);
+    }
+  })();
+
+  document.addEventListener('selectstart', (e)=> e.preventDefault());
+  document.addEventListener('dragstart', (e)=> e.preventDefault());
+  document.addEventListener('contextmenu', (e)=> e.preventDefault());
+
+  // ---------- Init ----------
+  load();
+  renderShop();
+  renderStats();
+
+})();
+</script>
+</body>
+</html>

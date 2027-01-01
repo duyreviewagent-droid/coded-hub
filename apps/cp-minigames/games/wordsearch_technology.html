@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-minigames", "home": "/coded-hub/", "apps": [{"id": "cp-minigames", "pad": {"left": "arrows", "buttons": [["Space", "SPACE"], ["ShiftLeft", "SHIFT", "hold"], ["Enter", "OK"]]}}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>💻 Technology Word Search</title>
+<style>
+:root{
+  --bg-1:#070912; --bg-2:#0d1224;
+  --panel:rgba(255,255,255,0.05); --panel-border:rgba(255,255,255,0.09);
+  --text:#eef1ff; --sub:#8b93b8;
+  --accent:#5ee7ff; --accent2:#c084fc;
+  --good:#4ade80; --bad:#f87171; --gold:#fbbf24;
+  --shadow:0 10px 30px rgba(0,0,0,0.45);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  margin:0; font-family:'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  background:
+    radial-gradient(circle at 15% 0%, #1a2350 0%, transparent 45%),
+    radial-gradient(circle at 85% 100%, #2a1548 0%, transparent 45%),
+    linear-gradient(180deg, var(--bg-1), var(--bg-2));
+  color:var(--text); overflow:hidden; height:100vh; display:flex; flex-direction:column; user-select:none;
+}
+#app{ display:flex; flex-direction:column; height:100%; max-width:900px; margin:0 auto; width:100%; position:relative; }
+#topbar{ display:flex; align-items:center; gap:10px; padding:12px 14px; background:linear-gradient(180deg, rgba(255,255,255,0.04), transparent); border-bottom:1px solid var(--panel-border); flex-shrink:0; position:relative; z-index:20; }
+#titleText{ font-size:15px; font-weight:800; letter-spacing:3px; margin:0; flex:1; text-align:center; background:linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.iconBtn{ background:var(--panel); border:1px solid var(--panel-border); color:var(--text); width:36px;height:36px; border-radius:10px; font-size:16px; display:flex;align-items:center;justify-content:center; cursor:pointer; text-decoration:none; flex-shrink:0; transition:transform .12s ease; }
+.iconBtn:active{ transform:scale(0.9); }
+.iconBtn.muted{ opacity:0.4; }
+#saveFlash{ position:absolute; top:52px; right:14px; background:rgba(74,222,128,0.15); border:1px solid rgba(74,222,128,0.4); color:var(--good); font-size:11px; font-weight:700; letter-spacing:1px; padding:4px 10px; border-radius:20px; opacity:0; pointer-events:none; transform:translateY(-6px); transition:opacity .3s ease, transform .3s ease; z-index:30; }
+#saveFlash.show{ opacity:1; transform:translateY(0); }
+main{ flex:1; position:relative; padding:16px; overflow-y:auto; display:flex; flex-direction:column; min-height:0; }
+.hud{ display:flex; justify-content:space-between; align-items:center; padding:4px 4px 14px; font-size:13px; color:var(--sub); flex-wrap:wrap; gap:8px; }
+.hud .stat{ background:var(--panel); border:1px solid var(--panel-border); padding:6px 12px; border-radius:10px; }
+.hud .stat b{ color:var(--text); font-size:15px; }
+.stage{ flex:1; position:relative; border-radius:20px; border:1px solid var(--panel-border); background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.15)); overflow:hidden; box-shadow:inset 0 0 40px rgba(0,0,0,0.3); min-height:280px; }
+.overlay{ position:absolute; inset:0; background:rgba(6,8,18,0.72); backdrop-filter:blur(4px); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; padding:20px; z-index:15; }
+.overlay.hidden{ display:none; }
+.overlay h2{ margin:0; font-size:22px; }
+.overlay p{ margin:0; color:var(--sub); font-size:13px; max-width:340px; }
+.overlay .bigScore{ font-size:40px; font-weight:800; color:var(--gold); margin:4px 0; text-shadow:0 0 20px rgba(251,191,36,0.4); }
+.btn{ background:linear-gradient(135deg, var(--accent), var(--accent2)); color:#0a0e1c; border:none; font-weight:800; font-size:14px; padding:12px 26px; border-radius:14px; cursor:pointer; box-shadow:0 6px 18px rgba(94,231,255,0.25); transition:transform .12s ease; letter-spacing:.4px; }
+.btn:active{ transform:scale(0.95); }
+.btn.secondary{ background:var(--panel); color:var(--text); border:1px solid var(--panel-border); box-shadow:none; }
+.particle{ position:absolute; width:6px; height:6px; border-radius:50%; pointer-events:none; }
+::-webkit-scrollbar{ width:0; height:0; }
+  /* MOBILE-HARDENING */
+  input, textarea, select { font-size:16px; }
+  button, a, .btn, .iconBtn { touch-action: manipulation; }
+  #topbar { padding-top: calc(12px + env(safe-area-inset-top)); }
+  #app { padding-bottom: env(safe-area-inset-bottom); }
+  @media (max-width:480px){
+    .overlay h2{ font-size:19px; }
+    .overlay .bigScore{ font-size:32px; }
+    .btn{ padding:13px 22px; font-size:14px; }
+  }
+
+
+/* mobile requirements */
+input, textarea, select { font-size:16px; }
+button, a, .btn, .iconBtn { touch-action: manipulation; }
+#topbar { padding-top: calc(12px + env(safe-area-inset-top)); }
+#app { padding-bottom: env(safe-area-inset-bottom); }
+@media (max-width:480px){
+  .overlay h2{ font-size:19px; }
+  .overlay .bigScore{ font-size:32px; }
+  .btn{ padding:13px 22px; font-size:14px; }
+}
+
+/* word search specific */
+.ws-wrap{ display:flex; flex-direction:column; align-items:center; gap:8px; height:100%; width:100%; overflow-y:auto; padding:6px 2px 10px; }
+.theme-pill{ font-size:11px; letter-spacing:1.5px; color:var(--sub); background:var(--panel); border:1px solid var(--panel-border); padding:4px 12px; border-radius:20px; text-transform:uppercase; flex-shrink:0; }
+#grid{
+  display:grid; grid-template-columns:repeat(10,1fr); grid-template-rows:repeat(10,1fr);
+  gap:2px; background:rgba(255,255,255,0.04); border:1px solid var(--panel-border);
+  border-radius:10px; padding:4px; touch-action:none; position:relative; flex-shrink:0;
+}
+.cell{
+  display:flex; align-items:center; justify-content:center; font-weight:700;
+  border-radius:4px; background:rgba(255,255,255,0.03); color:var(--text);
+  user-select:none; touch-action:none; position:relative;
+  transition:background .1s ease, color .1s ease;
+}
+.cell.selecting{ background:rgba(94,231,255,0.38); color:#0a0e1c; }
+.cell.invalid{ background:rgba(248,113,113,0.55) !important; color:#0a0e1c; }
+.cell.found{ color:#0a0e1c; }
+.word-list{ display:flex; flex-wrap:wrap; gap:6px; justify-content:center; padding:2px 4px 4px; flex-shrink:0; }
+.word-chip{
+  font-size:12px; font-weight:700; letter-spacing:.5px; padding:6px 10px 6px 8px;
+  border-radius:8px; background:var(--panel); border:1px solid var(--panel-border);
+  color:var(--text); transition:opacity .2s ease;
+}
+.word-chip.found{ text-decoration:line-through; opacity:0.5; }
+.fact-box{ font-size:11px; line-height:1.4; color:var(--sub); background:rgba(255,255,255,0.03); border:1px solid var(--panel-border); border-radius:10px; padding:6px 14px; text-align:center; max-width:440px; flex-shrink:0; }
+.ws-wrap{ position:relative; z-index:1; }
+.stage::before{ content:'💻'; position:absolute; right:-14px; top:-14px; font-size:150px; line-height:1; opacity:0.05; pointer-events:none; z-index:0; transform:rotate(-14deg); }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <a class="iconBtn" href="../index.html" aria-label="Back to Minigames">←</a>
+    <h1 id="titleText">💻 TECHNOLOGY</h1>
+    <button id="musicBtn" class="iconBtn" aria-label="Toggle music">🎵</button>
+    <button id="sfxBtn" class="iconBtn" aria-label="Toggle sound effects">🔊</button>
+    <div id="saveFlash">SAVED</div>
+  </header>
+  <main>
+    <div class="hud">
+      <div class="stat">Time <b id="hudTime">0s</b></div>
+      <div class="stat">Words <b id="hudWords">0/0</b></div>
+      <div class="stat">Best <b id="hudBest">–</b></div>
+    </div>
+    <div class="stage" id="stage">
+      <div class="ws-wrap" id="wsWrap">
+        <div class="theme-pill" id="themePill">THEME: —</div>
+        <div class="fact-box" id="factBox">💡 …</div>
+        <div id="grid"></div>
+        <div class="word-list" id="wordList"></div>
+      </div>
+
+      <div class="overlay" id="startOverlay">
+        <h2>💻 Technology Word Search</h2>
+        <p>Swipe across the grid to trace hidden technology terms in any straight direction — horizontal, vertical or diagonal. Or tap the first letter then tap the last letter. Find every term before time runs out!</p>
+        <p id="startBest" style="font-size:12px;">Best: –</p>
+        <button class="btn" id="startBtn">Start</button>
+      </div>
+      <div class="overlay hidden" id="overOverlay">
+        <h2>System Optimized! 💻</h2>
+        <div class="bigScore" id="finalScore">0s</div>
+        <p id="bestText">Best: –</p>
+        <button class="btn" id="retryBtn">Play Again</button>
+        <a class="btn secondary" href="../index.html">Home</a>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+/* ================= Shared audio engine ================= */
+const Audio1 = (function(){
+  let ctx = null, master, musicGain, sfxGain;
+  let musicMuted = false, sfxMuted = false;
+  let musicVol = 0.3, sfxVol = 0.6;
+  let musicPlaying = false;
+  let schedulerTimer = null;
+  let nextStepTime = 0, stepCounter = 0;
+  const stepDur = 60 / 100 / 4; // 100bpm 16th notes
+
+  const chords = [
+    { root: 220.00, notes: [220.00, 261.63, 329.63] }, // Am
+    { root: 174.61, notes: [174.61, 220.00, 261.63] }, // F
+    { root: 261.63, notes: [261.63, 329.63, 392.00] }, // C
+    { root: 196.00, notes: [196.00, 246.94, 293.66] }, // G
+  ];
+
+  function ensure(){
+    if(ctx) return;
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain(); master.gain.value = 1; master.connect(ctx.destination);
+    musicGain = ctx.createGain(); musicGain.gain.value = musicMuted ? 0 : musicVol; musicGain.connect(master);
+    sfxGain = ctx.createGain(); sfxGain.gain.value = sfxMuted ? 0 : sfxVol; sfxGain.connect(master);
+  }
+  function resume(){ ensure(); if(ctx.state === 'suspended') ctx.resume(); }
+
+  function playTone(when, freq, dur, type, vol, gainNode, slideTo){
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, when);
+    if(slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), when + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0005, vol), when + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    osc.connect(g); g.connect(gainNode);
+    osc.start(when); osc.stop(when + dur + 0.03);
+  }
+  function playNoise(when, dur, vol, gainNode){
+    const bufferSize = Math.floor(ctx.sampleRate * dur);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for(let i=0;i<bufferSize;i++){ data[i] = (Math.random()*2-1) * (1 - i/bufferSize); }
+    const src = ctx.createBufferSource(); src.buffer = buffer;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, when);
+    g.gain.exponentialRampToValueAtTime(0.0005, when + dur);
+    src.connect(g); g.connect(gainNode);
+    src.start(when);
+  }
+  function tone(opts){
+    ensure();
+    const when = ctx.currentTime + (opts.start || 0);
+    playTone(when, opts.freq, opts.dur !== undefined ? opts.dur : 0.15, opts.type || 'sine', opts.vol !== undefined ? opts.vol : 0.4, sfxGain, opts.slideTo);
+  }
+  function noise(opts){
+    ensure();
+    const when = ctx.currentTime + (opts.start || 0);
+    playNoise(when, opts.dur !== undefined ? opts.dur : 0.2, opts.vol !== undefined ? opts.vol : 0.4, sfxGain);
+  }
+
+  const sfx = {
+    click(){ tone({freq:700, dur:0.05, type:'square', vol:0.22}); },
+    select(){ tone({freq:340, dur:0.06, type:'sine', vol:0.22}); },
+    success(){ [523.25,659.25,783.99].forEach((f,i)=>tone({freq:f, start:i*0.08, dur:0.15, type:'triangle', vol:0.28})); },
+    fail(){ tone({freq:220, slideTo:80, dur:0.25, type:'sawtooth', vol:0.28}); },
+    win(){ [523.25,659.25,783.99,1046.5].forEach((f,i)=>tone({freq:f, start:i*0.1, dur:0.2, type:'triangle', vol:0.32})); },
+    gameOver(){ [392,329.63,261.63,196].forEach((f,i)=>tone({freq:f, start:i*0.12, dur:0.18, type:'sawtooth', vol:0.28})); },
+    countdownGo(){ tone({freq:880, dur:0.2, type:'square', vol:0.32}); },
+    // word-search specific
+    tick(){ tone({freq:480, dur:0.04, type:'square', vol:0.15}); },
+    found(){ [523.25,659.25,783.99,1046.5].forEach((f,i)=>tone({freq:f, start:i*0.07, dur:0.14, type:'triangle', vol:0.3})); },
+    invalid(){ tone({freq:180, slideTo:90, dur:0.22, type:'sawtooth', vol:0.25}); },
+  };
+
+  function scheduleStep(idx, when){
+    const barIndex = Math.floor(idx/16) % chords.length;
+    const chord = chords[barIndex];
+    const pos = idx % 16;
+    if(pos === 0) chord.notes.forEach(f => playTone(when, f, stepDur*15.2, 'sine', 0.05, musicGain));
+    if(pos === 0 || pos === 8) playTone(when, chord.root/2, stepDur*3.4, 'triangle', 0.11, musicGain);
+    if(pos % 2 === 0){
+      const arpIdx = (pos/2) % chord.notes.length;
+      playTone(when, chord.notes[arpIdx]*2, stepDur*0.85, 'triangle', 0.07, musicGain);
+    }
+  }
+  function schedulerTick(){
+    while(nextStepTime < ctx.currentTime + 0.2){
+      scheduleStep(stepCounter, nextStepTime);
+      nextStepTime += stepDur;
+      stepCounter++;
+    }
+  }
+  function startMusic(){
+    ensure(); resume();
+    if(musicPlaying) return;
+    musicPlaying = true;
+    stepCounter = 0;
+    nextStepTime = ctx.currentTime + 0.1;
+    schedulerTick();
+    schedulerTimer = setInterval(schedulerTick, 50);
+  }
+  function stopMusic(){ musicPlaying = false; if(schedulerTimer){ clearInterval(schedulerTimer); schedulerTimer = null; } }
+  function setMusicMuted(m){ musicMuted = m; if(musicGain) musicGain.gain.value = m ? 0 : musicVol; }
+  function setSfxMuted(m){ sfxMuted = m; if(sfxGain) sfxGain.gain.value = m ? 0 : sfxVol; }
+
+  return { ensure, resume, sfx, startMusic, stopMusic, setMusicMuted, setSfxMuted };
+})();
+
+let musicOn = true, sfxOn = true;
+document.getElementById('musicBtn').addEventListener('click', ()=>{
+  Audio1.resume();
+  musicOn = !musicOn;
+  Audio1.setMusicMuted(!musicOn);
+  document.getElementById('musicBtn').classList.toggle('muted', !musicOn);
+  document.getElementById('musicBtn').textContent = musicOn ? '🎵' : '🔇';
+});
+document.getElementById('sfxBtn').addEventListener('click', ()=>{
+  Audio1.resume();
+  sfxOn = !sfxOn;
+  Audio1.setSfxMuted(!sfxOn);
+  document.getElementById('sfxBtn').classList.toggle('muted', !sfxOn);
+  if(sfxOn) Audio1.sfx.click();
+});
+let musicStarted = false;
+function kickstartAudio(){
+  if(musicStarted) return;
+  musicStarted = true;
+  Audio1.resume();
+  Audio1.startMusic();
+  window.removeEventListener('pointerdown', kickstartAudio);
+  window.removeEventListener('keydown', kickstartAudio);
+}
+window.addEventListener('pointerdown', kickstartAudio, {once:true});
+window.addEventListener('keydown', kickstartAudio, {once:true});
+
+/* ================= Shared save/autosave engine ================= */
+const SAVE_KEY = 'minigames-save-v1';
+function loadAll(){ try{ return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; }catch(e){ return {}; } }
+function saveField(field, value){
+  const all = loadAll();
+  all[field] = value;
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(all)); }catch(e){}
+}
+let dirty = false;
+function markDirty(){ dirty = true; }
+function flashSaved(){
+  const el = document.getElementById('saveFlash');
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), 1400);
+}
+setInterval(()=>{ if(dirty){ dirty = false; flashSaved(); } }, 30000);
+
+/* ================= Shared particle helper ================= */
+function burstParticles(container, x, y, color, count){
+  count = count || 10;
+  for(let i=0;i<count;i++){
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = x+'px'; p.style.top = y+'px';
+    p.style.background = color; p.style.boxShadow = '0 0 6px '+color;
+    container.appendChild(p);
+    const angle = Math.random()*Math.PI*2;
+    const dist = 30 + Math.random()*50;
+    const dx = Math.cos(angle)*dist, dy = Math.sin(angle)*dist;
+    const dur = 400 + Math.random()*300;
+    p.animate([
+      { transform:'translate(0,0) scale(1)', opacity:1 },
+      { transform:`translate(${dx}px, ${dy}px) scale(0)`, opacity:0 }
+    ], { duration:dur, easing:'cubic-bezier(.2,.7,.3,1)' });
+    setTimeout(()=>p.remove(), dur+50);
+  }
+}
+
+/* ================= Word Search game ================= */
+const GRID_SIZE = 10;
+const DIRS8 = [[0,1],[0,-1],[1,0],[-1,0],[1,1],[1,-1],[-1,1],[-1,-1]];
+const FOUND_COLORS = ['#5ee7ff','#c084fc','#4ade80','#fbbf24','#f87171','#38bdf8','#facc15','#a78bfa'];
+
+const THEME = { name:'TECHNOLOGY', words:['ROBOT','PIXEL','SERVER','BROWSER','SOFTWARE','HARDWARE','ALGORITHM','BLUETOOTH','INTERNET','DATABASE','NETWORK','PROCESSOR','KEYBOARD','WIRELESS','BINARY'] };
+const FACTS = [
+  'The first computer bug was an actual moth stuck in a relay.',
+  'More than half of all web traffic today comes from mobile devices.',
+  'The first computer mouse was made of wood.',
+  'Wi-Fi doesn\'t stand for anything — it\'s just a brand name.',
+  'The first hard disk drive (1956) stored only 3.75MB but weighed over a ton.'
+];
+
+const stageEl = document.getElementById('stage');
+const wsWrapEl = document.getElementById('wsWrap');
+const themePillEl = document.getElementById('themePill');
+const factBoxEl = document.getElementById('factBox');
+const gridEl = document.getElementById('grid');
+const wordListEl = document.getElementById('wordList');
+const startOverlay = document.getElementById('startOverlay');
+const overOverlay = document.getElementById('overOverlay');
+const startBtn = document.getElementById('startBtn');
+const retryBtn = document.getElementById('retryBtn');
+const finalScoreEl = document.getElementById('finalScore');
+const bestTextEl = document.getElementById('bestText');
+const startBestEl = document.getElementById('startBest');
+const hudTimeEl = document.getElementById('hudTime');
+const hudWordsEl = document.getElementById('hudWords');
+const hudBestEl = document.getElementById('hudBest');
+
+let puzzle = null, words = [], found = new Set(), wordColors = new Map();
+let cellElems = [];
+let timerInterval = null, startTime = 0;
+let playing = false;
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+
+function tryPlaceAll(wordList){
+  const grid = Array.from({length:GRID_SIZE}, ()=>Array(GRID_SIZE).fill(null));
+  const placements = {};
+  for(const word of wordList){
+    let placed = false;
+    for(let attempt=0; attempt<400 && !placed; attempt++){
+      const dir = DIRS8[Math.floor(Math.random()*DIRS8.length)];
+      const r0 = Math.floor(Math.random()*GRID_SIZE);
+      const c0 = Math.floor(Math.random()*GRID_SIZE);
+      const rEnd = r0 + dir[0]*(word.length-1);
+      const cEnd = c0 + dir[1]*(word.length-1);
+      if(rEnd<0||rEnd>=GRID_SIZE||cEnd<0||cEnd>=GRID_SIZE) continue;
+      let ok = true;
+      for(let i=0;i<word.length;i++){
+        const rr=r0+dir[0]*i, cc=c0+dir[1]*i;
+        const existing = grid[rr][cc];
+        if(existing!==null && existing!==word[i]){ ok=false; break; }
+      }
+      if(!ok) continue;
+      for(let i=0;i<word.length;i++){
+        const rr=r0+dir[0]*i, cc=c0+dir[1]*i;
+        grid[rr][cc]=word[i];
+      }
+      placements[word] = Array.from({length:word.length}, (_,i)=>({r:r0+dir[0]*i, c:c0+dir[1]*i}));
+      placed = true;
+    }
+    if(!placed) return null;
+  }
+  const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  for(let r=0;r<GRID_SIZE;r++){
+    for(let c=0;c<GRID_SIZE;c++){
+      if(grid[r][c]===null) grid[r][c] = LETTERS[Math.floor(Math.random()*26)];
+    }
+  }
+  return { grid, placements };
+}
+
+function generatePuzzle(){
+  for(let attempt=0; attempt<40; attempt++){
+    const count = 6 + Math.floor(Math.random()*3); // 6-8
+    const chosen = shuffle(THEME.words).slice(0, Math.min(count, THEME.words.length)).map(w=>w.toUpperCase());
+    const result = tryPlaceAll(chosen);
+    if(result){
+      return { themeName: THEME.name, words: chosen, grid: result.grid, placements: result.placements };
+    }
+  }
+  // guaranteed fallback with a smaller word set
+  const chosen = shuffle(THEME.words).slice(0,6).map(w=>w.toUpperCase());
+  let result = null;
+  for(let attempt=0; attempt<300 && !result; attempt++){ result = tryPlaceAll(chosen); }
+  return { themeName: THEME.name, words: chosen, grid: result.grid, placements: result.placements };
+}
+
+function buildGrid(){
+  gridEl.innerHTML = '';
+  cellElems = [];
+  for(let r=0;r<GRID_SIZE;r++){
+    const rowArr = [];
+    for(let c=0;c<GRID_SIZE;c++){
+      const div = document.createElement('div');
+      div.className = 'cell';
+      div.dataset.r = r; div.dataset.c = c;
+      div.textContent = puzzle.grid[r][c];
+      gridEl.appendChild(div);
+      rowArr.push(div);
+    }
+    cellElems.push(rowArr);
+  }
+}
+
+function buildWordList(){
+  wordListEl.innerHTML = '';
+  words.forEach((w)=>{
+    const chip = document.createElement('div');
+    chip.className = 'word-chip';
+    chip.textContent = w;
+    chip.style.borderLeft = '4px solid ' + wordColors.get(w);
+    chip.dataset.word = w;
+    wordListEl.appendChild(chip);
+  });
+}
+
+function layoutGrid(){
+  const wrapRect = wsWrapEl.getBoundingClientRect();
+  const themeH = themePillEl.offsetHeight;
+  const factH = factBoxEl.offsetHeight;
+  const listH = wordListEl.offsetHeight;
+  const availH = wrapRect.height - themeH - factH - listH - 36;
+  const availW = wrapRect.width - 4;
+  const size = Math.max(160, Math.min(availW, availH, 520));
+  gridEl.style.width = size + 'px';
+  gridEl.style.height = size + 'px';
+  const inner = size - 8; // container padding 4px each side
+  const cellSize = (inner - 9*2) / 10; // 9 gaps of 2px between 10 cells
+  const fontSize = Math.max(9, cellSize * 0.46);
+  cellElems.forEach(row => row.forEach(cell => { cell.style.fontSize = fontSize + 'px'; }));
+}
+window.addEventListener('resize', ()=>{ if(puzzle) layoutGrid(); });
+window.addEventListener('orientationchange', ()=>{ if(puzzle) setTimeout(layoutGrid, 200); });
+
+function updateHUD(){
+  hudWordsEl.textContent = found.size + '/' + words.length;
+}
+
+function formatSeconds(totalSec){
+  return Math.round(totalSec*10)/10;
+}
+
+function refreshBestDisplays(){
+  const best = loadAll().wordsearch_technology;
+  const text = (best === undefined || best === null) ? '–' : (best.toFixed(1) + 's');
+  startBestEl.textContent = 'Best: ' + text;
+  hudBestEl.textContent = text;
+}
+
+function startTimer(){
+  stopTimer();
+  startTime = Date.now();
+  timerInterval = setInterval(()=>{
+    hudTimeEl.textContent = Math.floor((Date.now()-startTime)/1000) + 's';
+  }, 200);
+  hudTimeEl.textContent = '0s';
+}
+function stopTimer(){
+  if(timerInterval){ clearInterval(timerInterval); timerInterval = null; }
+}
+
+function newRound(){
+  puzzle = generatePuzzle();
+  words = puzzle.words;
+  found = new Set();
+  wordColors = new Map();
+  words.forEach((w,i)=> wordColors.set(w, FOUND_COLORS[i % FOUND_COLORS.length]));
+  themePillEl.textContent = 'THEME: ' + puzzle.themeName;
+  factBoxEl.textContent = '💡 ' + FACTS[Math.floor(Math.random()*FACTS.length)];
+  buildGrid();
+  buildWordList();
+  updateHUD();
+  requestAnimationFrame(layoutGrid);
+}
+
+function cellFromPoint(x, y){
+  const el = document.elementFromPoint(x, y);
+  if(!el) return null;
+  const cell = el.closest ? el.closest('.cell') : null;
+  if(!cell) return null;
+  return { r: +cell.dataset.r, c: +cell.dataset.c };
+}
+
+function computeSelection(start, end){
+  const dr = end.r - start.r, dc = end.c - start.c;
+  if(dr===0 && dc===0) return [{r:start.r, c:start.c}];
+  const angle = Math.atan2(dr, dc);
+  let idx = Math.round(angle / (Math.PI/4));
+  idx = ((idx % 8) + 8) % 8;
+  const dirs = [{dr:0,dc:1},{dr:1,dc:1},{dr:1,dc:0},{dr:1,dc:-1},{dr:0,dc:-1},{dr:-1,dc:-1},{dr:-1,dc:0},{dr:-1,dc:1}];
+  const dir = dirs[idx];
+  let len = Math.max(Math.abs(dr), Math.abs(dc));
+  while(len > 0){
+    const rr = start.r + dir.dr*len, cc = start.c + dir.dc*len;
+    if(rr>=0 && rr<GRID_SIZE && cc>=0 && cc<GRID_SIZE) break;
+    len--;
+  }
+  const sel = [];
+  for(let i=0;i<=len;i++){
+    sel.push({ r: start.r + dir.dr*i, c: start.c + dir.dc*i });
+  }
+  return sel;
+}
+
+let dragStart = null, isDragging = false, pendingStart = null, selectingCells = [];
+
+function applySelectingVisual(sel){
+  selectingCells = sel;
+  sel.forEach(({r,c}) => cellElems[r][c].classList.add('selecting'));
+}
+function clearSelectingOnly(){
+  selectingCells.forEach(({r,c}) => cellElems[r][c].classList.remove('selecting'));
+  selectingCells = [];
+}
+
+function markWordChipFound(word){
+  const chip = wordListEl.querySelector('.word-chip[data-word="' + CSS.escape(word) + '"]');
+  if(chip) chip.classList.add('found');
+}
+
+function submitSelection(sel){
+  if(!sel || sel.length < 2) return;
+  const letters = sel.map(({r,c}) => puzzle.grid[r][c]).join('');
+  const rev = letters.split('').reverse().join('');
+  let matched = null;
+  for(const w of words){
+    if(found.has(w)) continue;
+    if(w === letters || w === rev){ matched = w; break; }
+  }
+  if(matched){
+    found.add(matched);
+    const color = wordColors.get(matched);
+    sel.forEach(({r,c}) => {
+      const cell = cellElems[r][c];
+      cell.classList.remove('selecting');
+      cell.classList.add('found');
+      cell.style.background = color;
+    });
+    Audio1.sfx.found();
+    const mid = sel[Math.floor(sel.length/2)];
+    const rect = cellElems[mid.r][mid.c].getBoundingClientRect();
+    const stageRect = stageEl.getBoundingClientRect();
+    burstParticles(stageEl, rect.left - stageRect.left + rect.width/2, rect.top - stageRect.top + rect.height/2, color, 14);
+    markWordChipFound(matched);
+    updateHUD();
+    if(found.size === words.length){ onWin(); }
+  } else {
+    sel.forEach(({r,c}) => cellElems[r][c].classList.add('invalid'));
+    Audio1.sfx.invalid();
+    setTimeout(()=>{
+      sel.forEach(({r,c}) => {
+        const cell = cellElems[r][c];
+        cell.classList.remove('invalid');
+        cell.classList.remove('selecting');
+      });
+    }, 260);
+  }
+}
+
+gridEl.addEventListener('pointerdown', (e)=>{
+  if(!playing) return;
+  Audio1.resume();
+  const cellEl = e.target.closest('.cell');
+  if(!cellEl) return;
+  e.preventDefault();
+  const r = +cellEl.dataset.r, c = +cellEl.dataset.c;
+  if(pendingStart){
+    if(pendingStart.r === r && pendingStart.c === c){
+      clearSelectingOnly();
+      pendingStart = null;
+      return;
+    }
+    const sel = computeSelection(pendingStart, {r,c});
+    clearSelectingOnly();
+    pendingStart = null;
+    submitSelection(sel);
+    return;
+  }
+  dragStart = { r, c };
+  isDragging = true;
+  Audio1.sfx.tick();
+  applySelectingVisual([{r,c}]);
+});
+
+window.addEventListener('pointermove', (e)=>{
+  if(!isDragging) return;
+  e.preventDefault();
+  const pt = cellFromPoint(e.clientX, e.clientY);
+  if(!pt) return;
+  const sel = computeSelection(dragStart, pt);
+  clearSelectingOnly();
+  applySelectingVisual(sel);
+}, { passive:false });
+
+window.addEventListener('pointerup', (e)=>{
+  if(!isDragging) return;
+  isDragging = false;
+  const sel = selectingCells.slice();
+  if(sel.length <= 1){
+    pendingStart = dragStart; // enter tap-to-tap mode, keep the single cell highlighted
+  } else {
+    clearSelectingOnly();
+    submitSelection(sel);
+  }
+  dragStart = null;
+});
+
+window.addEventListener('pointercancel', ()=>{
+  if(!isDragging) return;
+  isDragging = false;
+  clearSelectingOnly();
+  dragStart = null;
+});
+
+function onWin(){
+  stopTimer();
+  playing = false;
+  const elapsed = formatSeconds((Date.now() - startTime) / 1000);
+  const prevBest = loadAll().wordsearch_technology;
+  let isNewBest = false;
+  if(prevBest === undefined || prevBest === null || elapsed < prevBest){
+    saveField('wordsearch_technology', elapsed);
+    markDirty();
+    isNewBest = true;
+  }
+  Audio1.sfx.win();
+  finalScoreEl.textContent = elapsed.toFixed(1) + 's';
+  const currentBest = loadAll().wordsearch_technology;
+  bestTextEl.textContent = isNewBest ? ('New Best: ' + currentBest.toFixed(1) + 's! 🎉') : ('Best: ' + currentBest.toFixed(1) + 's');
+  refreshBestDisplays();
+  setTimeout(()=> overOverlay.classList.remove('hidden'), 350);
+}
+
+function beginGame(){
+  overOverlay.classList.add('hidden');
+  startOverlay.classList.add('hidden');
+  pendingStart = null;
+  isDragging = false;
+  clearSelectingOnly();
+  newRound();
+  playing = true;
+  startTimer();
+  refreshBestDisplays();
+}
+
+startBtn.addEventListener('click', ()=>{
+  Audio1.resume();
+  beginGame();
+});
+retryBtn.addEventListener('click', ()=>{
+  Audio1.resume();
+  beginGame();
+});
+
+refreshBestDisplays();
+// build an initial (inactive) puzzle preview behind the start overlay
+puzzle = generatePuzzle();
+words = puzzle.words;
+found = new Set();
+wordColors = new Map();
+words.forEach((w,i)=> wordColors.set(w, FOUND_COLORS[i % FOUND_COLORS.length]));
+themePillEl.textContent = 'THEME: ' + puzzle.themeName;
+factBoxEl.textContent = '💡 ' + FACTS[Math.floor(Math.random()*FACTS.length)];
+buildGrid();
+buildWordList();
+updateHUD();
+requestAnimationFrame(layoutGrid);
+</script>
+</body>
+</html>

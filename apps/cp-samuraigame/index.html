@@ -1,0 +1,1580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-samuraigame", "home": "/coded-hub/", "apps": [{"id": "cp-samuraigame", "pad": {"buttons": [["Space", "SPACE", "big"], ["Escape", "ESC"]]}}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="UTF-8">
+<title>Samurai Conquest — Way of the Blade</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#000;overflow:hidden;font-family:'Georgia',serif;user-select:none;}
+canvas{display:block;}
+/* HUD */
+#hud{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:10;}
+#minimap{position:fixed;bottom:22px;right:22px;width:160px;height:160px;border:2px solid rgba(255,215,0,.62);border-radius:4px;pointer-events:none;z-index:15;}
+#hpArea{position:fixed;bottom:22px;left:22px;width:204px;}
+#hpLbl{color:#fff;font-size:12px;margin-bottom:3px;text-shadow:1px 1px 2px #000;}
+#hpBar{width:100%;height:12px;background:#331111;border:1px solid #664444;border-radius:2px;overflow:hidden;}
+#hpFill{height:100%;background:linear-gradient(90deg,#b00,#e44);transition:width .15s;}
+#armorLbl{color:#88ccff;font-size:10px;margin-top:2px;text-shadow:1px 1px 2px #000;}
+#musouArea{position:fixed;bottom:50px;left:22px;width:204px;}
+#musouLbl{color:#ffd700;font-size:10px;margin-bottom:2px;text-shadow:1px 1px 2px #000;}
+#musouBar{width:100%;height:8px;background:#221100;border:1px solid #885500;border-radius:2px;overflow:hidden;}
+#musouFill{height:100%;background:linear-gradient(90deg,#ffd700,#ff5500);transition:width .2s;}
+#hudTopLeft{position:fixed;top:12px;left:12px;background:rgba(0,0,0,.55);border-radius:5px;padding:8px 12px;min-width:160px;}
+#swLvl{color:#e8d080;font-size:12px;margin-bottom:2px;}
+#lvInfo{color:#fff;font-size:11px;margin-bottom:1px;}
+#killInfo{color:#ffccaa;font-size:11px;margin-bottom:1px;}
+#allyInfo{color:#88ccff;font-size:11px;}
+#wepInd{position:fixed;top:12px;right:190px;background:rgba(0,0,0,.55);border-radius:4px;padding:5px 10px;color:#fff;font-size:13px;}
+#timerDisp{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.55);border-radius:4px;padding:4px 14px;color:#fff;font-size:17px;font-weight:bold;}
+#savedInd{position:fixed;top:42px;left:50%;transform:translateX(-50%);color:#ffd700;font-size:12px;opacity:0;transition:opacity .5s;pointer-events:none;}
+#dumpInd{position:fixed;bottom:74px;left:22px;color:#ffbb44;font-size:10px;display:none;}
+#crosshair{position:fixed;top:50%;left:50%;width:14px;height:14px;transform:translate(-50%,-50%);pointer-events:none;}
+#crosshair::before,#crosshair::after{content:'';position:absolute;background:rgba(255,255,255,.5);}
+#crosshair::before{width:2px;height:100%;left:50%;transform:translateX(-50%);}
+#crosshair::after{height:2px;width:100%;top:50%;transform:translateY(-50%);}
+#ctrlHint{position:fixed;bottom:5px;left:50%;transform:translateX(-50%);color:rgba(255,255,255,.35);font-size:10px;pointer-events:none;}
+#achToast{position:fixed;top:88px;right:18px;background:rgba(0,0,0,.9);border:1px solid #ffd700;border-radius:4px;padding:8px 14px;color:#ffd700;font-size:11px;opacity:0;transition:opacity .4s;pointer-events:none;max-width:230px;text-align:center;}
+#lvlClear{position:fixed;top:30%;left:50%;transform:translateX(-50%);color:#ffd700;font-size:34px;font-weight:bold;text-shadow:0 0 20px #ff8800;opacity:0;pointer-events:none;transition:opacity .5s;white-space:nowrap;}
+#musouFlash{position:fixed;top:38%;left:50%;transform:translateX(-50%);color:#ff6600;font-size:50px;font-weight:bold;text-shadow:0 0 30px #ff8800;opacity:0;transition:opacity .3s;pointer-events:none;}
+#dayLabel{position:fixed;top:80px;left:50%;transform:translateX(-50%);color:rgba(255,220,120,.55);font-size:11px;pointer-events:none;text-shadow:0 0 6px #000;}
+/* Lang button */
+#langBtn{position:fixed;top:16px;right:20px;background:rgba(30,15,3,.88);color:#e8d080;border:1px solid rgba(180,130,40,.6);border-radius:3px;padding:5px 12px;font-size:12px;cursor:pointer;z-index:200;pointer-events:all;}
+#langBtn:hover{background:rgba(70,45,15,.95);}
+/* Screens */
+.screen{position:fixed;top:0;left:0;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:100;}
+.dark-bg{background:rgba(0,0,0,.74);}
+.box{background:rgba(6,3,0,.95);border:2px solid rgba(180,140,60,.72);border-radius:6px;padding:26px 36px;width:370px;max-height:88vh;overflow-y:auto;text-align:center;}
+.box h1{color:#e8c060;font-size:26px;margin-bottom:5px;text-shadow:0 0 18px rgba(200,150,50,.5);}
+.box h2{color:#c8a040;font-size:17px;margin-bottom:16px;}
+.box p{color:#aaa;font-size:12px;line-height:1.6;margin-bottom:12px;}
+.btn{display:block;width:100%;padding:9px 18px;margin:5px 0;background:rgba(80,52,12,.88);color:#e8d080;border:1px solid rgba(200,160,60,.6);border-radius:3px;font-family:'Georgia',serif;font-size:13px;cursor:pointer;transition:all .18s;pointer-events:all;}
+.btn:hover{background:rgba(130,85,22,.95);color:#fff;}
+.btn.red{background:rgba(100,12,12,.88);border-color:rgba(200,60,60,.6);color:#ffaaaa;}
+.btn.red:hover{background:rgba(160,22,22,.95);}
+#menuScreen{background:linear-gradient(180deg,#1a0a00,#0a0005 55%,#000008);}
+#pauseScreen,#cabinScreen,#cabinSelectScreen{display:none;}
+#cabinScreen{background:linear-gradient(180deg,#0a0600 0%,#1a0e04 40%,#0d0802 100%);}
+#cabinScreen .box{border-color:rgba(200,150,60,.8);}
+/* Cutscene */
+#cutsceneOverlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.95);z-index:150;display:none;flex-direction:column;align-items:center;justify-content:center;}
+#cutsceneTxt{color:#e8d080;font-size:20px;max-width:700px;text-align:center;line-height:1.9;padding:36px;min-height:80px;}
+#cutsceneHint{position:fixed;bottom:26px;color:rgba(255,255,255,.42);font-size:12px;}
+#interactPrompt{position:fixed;bottom:28%;left:50%;transform:translateX(-50%);color:#ffd700;font-size:16px;background:rgba(0,0,0,.72);border:1px solid rgba(255,215,0,.5);padding:8px 20px;border-radius:4px;display:none;pointer-events:none;z-index:20;}
+#cabinHUD{position:fixed;top:50%;right:18px;transform:translateY(-50%);background:rgba(6,3,0,.9);border:1px solid rgba(180,130,40,.6);border-radius:5px;padding:14px 18px;display:none;z-index:20;min-width:200px;}
+#cabinHUD h3{color:#e8c060;font-size:14px;margin-bottom:10px;text-align:center;}
+#cabinHUD p{color:#c8a040;font-size:11px;margin-bottom:10px;min-height:28px;}
+#critFlash{position:fixed;top:45%;left:50%;transform:translateX(-50%);color:#ff2200;font-size:42px;font-weight:bold;text-shadow:0 0 20px #ff6600;opacity:0;pointer-events:none;transition:opacity .2s;}
+</style>
+</head>
+<body>
+
+<!-- MAIN MENU -->
+<div id="menuScreen" class="screen">
+  <div class="box">
+    <h1 id="t-title">⚔ Samurai Conquest</h1>
+    <h2 id="t-sub">Way of the Blade</h2>
+    <p id="t-story">You are Kenji — a samurai whose sword arm was cut off by the warlord Yamamoto Kuro. Conquer 50 territories and destroy him.</p>
+    <button class="btn" onclick="clickSnd();startNewGame()">⚔ <span id="t-ng">New Game</span></button>
+    <button class="btn" onclick="clickSnd();loadGame()">↩ <span id="t-cont">Continue</span></button>
+    <button class="btn" onclick="clickSnd();openCabinSelect()">🏠 <span id="t-gotocabin">Go to Cabin</span></button>
+    <button class="btn" onclick="clickSnd();showAch()">🏆 <span id="t-ach">Achievements (238)</span></button>
+    <button class="btn" onclick="clickSnd();showStats()">📊 <span id="t-stats">Stats</span></button>
+    <div style="color:#444;font-size:10px;margin-top:14px;">WASD Move · RMB Camera · LClick Attack · E Weapon · Space Jump · Q Roll · B Block · F Mount/Dismount · G Rescue · H Dumpling · Esc Pause</div>
+  </div>
+</div>
+
+<!-- CABIN SELECT -->
+<div id="cabinSelectScreen" class="screen dark-bg">
+  <div class="box">
+    <h2>🏠 <span id="t-selectcabin">Choose Cabin</span></h2>
+    <div id="cabinSelectList"></div>
+    <button class="btn red" onclick="clickSnd();closeCabinSelect()">✕ <span id="t-back">Back</span></button>
+  </div>
+</div>
+
+<!-- PAUSE -->
+<div id="pauseScreen" class="screen dark-bg">
+  <div class="box">
+    <h2 id="t-paused">⏸ Paused</h2>
+    <button class="btn" onclick="clickSnd();togglePause()">▶ <span id="t-resume">Resume</span></button>
+    <button class="btn" onclick="clickSnd();enterCabin()">🏠 <span id="t-cabin2">Go to Cabin</span></button>
+    <button class="btn" onclick="clickSnd();showStory()">📜 Story</button>
+    <button class="btn red" onclick="clickSnd();returnToMenu()">↩ <span id="t-menu">Main Menu</span></button>
+  </div>
+</div>
+
+<!-- CABIN -->
+<div id="cabinScreen" class="screen">
+  <div class="box" style="width:420px;">
+    <div style="font-size:28px;margin-bottom:4px;">🏮 🏠 🏮</div>
+    <h2 id="t-cabin">Cabin</h2>
+    <div style="color:#886633;font-size:11px;margin-bottom:12px;letter-spacing:1px;">— REST &amp; PREPARE —</div>
+    <p id="cabinMsg" style="color:#c8a040;font-size:12px;min-height:38px;background:rgba(255,180,60,.07);padding:8px;border-radius:3px;border-left:2px solid rgba(200,140,40,.4);"></p>
+    <button class="btn" onclick="clickSnd();cabinHeal()">❤ <span id="t-heal">Rest &amp; Heal (Full HP)</span></button>
+    <button class="btn" onclick="clickSnd();cabinSharpen()">🗡 <span id="t-sharp">Sharpen Sword</span> <span id="sharpCost" style="color:#777;font-size:11px;"></span></button>
+    <button class="btn" onclick="clickSnd();cabinArmor()">🛡 <span id="t-armor">Upgrade Armor</span> <span id="armorCost" style="color:#777;font-size:11px;"></span></button>
+    <button class="btn" id="btnHorseUp" onclick="clickSnd();cabinHorse()" style="display:none">🐴 <span id="t-horseup">Upgrade Horse</span> <span id="horseCost" style="color:#777;font-size:11px;"></span></button>
+    <button class="btn" onclick="clickSnd();cabinDumpling()">🥟 <span id="t-dump">Take Pocket Dumpling</span></button>
+    <button class="btn" onclick="clickSnd();cabinFight()">⚔ <span id="t-fight">Fight!</span></button>
+  </div>
+</div>
+
+<!-- HUD -->
+<div id="hud">
+  <div id="hpArea">
+    <div id="hpLbl">HP: <span id="hpVal">100</span></div>
+    <div id="hpBar"><div id="hpFill" style="width:100%"></div></div>
+    <div id="armorLbl">Armor Lv.<span id="armorLv">0</span></div>
+  </div>
+  <div id="musouArea">
+    <div id="musouLbl">MUSOU: <span id="musouVal">0</span>/100</div>
+    <div id="musouBar"><div id="musouFill" style="width:0%"></div></div>
+  </div>
+  <div id="hudTopLeft">
+    <div id="swLvl">⚔ Lv.<span id="swLv">1</span>/100 [<span id="swXP">0</span>/<span id="swNxt">10</span>xp]</div>
+    <div id="lvInfo">Level <span id="lvNum">1</span> · Enemies: <span id="enCnt">0</span></div>
+    <div id="killInfo">Kills: <span id="killNum">0</span></div>
+    <div id="allyInfo">Allies: <span id="allyNum">0</span>/5</div>
+  </div>
+  <div id="dumpInd">🥟 Dumpling ready (H)</div>
+  <div id="wepInd">⚔ <span id="wepName">Katana</span></div>
+  <div id="timerDisp">30:00</div>
+  <div id="savedInd">SAVED</div>
+  <div id="dayLabel"></div>
+  <div id="crosshair"></div>
+  <div id="achToast"></div>
+  <div id="lvlClear"></div>
+  <div id="musouFlash">無双!</div>
+</div>
+
+<div id="ctrlHint">WASD Move · Click to look (Esc unlock) · LClick Attack · E Weapon · Space Jump · Q Roll · B Block · F Mount · G Rescue · H Eat</div>
+<button id="langBtn" onclick="clickSnd();cycleLang()">EN</button>
+<canvas id="minimap"></canvas>
+
+<div id="cutsceneOverlay">
+  <div id="cutsceneTxt"></div>
+  <div id="cutsceneHint">Press S / Space / Enter or click to skip</div>
+</div>
+<div id="interactPrompt"></div>
+<div id="critFlash">⚡ CRITICAL!</div>
+<div id="cabinHUD">
+  <h3>🏮 Cabin</h3>
+  <p id="cabinHUDMsg">Rest and prepare for battle.</p>
+  <button class="btn" onclick="clickSnd();cabinHeal()" style="font-size:11px;padding:6px 10px;margin:3px 0">❤ Heal (Full HP)</button>
+  <button class="btn" onclick="clickSnd();cabinSharpen()" style="font-size:11px;padding:6px 10px;margin:3px 0">🗡 Sharpen Sword</button>
+  <button class="btn" onclick="clickSnd();cabinArmor()" style="font-size:11px;padding:6px 10px;margin:3px 0">🛡 Upgrade Armor</button>
+  <button class="btn" id="btnHorseUp2" onclick="clickSnd();cabinHorse()" style="font-size:11px;padding:6px 10px;margin:3px 0;display:none">🐴 Upgrade Horse</button>
+  <button class="btn" onclick="clickSnd();cabinDumpling()" style="font-size:11px;padding:6px 10px;margin:3px 0">🥟 Pocket Dumpling</button>
+  <button class="btn" onclick="clickSnd();cabinFight()" style="font-size:11px;padding:6px 10px;margin:3px 0;background:rgba(100,30,10,.9);">⚔ FIGHT!</button>
+</div>
+
+<script src="./_vendor/three@0.160.0/build/three.min.js"></script>
+<script>
+'use strict';
+// ── Constants ──────────────────────────────────────────────
+const GND=400,CAM_DIST=13,CAM_H=6,P_SPD=8,HORSE_BASE_SPD=P_SPD*1.22;
+const ATK_RANGE=2.9,EN_SPD=4.0,EN_ATK_RANGE=2.3;
+const GRAVITY=26,LVL_TIME=1800,SAVE_INT=30,MAX_ALLIES=5;
+const DAY_CYCLE=900; // 15 min in seconds
+
+// ── Language ───────────────────────────────────────────────
+let lang='EN';
+const LANG={
+  EN:{title:'⚔ Samurai Conquest',sub:'Way of the Blade',
+    story:'You are Kenji — a samurai whose sword arm was cut off by the warlord Yamamoto Kuro. Conquer 50 territories and destroy him.',
+    ng:'New Game',cont:'Continue',gotocabin:'Go to Cabin',ach:'Achievements (238)',stats:'Stats',
+    selectcabin:'Choose Cabin',back:'Back',
+    paused:'⏸ Paused',resume:'Resume',cabin2:'Go to Cabin',menu:'Main Menu',
+    cabin:'🏠 Cabin',heal:'Rest & Heal (Full HP)',sharp:'Sharpen Sword',
+    armor:'Upgrade Armor',horseup:'Upgrade Horse',dump:'Take Pocket Dumpling',fight:'Fight!',
+    sword:'Katana',bow:'Bow',saved:'SAVED',morning:'Dawn',day:'Day',evening:'Dusk',night:'Night'},
+  JP:{title:'⚔ 侍の征服',sub:'刃の道',
+    story:'あなたはケンジ。山本九郎に腕を切られた侍。50の領地を征服し彼を倒せ。',
+    ng:'新しいゲーム',cont:'続ける',gotocabin:'小屋へ',ach:'実績 (238)',stats:'統計',
+    selectcabin:'小屋を選ぶ',back:'戻る',
+    paused:'⏸ 一時停止',resume:'再開',cabin2:'小屋へ',menu:'メインメニュー',
+    cabin:'🏠 小屋',heal:'全回復',sharp:'刀を研ぐ',
+    armor:'鎧を強化',horseup:'馬を強化',dump:'餃子を持つ',fight:'戦え！',
+    sword:'刀',bow:'弓',saved:'保存済み',morning:'夜明け',day:'昼',evening:'夕暮れ',night:'夜'},
+  CN:{title:'⚔ 武士征服',sub:'刀锋之路',
+    story:'你是健次，被山本九郎斩断臂膀的武士。征服50片领地，与他决战。',
+    ng:'新游戏',cont:'继续',gotocabin:'前往小屋',ach:'成就 (238)',stats:'统计',
+    selectcabin:'选择小屋',back:'返回',
+    paused:'⏸ 暂停',resume:'继续',cabin2:'前往小屋',menu:'主菜单',
+    cabin:'🏠 小屋',heal:'休息回满血',sharp:'磨刀',
+    armor:'升级护甲',horseup:'升级马匹',dump:'带饺子',fight:'战斗！',
+    sword:'武士刀',bow:'弓',saved:'已保存',morning:'黎明',day:'白天',evening:'黄昏',night:'夜晚'}
+};
+const L=k=>(LANG[lang]||LANG.EN)[k]||k;
+function applyLang(){
+  const s=(id,k)=>{const e=document.getElementById(id);if(e)e.textContent=L(k);};
+  ['title','sub','story','ng','cont','gotocabin','ach','stats','selectcabin','back',
+   'paused','resume','cabin2','menu','cabin','heal','sharp','armor','horseup','dump','fight']
+   .forEach(k=>s('t-'+k,k));
+  s('t-paused','paused');
+  document.getElementById('langBtn').textContent=lang;
+  if(player)document.getElementById('wepName').textContent=L(player.weapon==='bow'?'bow':'sword');
+}
+function cycleLang(){lang=['EN','JP','CN'][(['EN','JP','CN'].indexOf(lang)+1)%3];applyLang();}
+
+// ── Audio ──────────────────────────────────────────────────
+let AC=null;
+const getAC=()=>{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC;};
+function pluck(freq,vol=0.13,delay=0){
+  const c=getAC(),t=c.currentTime+delay;
+  const g=c.createGain();g.connect(c.destination);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+0.007);
+  g.gain.exponentialRampToValueAtTime(0.001,t+1.4);
+  [[1,0,'sine'],[2.003,.7,'sine'],[0.502,.45,'triangle']].forEach(([r,v,type])=>{
+    const o=c.createOscillator();o.type=type;o.frequency.value=freq*r;
+    const og=c.createGain();og.gain.value=v===0?1:v;
+    o.connect(og);og.connect(g);o.start(t);o.stop(t+1.5);
+  });
+}
+function noise(dur,vol,lo,hi,d=0){
+  const c=getAC(),t=c.currentTime+d;
+  const buf=c.createBuffer(1,Math.ceil(c.sampleRate*dur),c.sampleRate);
+  const dt=buf.getChannelData(0);for(let i=0;i<dt.length;i++)dt[i]=Math.random()*2-1;
+  const src=c.createBufferSource();src.buffer=buf;
+  const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=(lo+hi)/2;bp.Q.value=.9;
+  const gn=c.createGain();gn.gain.setValueAtTime(vol,t);gn.gain.exponentialRampToValueAtTime(0.001,t+dur);
+  src.connect(bp);bp.connect(gn);gn.connect(c.destination);src.start(t);
+}
+function sfxSlash(){noise(.1,.22,900,4000);noise(.04,.15,2500,8000,.012);}
+function sfxHit(){noise(.038,.65,1500,5000);[1100,1650,2400].forEach((f,i)=>pluck(f,.26,i*.01));}
+function sfxBow(){pluck(440,.18);}
+function sfxMusou(){for(let i=0;i<5;i++)pluck([220,330,440,550,660][i],.28,i*.13);}
+function sfxClear(){for(let i=0;i<6;i++)pluck([330,392,440,523,587,659][i],.22,i*.16);}
+function clickSnd(){noise(.04,.12,1800,5000);pluck(660,.08);}
+
+// ── Music – varied koto, not repetitive ───────────────────
+let musicInt=null,musicMode=null,musouDrumInt=null;
+let musicPos=0,musicRest=0;
+
+// Multiple musical phrases that get picked randomly
+const PHRASES={
+  menu:[
+    [196,0,220,261,293,0,330,0,261,220,196,0,0],
+    [164,196,220,0,246,261,0,246,220,196,0,164,0],
+    [293,330,0,293,261,0,220,0,196,0,220,261,0],
+  ],
+  cabin:[
+    [130,0,146,164,0,146,130,0,110,130,0,146,0],
+    [110,130,146,0,130,0,110,98,0,110,130,0,0],
+    [164,0,146,130,0,164,196,0,164,146,130,0,0],
+  ],
+  battle:[
+    [220,0,293,261,0,220,196,0,220,0,246,293,0],
+    [330,0,293,220,0,196,220,246,0,293,0,330,0],
+    [196,220,0,261,293,0,261,0,220,196,0,0,220],
+    [440,0,392,330,0,293,0,330,392,0,440,0,392],
+  ]
+};
+let currentPhrase=null,phraseIdx=0;
+function nextPhrase(mode){
+  const bank=PHRASES[mode]||PHRASES.battle;
+  currentPhrase=bank[Math.floor(Math.random()*bank.length)];
+  phraseIdx=0;
+}
+function startMusic(mode){
+  if(musicMode===mode)return;stopMusic();musicMode=mode;
+  nextPhrase(mode);
+  const tick=()=>{
+    const note=currentPhrase[phraseIdx];
+    if(note>0)pluck(note,.12+Math.random()*.04);
+    phraseIdx++;
+    if(phraseIdx>=currentPhrase.length){
+      // Random chance to pause between phrases
+      if(Math.random()<.25){musicRest=Math.floor(Math.random()*3)+1;phraseIdx=currentPhrase.length;}
+      nextPhrase(mode);phraseIdx=0;
+    }
+  };
+  tick();musicInt=setInterval(tick,510);
+}
+function stopMusic(){if(musicInt){clearInterval(musicInt);musicInt=null;}musicMode=null;}
+function startMusouDrums(){
+  stopMusic();let beat=0;
+  const phrases=[880,740,660,880,1100,880,740,660];
+  const tick=()=>{
+    const c=getAC(),t=c.currentTime;
+    const o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);
+    o.type='sine';o.frequency.value=beat%2?108:72;
+    g.gain.setValueAtTime(.52,t);g.gain.exponentialRampToValueAtTime(.001,t+.15);
+    o.start(t);o.stop(t+.17);
+    pluck(phrases[beat%phrases.length],.1);beat++;
+  };tick();musouDrumInt=setInterval(tick,265);
+}
+function stopMusouDrums(){if(musouDrumInt){clearInterval(musouDrumInt);musouDrumInt=null;}}
+
+// ── Three.js ───────────────────────────────────────────────
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+document.body.appendChild(renderer.domElement);
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x1a1410);
+scene.fog=new THREE.FogExp2(0x1a1410,.004);
+const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,500);
+window.addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();});
+
+// Lights
+const ambient=new THREE.AmbientLight(0x806858,1.1);scene.add(ambient);
+const sun=new THREE.DirectionalLight(0xffd0a0,1.2);
+sun.position.set(60,90,40);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+['left','right','top','bottom'].forEach((k,i)=>sun.shadow.camera[k]=[-180,180,180,-180][i]);
+sun.shadow.camera.far=300;scene.add(sun);
+const fill=new THREE.DirectionalLight(0x203040,.32);fill.position.set(-40,22,-50);scene.add(fill);
+// Sky dome
+const skyGeo=new THREE.SphereGeometry(450,16,8);
+const skyMat=new THREE.MeshBasicMaterial({color:0x1a3a6a,side:THREE.BackSide});
+const skyDome=new THREE.Mesh(skyGeo,skyMat);scene.add(skyDome);
+
+// ── Day/Night ──────────────────────────────────────────────
+let dayTime=0.52; // start at midday (brightest)
+const DAY_COLORS={
+  sky:[0x0d1020,0xc08040,0x6ab0e8,0xe08040],// night dawn day dusk
+  amb:[0x182030,0x504028,0x807868,0x604030],
+  sun:[0x2040a0,0xffb060,0xffe8c0,0xff9040],
+  fog:[0x080810,0x7a5a30,0x3a3028,0x3a2010]
+};
+function lerpCol(a,b,t){
+  const ac=new THREE.Color(a),bc=new THREE.Color(b);
+  return ac.lerp(bc,t);
+}
+function updateDayNight(dt){
+  dayTime=(dayTime+dt/DAY_CYCLE)%1;
+  // Four phases: night(0-.25) dawn(.25-.4) day(.4-.65) dusk(.65-.75) night(.75-1)
+  let phase,frac;
+  if(dayTime<.22){phase=0;frac=dayTime/.22;}// night
+  else if(dayTime<.38){phase=1;frac=(dayTime-.22)/.16;}// dawn
+  else if(dayTime<.65){phase=2;frac=(dayTime-.38)/.27;}// day
+  else if(dayTime<.78){phase=3;frac=(dayTime-.65)/.13;}// dusk
+  else{phase=0;frac=(dayTime-.78)/.22;}// night
+  const next=(phase+1)%4;
+  const skyC=lerpCol(DAY_COLORS.sky[phase],DAY_COLORS.sky[next],frac);
+  const ambC=lerpCol(DAY_COLORS.amb[phase],DAY_COLORS.amb[next],frac);
+  const sunC=lerpCol(DAY_COLORS.sun[phase],DAY_COLORS.sun[next],frac);
+  const fogC=lerpCol(DAY_COLORS.fog[phase],DAY_COLORS.fog[next],frac);
+  skyMat.color.set(skyC);ambient.color.set(ambC);sun.color.set(sunC);
+  if(scene.fog)scene.fog.color.set(fogC);scene.background&&scene.background.set&&scene.background.set(fogC);
+  // Sun intensity
+  const noon=Math.max(0,Math.sin(dayTime*Math.PI*2));
+  sun.intensity=.6+noon*1.6;
+  // Sun position
+  const angle=dayTime*Math.PI*2;
+  sun.position.set(Math.cos(angle)*100,Math.abs(Math.sin(angle))*120,Math.sin(angle*0.5)*80);
+  // Day label
+  const labels=[L('night'),L('morning'),L('day'),L('evening')];
+  document.getElementById('dayLabel').textContent=labels[phase];
+}
+
+// ── Materials ──────────────────────────────────────────────
+const M={
+  gnd:new THREE.MeshPhongMaterial({color:0x3d4a2a,shininess:2}),
+  gnd2:new THREE.MeshPhongMaterial({color:0x2a3a1a,shininess:2}),
+  dirt:new THREE.MeshPhongMaterial({color:0x6b5840,shininess:3}),
+  water:new THREE.MeshPhongMaterial({color:0x1a3a5a,shininess:60,specular:0x226688}),
+  skin:new THREE.MeshPhongMaterial({color:0xc8a070,shininess:10}),
+  blueA:new THREE.MeshPhongMaterial({color:0x1a2850,shininess:40,specular:0x334488}),
+  redA:new THREE.MeshPhongMaterial({color:0x5a1a1a,shininess:35,specular:0x882222}),
+  goldA:new THREE.MeshPhongMaterial({color:0x8a6a20,shininess:55,specular:0xddcc44}),
+  blade:new THREE.MeshPhongMaterial({color:0xd0d8f0,shininess:90,specular:0xffffff}),
+  wood:new THREE.MeshPhongMaterial({color:0x5a3a1a,shininess:8}),
+  stone:new THREE.MeshPhongMaterial({color:0x72686a,shininess:5}),
+  roof:new THREE.MeshPhongMaterial({color:0x2a1a18,shininess:4}),
+  red:new THREE.MeshPhongMaterial({color:0xcc2222,shininess:15}),
+  blue:new THREE.MeshPhongMaterial({color:0x2255cc,shininess:15}),
+  gold:new THREE.MeshPhongMaterial({color:0xddcc22,shininess:30}),
+  horse:new THREE.MeshPhongMaterial({color:0x5a3820,shininess:12}),
+  horseW:new THREE.MeshPhongMaterial({color:0xe0d8d0,shininess:18}),
+  horseD:new THREE.MeshPhongMaterial({color:0x201008,shininess:8}),
+  civil:new THREE.MeshPhongMaterial({color:0x8a6a40,shininess:6}),
+  ghost:new THREE.MeshBasicMaterial({color:0xaaccff,transparent:true,opacity:.38,depthWrite:false}),
+  ally:new THREE.MeshPhongMaterial({color:0x2266aa,shininess:30,specular:0x4488cc}),
+  hpBg:new THREE.MeshBasicMaterial({color:0x330000}),
+  hpFg:new THREE.MeshBasicMaterial({color:0xdd2222}),
+  lantern:new THREE.MeshPhongMaterial({color:0xff8822,emissive:new THREE.Color(0xff3300),emissiveIntensity:.7,shininess:20}),
+  grass:new THREE.MeshPhongMaterial({color:0x2a5a18,shininess:3}),
+  mountain:new THREE.MeshPhongMaterial({color:0x5a5048,shininess:4}),
+};
+
+// Armor materials by level
+const ARMOR_MATS=[
+  new THREE.MeshPhongMaterial({color:0x1a2850,shininess:30,specular:0x334488}),//lv0
+  new THREE.MeshPhongMaterial({color:0x1a3860,shininess:45,specular:0x4466aa}),//lv1
+  new THREE.MeshPhongMaterial({color:0x223060,shininess:55,specular:0x5577bb}),//lv2
+  new THREE.MeshPhongMaterial({color:0x203870,shininess:65,specular:0x6688cc}),//lv3
+  new THREE.MeshPhongMaterial({color:0x2a4080,shininess:75,specular:0x7799dd}),//lv4
+  new THREE.MeshPhongMaterial({color:0x3a5090,shininess:85,specular:0x88aaee}),//lv5 max
+];
+
+// ── Geometry shortcuts ─────────────────────────────────────
+const bx=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
+const cy=(rt,rb,h,s=8)=>new THREE.CylinderGeometry(rt,rb,h,s);
+
+// ── Character builders ─────────────────────────────────────
+function mkHuman(bodyM,headM,legM){
+  const g=new THREE.Group();
+  const add=(geo,mat,name,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;m.name=name;g.add(m);return m;};
+  add(bx(.78,.95,.48),bodyM,'body',0,1.1,0);
+  add(bx(.58,.54,.52),headM||bodyM,'head',0,1.87,0);
+  add(bx(.27,.86,.27),bodyM,'armL',-.58,1.07,0);
+  add(bx(.27,.86,.27),bodyM,'armR',.58,1.07,0);
+  add(bx(.29,.95,.29),legM||bodyM,'legL',-.21,.255,0);
+  add(bx(.29,.95,.29),legM||bodyM,'legR',.21,.255,0);
+  return g;
+}
+function mkSword(){
+  const g=new THREE.Group();
+  new THREE.Mesh(bx(.055,1.32,.1),M.blade);
+  const b=new THREE.Mesh(bx(.055,1.32,.1),M.blade);b.position.y=.66;g.add(b);
+  const gu=new THREE.Mesh(bx(.32,.08,.16),new THREE.MeshPhongMaterial({color:0x886622,shininess:30}));gu.position.y=.03;g.add(gu);
+  const h=new THREE.Mesh(bx(.09,.36,.1),new THREE.MeshPhongMaterial({color:0x3a2010,shininess:5}));h.position.y=-.18;g.add(h);
+  return g;
+}
+function mkBow(){
+  const g=new THREE.Group();
+  const arc=new THREE.Mesh(new THREE.TorusGeometry(.44,.036,4,9,Math.PI),new THREE.MeshPhongMaterial({color:0x5a3010,shininess:12}));
+  arc.rotation.z=Math.PI/2;g.add(arc);return g;
+}
+function mkHorse(mat,lvl=0){
+  const g=new THREE.Group();
+  const add=(geo,x,y,z,name)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;if(name)m.name=name;g.add(m);return m;};
+  add(bx(1.35,.88,2.7),0,1.38,0); // body
+  add(bx(.5,.56,.92),0,1.9,1.56); // head
+  add(bx(.4,.76,.46),0,1.62,1.1); // neck
+  [-.42,.42].forEach(sx=>[.8,-.8].forEach((sz,i)=>add(bx(.27,1.06,.27),sx,.5,sz,'hl'+(sx>0?'R':'L')+(sz>0?'F':'B'))));
+  add(bx(.18,.55,.14),0,1.46,-1.5); // tail
+  // Mane
+  add(bx(.1,.62,.52),0,2.25,.96,'mane');
+  // Saddle if lvl>0
+  if(lvl>0){const saddle=new THREE.Mesh(bx(.8,.22,1.0),new THREE.MeshPhongMaterial({color:0x6a3a10,shininess:25}));saddle.position.set(0,1.88,0);g.add(saddle);}
+  // Armor if lvl>1
+  if(lvl>1){const pa=new THREE.Mesh(bx(1.38,.46,2.72),new THREE.MeshPhongMaterial({color:0x2a2a3a,transparent:true,opacity:.65,shininess:50}));pa.position.set(0,1.72,0);g.add(pa);}
+  return g;
+}
+
+// ── World ──────────────────────────────────────────────────
+const wGrp=new THREE.Group();scene.add(wGrp);
+let worldBuilt=false;
+
+function buildWorld(){
+  if(worldBuilt)return;worldBuilt=true;
+  // Ground with varied terrain
+  const geo=new THREE.PlaneGeometry(GND,GND,64,64);
+  const pos=geo.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i),z=pos.getZ(i),d=Math.sqrt(x*x+z*z);
+    if(d>12)pos.setY(i,Math.sin(x*.048)*.9+Math.cos(z*.072)*.7+Math.sin(x*.1+z*.09)*.4+Math.cos(x*.022+z*.018)*1.5);
+  }
+  geo.computeVertexNormals();
+  const gnd=new THREE.Mesh(geo,M.gnd);gnd.rotation.x=-Math.PI/2;gnd.receiveShadow=true;wGrp.add(gnd);
+
+  // Biome patches - darker forest floor in NW, dirt path E-W
+  const biome=(x,z,w,l,mat)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,l),mat);m.rotation.x=-Math.PI/2;m.position.set(x,.02,z);wGrp.add(m);};
+  biome(-80,-60,80,100,M.gnd2); // dark forest patch
+  biome(0,0,40,8,M.dirt); // central road E
+  biome(0,0,8,40,M.dirt); // central road N
+
+  // Mountains in background (non-traversable silhouettes)
+  const mtPts=[[-180,0,10],[-120,-20,14],[-60,-10,10],[60,-8,12],[130,-5,14],[180,0,10]];
+  mtPts.forEach(([x,z,s])=>{
+    const mt=new THREE.Mesh(new THREE.ConeGeometry(s*3,s*6,8),M.mountain);
+    mt.position.set(x,0,z-170);wGrp.add(mt);
+    const mt2=new THREE.Mesh(new THREE.ConeGeometry(s*2,s*4,7),M.mountain);
+    mt2.position.set(x+s*1.5,.5,z-175);wGrp.add(mt2);
+  });
+  [[-180,0,10],[-120,-20,14],[60,-8,12],[130,-5,14]].forEach(([x,z,s])=>{
+    const mt=new THREE.Mesh(new THREE.ConeGeometry(s*3,s*6,8),M.mountain);mt.position.set(x,0,z+170);wGrp.add(mt);
+  });
+
+  // Water
+  [[-44,34,18,58],[54,-18,30,18]].forEach(([x,z,w,l])=>{
+    const wm=new THREE.Mesh(new THREE.PlaneGeometry(w,l),M.water);wm.rotation.x=-Math.PI/2;wm.position.set(x,-.09,z);wGrp.add(wm);
+  });
+  spawnBridge(-44,0,'z');spawnBridge(54,-18,'x');
+
+  // World structures
+  spawnCastle(-84,22);spawnCastle(84,-33);spawnCastle(4,126);spawnCastle(-60,-90);
+  registerCabinPos(16,6);spawnCabin(16,6);   // cabin 0
+  registerCabinPos(-30,50);spawnCabin(-30,50);// cabin 1 (unlocked later)
+  registerCabinPos(60,-60);spawnCabin(60,-60);// cabin 2
+
+  // Trees – varied density in different areas
+  for(let i=0;i<100;i++){
+    const x=(Math.random()-.5)*370,z=(Math.random()-.5)*370;
+    if(Math.abs(x)<8&&Math.abs(z)<8)continue;
+    spawnTree(x,z,Math.random()<.3?'pine':'normal');
+  }
+  // Bamboo groves
+  for(let i=0;i<30;i++){const cx=(Math.random()-.5)*300,cz=(Math.random()-.5)*300;for(let j=0;j<5;j++)spawnBamboo(cx+(Math.random()*3-1.5),cz+(Math.random()*3-1.5));}
+  // Rocks
+  for(let i=0;i<60;i++)spawnRock((Math.random()-.5)*390,(Math.random()-.5)*390);
+  // Flags
+  for(let i=0;i<16;i++)spawnFlag(-115+i*16,-115+Math.random()*230,[M.red,M.blue,M.gold][i%3]);
+  // Shrines
+  for(let i=0;i<5;i++)spawnShrine((Math.random()-.5)*200,(Math.random()-.5)*200);
+}
+
+function spawnTree(x,z,type='normal'){
+  const g=new THREE.Group();
+  const tMat=new THREE.MeshPhongMaterial({color:0x4a2e10,shininess:5});
+  const trunk=new THREE.Mesh(cy(.16,.26,type==='pine'?3.5:2.4,6),tMat);trunk.position.y=type==='pine'?1.75:1.2;trunk.castShadow=true;g.add(trunk);
+  if(type==='pine'){
+    for(let i=0;i<5;i++){
+      const c=new THREE.Mesh(new THREE.ConeGeometry(1.4-i*.22,1.2,7),new THREE.MeshPhongMaterial({color:0x1a4a12+i*0x001000,shininess:4}));
+      c.position.y=1.8+i*1.0;c.castShadow=true;g.add(c);
+    }
+  } else {
+    for(let i=0;i<3;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(1.1-i*.16,1.3,7),new THREE.MeshPhongMaterial({color:0x2a5a1a+i*0x000800,shininess:3}));c.position.y=2.3+i*1.0;c.castShadow=true;g.add(c);}
+  }
+  g.position.set(x,0,z);wGrp.add(g);worldObstacles.push({x,z,r:1.1});
+}
+function spawnBamboo(x,z){
+  const h=5+Math.random()*3;
+  const s=new THREE.Mesh(cy(.05,.08,h,6),new THREE.MeshPhongMaterial({color:0x4a8830,shininess:15}));
+  s.position.set(x,h/2,z);s.castShadow=true;wGrp.add(s);
+  const l=new THREE.Mesh(bx(.7,.08,.16),new THREE.MeshPhongMaterial({color:0x3a7820,shininess:8}));
+  l.position.set(x+.28,h-.8+Math.random()*.5,z);l.rotation.y=Math.random()*Math.PI;wGrp.add(l);
+}
+function spawnRock(x,z){
+  const s=.5+Math.random()*1.6;
+  const r=new THREE.Mesh(new THREE.DodecahedronGeometry(s),M.stone);
+  r.position.set(x,s*.35,z);r.castShadow=true;r.rotation.set(Math.random(),Math.random(),Math.random());wGrp.add(r);
+  worldObstacles.push({x,z,r:s*.95});
+}
+function spawnCastle(x,z){
+  const g=new THREE.Group();
+  const add=(geo,mat,px,py,pz)=>{const m=new THREE.Mesh(geo,mat);m.position.set(px,py,pz);m.castShadow=true;m.receiveShadow=true;g.add(m);};
+  add(bx(20,1.5,20),M.stone,0,.75,0);
+  add(bx(7.5,10,7.5),M.stone,0,6.25,0);
+  const roof=new THREE.Mesh(new THREE.ConeGeometry(6.8,4,4),M.roof);roof.rotation.y=Math.PI/4;roof.position.y=14.5;roof.castShadow=true;g.add(roof);
+  [[-7.3,0],[7.3,0],[0,-7.3],[0,7.3]].forEach(([ox,oz])=>{
+    add(bx(2.9,7,2.9),M.stone,ox,4.5,oz);
+    const sr=new THREE.Mesh(new THREE.ConeGeometry(2.3,2.4,4),M.roof);sr.rotation.y=Math.PI/4;sr.position.set(ox,9,oz);g.add(sr);
+  });
+  add(cy(.07,.07,6,5),M.wood,0,17.5,0);
+  add(bx(1.4,.92,.05),M.red,.7,19.6,0);
+  // Windows
+  [[-1.2,7,3.76],[1.2,7,3.76],[0,9,3.76]].forEach(([wx,wy,wz])=>add(bx(.6,.7,.05),new THREE.MeshPhongMaterial({color:0x100a00,shininess:5}),wx,wy,wz));
+  g.position.set(x,0,z);wGrp.add(g);
+  // Castle colliders: keep + 4 towers
+  worldObstacles.push({x,z,r:5.5});
+  [{ox:-7.3,oz:0},{ox:7.3,oz:0},{ox:0,oz:-7.3},{ox:0,oz:7.3}].forEach(t=>worldObstacles.push({x:x+t.ox,z:z+t.oz,r:2.2}));
+}
+const cabinPositions=[];
+function registerCabinPos(x,z){cabinPositions.push({x,z,level:cabinPositions.length*3+1,name:`Cabin ${cabinPositions.length+1}`});}
+function spawnCabin(x,z){
+  const g=new THREE.Group();
+  const add=(geo,mat,px,py,pz)=>{const m=new THREE.Mesh(geo,mat);m.position.set(px,py,pz);m.castShadow=true;m.receiveShadow=true;g.add(m);};
+  add(bx(5.5,3.2,5.5),M.wood,0,1.6,0);
+  const roof=new THREE.Mesh(new THREE.ConeGeometry(4.6,2.9,4),M.roof);roof.rotation.y=Math.PI/4;roof.position.y=4.85;roof.castShadow=true;g.add(roof);
+  add(bx(.92,1.85,.08),M.wood,0,.92,-2.78);// door
+  [-2.2,2.2].forEach(ox=>{
+    add(cy(.038,.038,2.1,5),M.wood,ox,2.1,-2.88);
+    const lan=new THREE.Mesh(bx(.22,.36,.22),M.lantern);lan.position.set(ox,2.0,-2.88);g.add(lan);
+    const ptLight=new THREE.PointLight(0xff6600,.6,4);ptLight.position.set(ox,2.1,-2.88);g.add(ptLight);
+  });
+  g.position.set(x,0,z);wGrp.add(g);
+  // Cabin exterior collider (only matters when gState==='playing')
+  worldObstacles.push({x,z,r:3.4,isCabin:true});
+}
+function spawnShrine(x,z){
+  const g=new THREE.Group();
+  // Torii gate
+  const gateM=new THREE.MeshPhongMaterial({color:0xcc2222,shininess:20});
+  [-1,1].forEach(sx=>{const p=new THREE.Mesh(cy(.1,.1,3.5,8),gateM);p.position.set(sx*1.2,1.75,0);g.add(p);});
+  const top=new THREE.Mesh(bx(3.2,.22,.24),gateM);top.position.y=3.6;g.add(top);
+  const top2=new THREE.Mesh(bx(3.6,.18,.22),gateM);top2.position.y=3.3;g.add(top2);
+  // Shrine box
+  const sb=new THREE.Mesh(bx(1.8,2,1.8),M.wood);sb.position.set(0,1,-4);g.add(sb);
+  const sr=new THREE.Mesh(new THREE.ConeGeometry(1.5,1.2,4),M.roof);sr.rotation.y=Math.PI/4;sr.position.set(0,2.6,-4);g.add(sr);
+  g.position.set(x,0,z);wGrp.add(g);worldObstacles.push({x,z,r:2.2});
+}
+function spawnBridge(x,z,axis){
+  const g=new THREE.Group();const len=15,w=2.8;
+  const deck=new THREE.Mesh(bx(axis==='x'?len:w,.28,axis==='x'?w:len),M.wood);deck.position.y=.46;deck.castShadow=true;g.add(deck);
+  [[-1,1]].flat().forEach(s=>{
+    const rail=new THREE.Mesh(bx(axis==='x'?len:.14,.72,axis==='x'?.14:len),M.wood);
+    rail.position.set(axis==='x'?0:s*w/2*.92,1,axis==='x'?s*w/2*.92:0);g.add(rail);
+  });
+  for(let i=0;i<=5;i++){
+    [-1,1].forEach(s=>{
+      const post=new THREE.Mesh(bx(.14,1.1,.14),M.wood);
+      post.position.set(axis==='x'?(i/5-.5)*len:s*w/2*.92,1.1,axis==='x'?s*w/2*.92:(i/5-.5)*len);g.add(post);
+    });
+  }
+  g.position.set(x,0,z);wGrp.add(g);
+}
+function spawnFlag(x,z,mat){
+  const g=new THREE.Group();
+  const p=new THREE.Mesh(cy(.07,.09,4.8,6),M.wood);p.position.y=2.4;g.add(p);
+  const f=new THREE.Mesh(bx(1.1,.72,.05),mat);f.position.set(.55,4.3,0);g.add(f);
+  g.position.set(x,0,z);wGrp.add(g);
+}
+
+// ── HP bar (billboard) ─────────────────────────────────────
+function mkHPBar(w=.92){
+  const g=new THREE.Group();
+  const bg=new THREE.Mesh(new THREE.PlaneGeometry(w,.11),M.hpBg.clone());bg.name='bg';g.add(bg);
+  const fg=new THREE.Mesh(new THREE.PlaneGeometry(w,.11),M.hpFg.clone());fg.name='fg';g.add(fg);
+  return g;
+}
+function setHPBar(bar,frac,w=.92){
+  const fg=bar.getObjectByName('fg');if(!fg)return;
+  fg.scale.x=Math.max(.001,frac);fg.position.x=(frac-1)*w/2;bar.lookAt(camera.position);
+}
+
+// ── Game state ─────────────────────────────────────────────
+let gState='menu';
+let currentLevel=1,totalKills=0,sessionKills=0;
+let musouActive=false,musouTimer=0,saveTimer=0,levelTimer=LVL_TIME;
+let enemies=[],civilians=[],allies=[],projectiles=[],ghosts=[],pickups=[];
+let player=null;
+let conqueredAreas=[];
+const ENEMY_STRONGHOLDS=[{x:-84,z:22},{x:84,z:-33},{x:4,z:126},{x:-60,z:-90},{x:50,z:70},{x:-30,z:-60}];
+let worldObstacles=[];
+let currentCabinPos=null;
+const WORLD_BOUND=148;
+// Unlocked cabins (by index)
+let unlockedCabins=[0];
+let cabinVisitCount=0; // for horse upgrade every 2 cabins
+const sword={level:1,xp:0,next:10,bonus:0,bonusTime:0};
+const armor={level:0,maxLevel:5}; // 0-5, each level reduces dmg taken by 8%
+const horseData={level:0,maxLevel:3}; // 0-3
+const xpNeed=lv=>Math.floor(10*Math.pow(1.38,lv-1));
+const earned=new Set();
+
+// ── Achievements ───────────────────────────────────────────
+const ACHS=[
+  {id:'first_blood',name:'First Blood',desc:'Kill first enemy'},
+  {id:'kills_10',name:'Ten Fallen',desc:'10 kills'},{id:'kills_50',name:'Fifty Fallen',desc:'50 kills'},
+  {id:'kills_100',name:'Centurion',desc:'100 kills'},{id:'kills_500',name:'Five Hundred',desc:'500 kills'},
+  {id:'first_musou',name:'Musou Unleashed',desc:'Trigger Musou'},
+  {id:'first_rescue',name:'Savior',desc:'Rescue a civilian'},
+  {id:'first_ally',name:'Brotherhood',desc:'Gain an ally'},{id:'five_allies',name:'Five Brothers',desc:'5 allies'},
+  {id:'level_5',name:'Conquest Begins',desc:'Level 5'},{id:'level_10',name:'First Boss',desc:'Beat boss (lv10)'},
+  {id:'level_25',name:'Halfway',desc:'Level 25'},{id:'level_50',name:'Honor Restored',desc:'Complete game'},
+  {id:'sword_10',name:'Sharp Edge',desc:'Sword lv10'},{id:'sword_50',name:'Master Blade',desc:'Sword lv50'},
+  {id:'sword_100',name:"Legend's Edge",desc:'Sword lv100 (max)'},
+  {id:'armor_max',name:'Iron Fortress',desc:'Max armor'},
+  {id:'horse_max',name:'Warhorse',desc:'Max horse level'},
+  {id:'mounted_kill',name:'Cavalry Strike',desc:'Kill while mounted'},
+  {id:'bow_kill',name:'Eagle Eye',desc:'Bow kill'},
+  {id:'dumpling',name:'Pocket Provisions',desc:'Use dumpling'},
+  {id:'no_dmg',name:'Ghost Warrior',desc:'Wave no damage'},
+  {id:'speed_run',name:'Wind Slash',desc:'Level <5 min'},
+];
+for(let i=ACHS.length+1;i<=238;i++)ACHS.push({id:`a${i}`,name:`Achievement ${i}`,desc:`Hidden #${i}`});
+function unlock(id){if(earned.has(id))return;earned.add(id);const a=ACHS.find(x=>x.id===id);if(a)achToast(a.name,a.desc);}
+function achToast(name,desc){
+  const e=document.getElementById('achToast');
+  e.innerHTML=`🏆 ${name}<br><span style="font-size:10px;color:#bbb">${desc}</span>`;
+  e.style.opacity='1';setTimeout(()=>e.style.opacity='0',3200);
+}
+function showAch(){
+  const first20=ACHS.slice(0,20).map(a=>`${earned.has(a.id)?'✓':'○'} ${a.name}: ${a.desc}`).join('\n');
+  alert(`Achievements (${earned.size}/238):\n\n${first20}\n\n…and ${238-20} more`);
+}
+function showStats(){
+  const raw=localStorage.getItem('samurai3d');
+  let d={};try{d=raw?JSON.parse(raw):{};}catch(e){}
+  const sw=d.sw||{level:1,xp:0};
+  const lines=[
+    `Total Kills: ${d.kills||0}`,
+    `Current Level: ${d.lv||1} / 50`,
+    `Sword Level: ${sw.level} / 100`,
+    `Armor Level: ${d.armorLv||0} / 5`,
+    `Horse Level: ${d.horseLv||0} / 3`,
+    `Achievements Unlocked: ${earned.size} / 238`,
+    `Unlocked Cabins: ${(d.unlockedCabins||[0]).length}`,
+    `Language: ${d.lang||'EN'}`,
+  ];
+  alert('── Player Stats ──\n\n'+lines.join('\n'));
+}
+
+// ── Player ─────────────────────────────────────────────────
+class Player{
+  constructor(){
+    this.hp=100;this.maxHp=100;this.dead=false;
+    this.weapon='sword';this.mounted=false;
+    this.hasDumpling=false;
+    this.rolling=false;this.rollT=0;this.rollCD=0;
+    this.blocking=false;
+    this.atkCD=0;this.bowCD=0;
+    this.swingT=0;this.swinging=false;
+    this.hitStreak=0;
+    this.vy=0;this.airY=0;this.inAir=false;
+    this.damageTaken=0;
+    this.kbVx=0;this.kbVz=0;
+    this.mesh=mkHuman(ARMOR_MATS[armor.level],M.skin,new THREE.MeshPhongMaterial({color:0x111128,shininess:20}));
+    const helm=new THREE.Mesh(bx(.62,.3,.58),ARMOR_MATS[armor.level]);helm.position.y=2.17;this.mesh.add(helm);
+    const crest=new THREE.Mesh(bx(.08,.46,.1),M.red);crest.position.y=2.44;this.mesh.add(crest);
+    this.swordMesh=mkSword();this.swordMesh.position.set(.76,.52,0);this.mesh.add(this.swordMesh);
+    this.bowMesh=mkBow();this.bowMesh.position.set(.76,.52,0);this.bowMesh.visible=false;this.mesh.add(this.bowMesh);
+    scene.add(this.mesh);
+    this.hpBar=mkHPBar(1.0);scene.add(this.hpBar);
+    // Horse (follows player)
+    this.horseMesh=null;this.horseFollowing=false;
+    this.spawnHorse();
+  }
+  spawnHorse(){
+    if(this.horseMesh){scene.remove(this.horseMesh);}
+    const hm=[M.horse,M.horseW,M.horseD][0];
+    this.horseMesh=mkHorse(hm,horseData.level);
+    this.horseMesh.position.set(this.mesh.position.x-3,0,this.mesh.position.z);
+    scene.add(this.horseMesh);this.horseFollowing=true;
+  }
+  get horseSpeed(){return HORSE_BASE_SPD*(1+horseData.level*.08);}
+  get speed(){let s=this.mounted?this.horseSpeed:P_SPD;if(musouActive)s*=2;if(this.rolling)s*=2.5;if(this.blocking)s*=.5;return s;}
+  get atkDmg(){let d=15+(sword.level-1)*1.4+sword.bonus;if(musouActive)d*=2.5;if(this.mounted)d*=.9;d*=1-armor.level*.02;return d;}
+  get dmgReduce(){return armor.level*.08;} // 8% per level
+  update(dt){
+    if(this.rollT>0){this.rollT-=dt;if(this.rollT<=0)this.rolling=false;}
+    if(this.rollCD>0)this.rollCD-=dt;if(this.atkCD>0)this.atkCD-=dt;if(this.bowCD>0)this.bowCD-=dt;
+    if(sword.bonusTime>0){sword.bonusTime-=dt;if(sword.bonusTime<=0)sword.bonus=0;}
+    if(this.swinging){
+      this.swingT+=dt;
+      if(this.swordMesh)this.swordMesh.rotation.z=Math.sin(this.swingT*14)*1.3;
+      if(this.swingT>.32){this.swinging=false;if(this.swordMesh)this.swordMesh.rotation.z=0;}
+    }
+    // Jump
+    if(this.inAir||this.airY>0){
+      this.vy-=GRAVITY*dt;this.airY+=this.vy*dt;
+      if(this.airY<=0){this.airY=0;this.vy=0;this.inAir=false;}
+    } else {
+      // Always snap to ground — prevents floating
+      this.airY=0;
+    }
+    this.mesh.position.y=this.airY;
+    this.swordMesh.visible=this.weapon==='sword';this.bowMesh.visible=this.weapon==='bow';
+    // Walk anim
+    const t=performance.now()/1000,mv=keys['w']||keys['s']||keys['a']||keys['d'];
+    const lL=this.mesh.getObjectByName('legL'),lR=this.mesh.getObjectByName('legR');
+    const aL=this.mesh.getObjectByName('armL'),aR=this.mesh.getObjectByName('armR');
+    if(mv){
+      if(lL)lL.rotation.x=Math.sin(t*9)*.55;if(lR)lR.rotation.x=Math.sin(t*9+Math.PI)*.55;
+      if(aL)aL.rotation.x=Math.sin(t*9+Math.PI)*.38;if(aR)aR.rotation.x=Math.sin(t*9)*.38;
+    }else{[lL,lR,aL,aR].forEach(m=>{if(m)m.rotation.x=0;});}
+    // HP bar
+    this.hpBar.position.copy(this.mesh.position).add(new THREE.Vector3(0,3.5,0));
+    setHPBar(this.hpBar,this.hp/this.maxHp);
+    // Horse follow when not mounted
+    if(this.horseMesh){
+      if(this.mounted){
+        this.horseMesh.position.set(this.mesh.position.x,0,this.mesh.position.z);
+        this.horseMesh.rotation.y=this.mesh.rotation.y;
+        this.mesh.position.y=this.airY+1.7;
+        // Animate horse legs
+        const t2=performance.now()/1000;
+        ['hlLF','hlRF','hlLB','hlRB'].forEach((n,i)=>{
+          const leg=this.horseMesh.getObjectByName(n);
+          if(leg)leg.rotation.x=Math.sin(t2*8+i*Math.PI/2)*.55;
+        });
+      } else {
+        // Follow player at distance
+        const hPos=this.horseMesh.position,pPos=this.mesh.position;
+        const dx=pPos.x-hPos.x,dz=pPos.z-hPos.z;
+        const dist=Math.sqrt(dx*dx+dz*dz);
+        if(dist>5){const spd=Math.min(dist*2,P_SPD*.7);hPos.x+=dx/dist*spd*dt;hPos.z+=dz/dist*spd*dt;}
+        this.horseMesh.rotation.y=Math.atan2(dx,dz);
+        this.mesh.position.y=this.airY;
+      }
+    }
+  }
+  attack(){
+    if(this.atkCD>0||this.dead)return;
+    if(this.weapon==='bow'){if(this.bowCD>0)return;this.bowCD=1.1;shootArrow();sfxBow();return;}
+    this.atkCD=musouActive?.22:.42;this.swinging=true;this.swingT=0;sfxSlash();
+    let hit=false;
+    for(const e of enemies){
+      if(e.dead)continue;
+      if(e.mesh.position.distanceTo(this.mesh.position)<ATK_RANGE+.4){
+        this.hitStreak++;
+        const isCrit=this.hitStreak%10===0;
+        const dmg=this.atkDmg*(isCrit?2.5:1);
+        e.takeDamage(dmg);hit=true;spawnGhost(e.mesh.position.clone());
+        if(isCrit){
+          const cf=document.getElementById('critFlash');
+          cf.style.opacity='1';setTimeout(()=>cf.style.opacity='0',600);
+          sfxMusou(); // dramatic sound for crit
+        }
+      }
+    }
+    if(hit)sfxHit();
+  }
+  roll(){if(this.rollCD>0||this.rolling)return;this.rolling=true;this.rollT=.48;this.rollCD=1.9;}
+  jump(){if(!this.inAir&&this.airY<.05){this.vy=9.5;this.inAir=true;}}
+  takeDamage(dmg,srcX,srcZ){
+    if(this.rolling)return;if(this.blocking)dmg*=.16;
+    dmg*=(1-this.dmgReduce);
+    this.hp-=dmg;this.damageTaken+=dmg;
+    if(srcX!==undefined){const dx=this.mesh.position.x-srcX,dz=this.mesh.position.z-srcZ,l=Math.sqrt(dx*dx+dz*dz)||1;this.kbVx=dx/l*6;this.kbVz=dz/l*6;}
+    if(this.hp<0)this.hp=0;updateHUD();if(this.hp<=0)playerDied();
+  }
+  eatDumpling(){
+    if(!this.hasDumpling)return;this.hasDumpling=false;
+    this.hp=Math.min(this.maxHp,this.hp+this.maxHp*.35);
+    document.getElementById('dumpInd').style.display='none';updateHUD();unlock('dumpling');
+  }
+  refreshArmor(){
+    const bodyMat=ARMOR_MATS[Math.min(armor.level,ARMOR_MATS.length-1)];
+    ['body','armL','armR','legL','legR','head'].forEach(n=>{const m=this.mesh.getObjectByName(n);if(m)m.material=bodyMat;});
+    const helm=this.mesh.children.find(c=>c.name===undefined&&c.position.y>2);if(helm)helm.material=bodyMat;
+  }
+}
+
+// ── Enemy ──────────────────────────────────────────────────
+class Enemy{
+  constructor(x,z,type='normal'){
+    this.type=type;this.dead=false;this.animT=Math.random()*Math.PI*2;
+    this.isMounted=type!=='boss'&&Math.random()<.26;
+    this.hp=type==='boss'?500+currentLevel*18:this.isMounted?88:58;this.maxHp=this.hp;
+    this.atkTimer=0;this.atkCD=type==='boss'?1.1:1.75;
+    this.speed=EN_SPD*(this.isMounted?1.22:1)*(0.8+Math.random()*.4);
+    const bm=type==='boss'?M.goldA:M.redA;
+    this.mesh=mkHuman(bm,M.skin,bm);
+    const esw=mkSword();esw.position.set(-.7,.52,0);esw.rotation.z=-.28;this.mesh.add(esw);
+    if(type==='boss'){
+      const cr=new THREE.Mesh(cy(.36,.42,.36,8),M.goldA);cr.position.y=2.44;this.mesh.add(cr);
+      this.mesh.scale.setScalar(1.45);
+    }
+    this.mesh.position.set(x,0,z);scene.add(this.mesh);
+    if(this.isMounted){const hm=[M.horse,M.horseW,M.horseD][Math.floor(Math.random()*3)];this.horse=mkHorse(hm);this.horse.position.set(x,0,z);scene.add(this.horse);}
+    this.hpBar=mkHPBar(.88);scene.add(this.hpBar);
+    this.kbVx=0;this.kbVz=0;this.lungeT=0;
+  }
+  update(dt){
+    if(this.dead)return;this.animT+=dt;
+    const pp=player.mesh.position,ep=this.mesh.position;
+    const dist=ep.distanceTo(pp);
+    const atkR=EN_ATK_RANGE+(this.isMounted?.5:0)+(this.type==='boss'?.6:0);
+    if(this.kbVx||this.kbVz){ep.x+=this.kbVx*dt;ep.z+=this.kbVz*dt;this.kbVx*=.78;this.kbVz*=.78;if(Math.abs(this.kbVx)<.05)this.kbVx=0;if(Math.abs(this.kbVz)<.05)this.kbVz=0;}
+    if(this.lungeT>0){this.lungeT-=dt;const ld=new THREE.Vector3(pp.x-ep.x,0,pp.z-ep.z).normalize();ep.x+=ld.x*12*dt;ep.z+=ld.z*12*dt;}
+    else if(dist<42&&dist>atkR){
+      const d=new THREE.Vector3(pp.x-ep.x,0,pp.z-ep.z).normalize();
+      ep.x+=d.x*this.speed*dt;ep.z+=d.z*this.speed*dt;this.mesh.lookAt(pp.x,ep.y,pp.z);
+    }else if(dist>=42){ep.x+=Math.sin(this.animT*.5)*.5*dt;ep.z+=Math.cos(this.animT*.42)*.5*dt;}
+    ep.x=Math.max(-WORLD_BOUND,Math.min(WORLD_BOUND,ep.x));ep.z=Math.max(-WORLD_BOUND,Math.min(WORLD_BOUND,ep.z));
+    if(dist<atkR+.6){this.atkTimer+=dt;if(this.atkTimer>=this.atkCD){this.atkTimer=0;this.doAttack();}}
+    const lL=this.mesh.getObjectByName('legL'),lR=this.mesh.getObjectByName('legR');
+    if(lL)lL.rotation.x=Math.sin(this.animT*8)*.5;if(lR)lR.rotation.x=Math.sin(this.animT*8+Math.PI)*.5;
+    if(this.isMounted&&this.horse){
+      this.horse.position.set(ep.x,0,ep.z);this.horse.rotation.y=this.mesh.rotation.y;ep.y=1.65;
+      ['hlLF','hlRF','hlLB','hlRB'].forEach((n,i)=>{const l=this.horse.getObjectByName(n);if(l)l.rotation.x=Math.sin(this.animT*8+i*Math.PI/2)*.55;});
+    }else ep.y=0;
+    this.hpBar.position.copy(ep).add(new THREE.Vector3(0,this.type==='boss'?5.8:3.3,0));
+    setHPBar(this.hpBar,this.hp/this.maxHp,.88);
+  }
+  doAttack(){
+    if(player.dead)return;
+    const dist=this.mesh.position.distanceTo(player.mesh.position);
+    const atkR=EN_ATK_RANGE+(this.isMounted?.5:0)+(this.type==='boss'?.6:0);
+    if(dist<atkR+.8){
+      const dmg=(8+Math.random()*14)*(this.type==='boss'?2.2:1);
+      player.takeDamage(dmg,this.mesh.position.x,this.mesh.position.z);
+      this.lungeT=.12; // attack lunge toward player
+    }
+  }
+  takeDamage(dmg){
+    this.hp-=dmg;
+    // knock back away from player
+    const dx=this.mesh.position.x-player.mesh.position.x,dz=this.mesh.position.z-player.mesh.position.z;
+    const l=Math.sqrt(dx*dx+dz*dz)||1;
+    this.kbVx=dx/l*9*(this.type==='boss'?.4:1);this.kbVz=dz/l*9*(this.type==='boss'?.4:1);
+    if(this.hp<=0)this.die();
+  }
+  die(){
+    if(this.dead)return;this.dead=true;totalKills++;sessionKills++;
+    gainSwordXP(1);
+    const frac=Math.min(1,sessionKills/100);
+    document.getElementById('musouFill').style.width=(frac*100)+'%';
+    document.getElementById('musouVal').textContent=sessionKills;
+    if(sessionKills>=100&&!musouActive)triggerMusou();
+    if(totalKills===1)unlock('first_blood');if(totalKills===10)unlock('kills_10');
+    if(totalKills===50)unlock('kills_50');if(totalKills===100)unlock('kills_100');if(totalKills===500)unlock('kills_500');
+    if(player.mounted)unlock('mounted_kill');
+    scene.remove(this.mesh);scene.remove(this.hpBar);if(this.horse)scene.remove(this.horse);
+    enemies=enemies.filter(e=>!e.dead);updateHUD();checkClear();
+  }
+}
+
+// ── Civilian ───────────────────────────────────────────────
+class Civilian{
+  constructor(x,z){
+    this.rescued=false;this.animT=Math.random()*Math.PI*2;
+    this.mesh=mkHuman(M.civil,M.skin,M.civil);this.mesh.position.set(x,0,z);scene.add(this.mesh);
+  }
+  update(dt){
+    if(this.rescued)return;this.animT+=dt;
+    this.mesh.position.x+=Math.sin(this.animT*.3)*.14*dt;
+    this.mesh.position.z+=Math.cos(this.animT*.25)*.14*dt;
+    const lL=this.mesh.getObjectByName('legL'),lR=this.mesh.getObjectByName('legR');
+    if(lL)lL.rotation.x=Math.sin(this.animT*4)*.28;if(lR)lR.rotation.x=Math.sin(this.animT*4+Math.PI)*.28;
+  }
+  rescue(){
+    if(this.rescued)return;this.rescued=true;scene.remove(this.mesh);
+    if(allies.length<MAX_ALLIES&&Math.random()<.38)addAlly(this.mesh.position.clone());
+    unlock('first_rescue');updateHUD();checkClear();
+  }
+}
+
+// ── Ally ───────────────────────────────────────────────────
+class Ally{
+  constructor(pos){
+    this.mesh=mkHuman(M.ally,M.skin,M.ally);this.mesh.position.copy(pos);
+    const sw=mkSword();sw.position.set(.7,.5,0);this.mesh.add(sw);
+    this.swordLv=sword.level;this.atkTimer=0;this.animT=Math.random()*Math.PI*2;
+    scene.add(this.mesh);
+  }
+  update(dt){
+    this.animT+=dt;
+    let nearest=null,nDist=26;
+    for(const e of enemies){const d=e.mesh.position.distanceTo(this.mesh.position);if(d<nDist){nDist=d;nearest=e;}}
+    const target=nearest?nearest.mesh.position:player.mesh.position;
+    const myP=this.mesh.position;const dist=myP.distanceTo(target);const want=nearest?2.1:4.5;
+    if(dist>want){
+      const d=new THREE.Vector3(target.x-myP.x,0,target.z-myP.z).normalize();
+      myP.x+=d.x*P_SPD*.62*dt;myP.z+=d.z*P_SPD*.62*dt;this.mesh.lookAt(target.x,myP.y,target.z);
+    }
+    if(nearest&&nDist<2.8){this.atkTimer+=dt;if(this.atkTimer>=1.4){this.atkTimer=0;nearest.takeDamage(8+this.swordLv*2);}}
+    const lL=this.mesh.getObjectByName('legL'),lR=this.mesh.getObjectByName('legR');
+    if(lL)lL.rotation.x=Math.sin(this.animT*7)*.44;if(lR)lR.rotation.x=Math.sin(this.animT*7+Math.PI)*.44;
+  }
+}
+function addAlly(pos){
+  if(allies.length>=MAX_ALLIES)return;allies.push(new Ally(pos));updateHUD();
+  unlock('first_ally');if(allies.length===5)unlock('five_allies');
+}
+
+// ── Projectile ─────────────────────────────────────────────
+class Arrow{
+  constructor(origin,dir){
+    this.mesh=new THREE.Mesh(bx(.055,.055,.78),M.wood);this.mesh.position.copy(origin);
+    this.vel=dir.clone().multiplyScalar(28);this.life=3;this.mesh.lookAt(origin.clone().add(dir));scene.add(this.mesh);
+  }
+  update(dt){
+    this.mesh.position.addScaledVector(this.vel,dt);this.life-=dt;
+    for(const e of enemies){if(e.dead)continue;if(this.mesh.position.distanceTo(e.mesh.position)<1.2){e.takeDamage(player.atkDmg*.68);unlock('bow_kill');this.life=0;break;}}
+  }
+}
+function shootArrow(){
+  const fwd=new THREE.Vector3(0,0,-1).applyQuaternion(player.mesh.quaternion);
+  projectiles.push(new Arrow(player.mesh.position.clone().add(new THREE.Vector3(0,1.5,0)),fwd));
+}
+
+// ── Ghost sword ────────────────────────────────────────────
+class Ghost{
+  constructor(pos){
+    this.mat=M.ghost.clone();this.mesh=new THREE.Mesh(bx(.07,1.15,.13),this.mat);
+    this.mesh.position.copy(pos);this.mesh.rotation.z=(Math.random()-.5)*Math.PI;
+    this.t=0;scene.add(this.mesh);
+  }
+  update(dt){
+    this.t+=dt;this.mesh.rotation.y+=2.8*dt;this.mesh.position.y+=1.4*dt;
+    this.mat.opacity=.38*(1-this.t/.38);if(this.t>=.38){scene.remove(this.mesh);return false;}return true;
+  }
+}
+function spawnGhost(pos){
+  ghosts.push(new Ghost(pos));
+  if(musouActive)ghosts.push(new Ghost(pos.clone().add(new THREE.Vector3(.55,.18,.3))));
+}
+
+// ── Pickup ─────────────────────────────────────────────────
+class Pickup{
+  constructor(x,z){
+    this.mesh=new THREE.Mesh(new THREE.SphereGeometry(.22,8,8),new THREE.MeshPhongMaterial({color:0xffdd88,emissive:new THREE.Color(0x442200),emissiveIntensity:.3}));
+    this.mesh.position.set(x,.45,z);this.gone=false;scene.add(this.mesh);
+  }
+  update(dt){
+    if(this.gone)return;this.mesh.rotation.y+=dt*2;
+    // Require pressing G to pick up
+    if(pressG&&this.mesh.position.distanceTo(player.mesh.position)<1.8){
+      this.gone=true;player.hasDumpling=true;scene.remove(this.mesh);
+      document.getElementById('dumpInd').style.display='block';
+    }
+  }
+}
+
+// ── Musou ──────────────────────────────────────────────────
+function triggerMusou(){
+  if(musouActive)return;musouActive=true;musouTimer=20;
+  player.maxHp*=2;player.hp=Math.min(player.maxHp,player.hp*2);
+  sfxMusou();startMusouDrums();unlock('first_musou');updateHUD();
+  const fl=document.getElementById('musouFlash');fl.textContent=lang==='JP'?'無双！':lang==='CN'?'无双！':'MUSOU!';
+  fl.style.opacity='1';setTimeout(()=>fl.style.opacity='0',2200);
+}
+function endMusou(){
+  musouActive=false;musouTimer=0;sessionKills=0;
+  player.hp=Math.min(player.maxHp/2,player.hp);player.maxHp/=2;
+  stopMusouDrums();startMusic('battle');
+  document.getElementById('musouFill').style.width='0%';document.getElementById('musouVal').textContent='0';updateHUD();
+}
+
+// ── Sword XP ───────────────────────────────────────────────
+function gainSwordXP(amt){
+  if(sword.level>=100)return;sword.xp+=amt;
+  while(sword.xp>=sword.next&&sword.level<100){sword.xp-=sword.next;sword.level++;sword.next=xpNeed(sword.level);}
+  if(sword.level>=10)unlock('sword_10');if(sword.level>=50)unlock('sword_50');if(sword.level>=100)unlock('sword_100');
+  updateHUD();
+}
+
+// ── Level system ───────────────────────────────────────────
+function lvlCfg(lv){
+  // Start easy: lv1=5 enemies, ramps up gradually
+  const count=Math.floor(5+lv*2.5);
+  return{count,civs:Math.min(2+Math.floor(lv/4),12),
+    boss:lv%10===0,bossCount:lv%10===0?Math.min(Math.floor(lv/10),3):0,radius:22+lv*1.5};
+}
+function spawnLevel(lv){
+  for(const e of enemies){scene.remove(e.mesh);scene.remove(e.hpBar);if(e.horse)scene.remove(e.horse);}
+  for(const c of civilians)scene.remove(c.mesh);
+  for(const p of projectiles)scene.remove(p.mesh);
+  for(const g of ghosts)scene.remove(g.mesh);
+  for(const pk of pickups)scene.remove(pk.mesh);
+  enemies=[];civilians=[];projectiles=[];ghosts=[];pickups=[];levelCleared=false;
+  const cfg=lvlCfg(lv),base=player.mesh.position;
+  for(let i=0;i<cfg.count;i++){
+    const a=(i/cfg.count)*Math.PI*2+Math.random()*.6,r=cfg.radius+Math.random()*22;
+    const t=i<cfg.bossCount?'boss':'normal';
+    enemies.push(new Enemy(base.x+Math.cos(a)*r,base.z+Math.sin(a)*r,t));
+  }
+  for(let i=0;i<cfg.civs;i++){
+    const a=Math.random()*Math.PI*2,r=10+Math.random()*28;
+    civilians.push(new Civilian(base.x+Math.cos(a)*r,base.z+Math.sin(a)*r));
+  }
+  for(let i=0;i<5;i++)pickups.push(new Pickup(base.x+(Math.random()-.5)*36,base.z+(Math.random()-.5)*36));
+  levelTimer=LVL_TIME;player.damageTaken=0;updateHUD();
+  if(cfg.boss){
+    const strs=['Level 10: The Iron Keep — General Taro stands before you!',
+      'Level 20: The Burning Fields — Commander Ishi emerges from the smoke!',
+      'Level 30: The Frozen Peaks — Warlord Benkei blocks the mountain pass!',
+      'Level 40: The Shadow Castle — Shinobi Master Akane strikes from darkness!',
+      'Level 50: The Palace of Swords — YAMAMOTO KURO — the man who took your arm!'];
+    showCutscene(strs[Math.floor(lv/10)-1]||`Level ${lv}: A powerful enemy awaits!`);
+  }
+}
+let levelCleared=false;
+function checkClear(){
+  if(enemies.length===0&&!levelCleared&&!player.dead&&gState==='playing'){
+    levelCleared=true;
+    for(const c of civilians)if(!c.rescued)c.rescue();
+    levelClear();
+  }
+}
+function levelClear(){
+  sfxClear();
+  if(player.damageTaken===0)unlock('no_dmg');
+  if(LVL_TIME-levelTimer<300)unlock('speed_run');
+  const el=document.getElementById('lvlClear');
+  el.textContent=`⚔ Level ${currentLevel} Cleared! ⚔`;el.style.opacity='1';setTimeout(()=>el.style.opacity='0',2800);
+  if(currentLevel>=5)unlock('level_5');if(currentLevel>=10)unlock('level_10');
+  if(currentLevel>=25)unlock('level_25');
+  if(currentLevel>=50){
+    unlock('level_50');setTimeout(()=>showCutscene('VICTORY! Yamamoto Kuro is defeated. The cherry blossoms fall in peace. Your honor is restored, Kenji.'),2800);return;
+  }
+  conqueredAreas.push({x:player.mesh.position.x,z:player.mesh.position.z,lv:currentLevel});
+  currentLevel++;saveGame();
+  // Unlock next cabin
+  cabinPositions.forEach((cb,i)=>{if(currentLevel>=cb.level&&!unlockedCabins.includes(i))unlockedCabins.push(i);});
+  const doCabin=currentLevel%3===1||currentLevel===2;
+  setTimeout(()=>{
+    if(doCabin)enterCabin();else{gState='playing';spawnLevel(currentLevel);startMusic('battle');}
+  },2500);
+}
+
+// ── Cabin ──────────────────────────────────────────────────
+let cabinCabinCount=0;
+let cabinInteractors=[];
+
+function buildCabinInteriorObjects(cx,cz){
+  for(const ci of cabinInteractors){if(ci.mesh)scene.remove(ci.mesh);}
+  cabinInteractors=[];
+  // Interior wall/ceiling panels so cabin looks enclosed from first-person
+  const intMat=new THREE.MeshPhongMaterial({color:0x5a3a1a,side:THREE.BackSide,shininess:4});
+  const wallBox=new THREE.Mesh(new THREE.BoxGeometry(5.4,3.2,5.4),intMat);
+  wallBox.position.set(cx,1.6,cz);scene.add(wallBox);
+  cabinInteractors.push({pos:new THREE.Vector3(cx,99,cz),label:'',action:()=>{},mesh:wallBox});
+  // Floor (dark wood planks)
+  const floorMat=new THREE.MeshPhongMaterial({color:0x3a2208,shininess:8});
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(5.3,5.3),floorMat);
+  floor.rotation.x=-Math.PI/2;floor.position.set(cx,.01,cz);scene.add(floor);
+  cabinInteractors.push({pos:new THREE.Vector3(cx,99,cz),label:'',action:()=>{},mesh:floor});
+  // Ceiling lantern glow
+  const ceilingLight=new THREE.PointLight(0xff9944,1.4,8);ceilingLight.position.set(cx,2.8,cz);scene.add(ceilingLight);
+  const lanternMesh=new THREE.Mesh(new THREE.BoxGeometry(.3,.4,.3),new THREE.MeshPhongMaterial({color:0xff8822,emissive:0xff6600,emissiveIntensity:.8}));lanternMesh.position.set(cx,2.75,cz);scene.add(lanternMesh);
+  cabinInteractors.push({pos:new THREE.Vector3(cx,99,cz),label:'',action:()=>{},mesh:ceilingLight});
+  cabinInteractors.push({pos:new THREE.Vector3(cx,99,cz),label:'',action:()=>{},mesh:lanternMesh});
+  // Bed (heal) — left side
+  const bedG=new THREE.Group();
+  const frame=new THREE.Mesh(bx(1.9,.38,2.9),M.wood);frame.position.y=.19;bedG.add(frame);
+  const mattress=new THREE.Mesh(bx(1.7,.26,2.7),new THREE.MeshPhongMaterial({color:0x4a6a88}));mattress.position.y=.45;bedG.add(mattress);
+  const pillow=new THREE.Mesh(bx(.75,.16,.55),new THREE.MeshPhongMaterial({color:0xe0d8c8}));pillow.position.set(0,.56,-1.0);bedG.add(pillow);
+  bedG.position.set(cx-1.5,0,cz+.6);scene.add(bedG);
+  cabinInteractors.push({pos:new THREE.Vector3(cx-1.5,0,cz+.6),label:'[E] Rest & Heal (Full HP)',action:cabinHeal,mesh:bedG});
+  // Whetstone (sharpen) — right side
+  const wsG=new THREE.Group();
+  const wsBase=new THREE.Mesh(bx(.7,.65,.45),M.wood);wsBase.position.y=.32;wsG.add(wsBase);
+  const wsStone=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.12,16),M.stone);wsStone.rotation.z=Math.PI/2;wsStone.position.y=.72;wsG.add(wsStone);
+  wsG.position.set(cx+1.5,0,cz+.5);scene.add(wsG);
+  cabinInteractors.push({pos:new THREE.Vector3(cx+1.5,0,cz+.5),label:`[E] Sharpen Sword (${sword.level*5} kills)`,action:cabinSharpen,mesh:wsG});
+  // Supply chest (dumpling) — back right
+  const chestG=new THREE.Group();
+  const cBody=new THREE.Mesh(bx(.75,.55,.55),M.wood);cBody.position.y=.27;chestG.add(cBody);
+  const cLid=new THREE.Mesh(bx(.77,.15,.57),new THREE.MeshPhongMaterial({color:0x7a5a28}));cLid.position.y=.62;chestG.add(cLid);
+  chestG.position.set(cx+1.5,0,cz-1.0);scene.add(chestG);
+  cabinInteractors.push({pos:new THREE.Vector3(cx+1.5,0,cz-1.0),label:'[E] Take Pocket Dumpling',action:cabinDumpling,mesh:chestG});
+  // Armor stand — back wall
+  const asG=new THREE.Group();
+  const asPost=new THREE.Mesh(cy(.05,.06,1.8,6),M.wood);asPost.position.y=.9;asG.add(asPost);
+  const asCross=new THREE.Mesh(bx(.9,.1,.12),M.wood);asCross.position.y=1.4;asG.add(asCross);
+  const asArmor=new THREE.Mesh(bx(.7,.8,.14),ARMOR_MATS[armor.level]);asArmor.position.y=1.1;asG.add(asArmor);
+  asG.position.set(cx-.1,0,cz+2.0);scene.add(asG);
+  cabinInteractors.push({pos:new THREE.Vector3(cx-.1,0,cz+2.0),label:`[E] Upgrade Armor (${(armor.level+1)*80} kills)`,action:cabinArmor,mesh:asG});
+  // Horse stable sign — far back
+  cabinInteractors.push({pos:new THREE.Vector3(cx,0,cz-1.5),label:'[E] FIGHT! — Leave Cabin',action:cabinFight,mesh:null});
+}
+
+function enterCabin(){
+  gState='cabin';cabinCabinCount++;
+  const cb=cabinPositions[0]||{x:16,z:6};
+  currentCabinPos=cb;
+  player.mesh.position.set(cb.x,0,cb.z);
+  player.mesh.visible=false;
+  // Build interactive objects
+  buildCabinInteriorObjects(cb.x,cb.z);
+  // Show side HUD (not full overlay)
+  document.getElementById('cabinScreen').style.display='none';
+  const hud=document.getElementById('cabinHUD');
+  hud.style.display='block';
+  document.getElementById('cabinHUDMsg').textContent=`Level ${currentLevel>1?currentLevel-1:1} cleared. Prepare for level ${currentLevel}.`;
+  if(cabinCabinCount%2===0&&horseData.level<horseData.maxLevel)
+    document.getElementById('btnHorseUp2').style.display='block';
+  else document.getElementById('btnHorseUp2').style.display='none';
+  startMusic('cabin');saveGame();
+}
+
+// Cabin msg unified helper
+function setCabinMsg(txt){
+  document.getElementById('cabinHUDMsg').textContent=txt;
+  document.getElementById('cabinMsg').textContent=txt; // legacy fallback
+}
+function cabinHeal(){player.hp=player.maxHp;updateHUD();setCabinMsg('Fully healed! HP restored.');}
+function cabinSharpen(){
+  const cost=sword.level*5;if(totalKills<cost){setCabinMsg(`Need ${cost} kills to sharpen.`);return;}
+  sword.bonus=sword.level*2;sword.bonusTime=60;setCabinMsg(`Sword sharpened! +${sword.bonus} dmg for 60s.`);
+}
+function cabinArmor(){
+  if(armor.level>=armor.maxLevel){setCabinMsg('Armor is already at max!');return;}
+  const cost=(armor.level+1)*80;if(totalKills<cost){setCabinMsg(`Need ${cost} kills to upgrade armor.`);return;}
+  armor.level++;player.refreshArmor();
+  setCabinMsg(`Armor Lv.${armor.level}! -${(armor.level*.08*100).toFixed(0)}% damage.`);
+  document.getElementById('armorLv').textContent=armor.level;
+  if(armor.level>=armor.maxLevel)unlock('armor_max');
+}
+function cabinHorse(){
+  if(horseData.level>=horseData.maxLevel){setCabinMsg('Horse already at max!');return;}
+  const cost=(horseData.level+1)*100;if(totalKills<cost){setCabinMsg(`Need ${cost} kills to upgrade horse.`);return;}
+  horseData.level++;player.spawnHorse();
+  setCabinMsg(`Horse Lv.${horseData.level}! Faster & tougher.`);
+  if(horseData.level>=horseData.maxLevel)unlock('horse_max');
+}
+function cabinDumpling(){player.hasDumpling=true;document.getElementById('dumpInd').style.display='block';setCabinMsg('Dumpling ready (H to eat in battle)!');}
+function cabinFight(){
+  // Clean up cabin interior objects
+  for(const ci of cabinInteractors){if(ci.mesh)scene.remove(ci.mesh);}
+  cabinInteractors=[];
+  document.getElementById('cabinScreen').style.display='none';
+  document.getElementById('cabinHUD').style.display='none';
+  document.getElementById('interactPrompt').style.display='none';
+  gState='playing';spawnLevel(currentLevel);startMusic('battle');
+}
+
+// ── Cabin select (from menu) ───────────────────────────────
+function openCabinSelect(){
+  if(!localStorage.getItem('samurai3d')){alert('No save — start a new game first!');return;}
+  const raw=JSON.parse(localStorage.getItem('samurai3d'));
+  const ul=raw.unlockedCabins||[0];
+  const list=document.getElementById('cabinSelectList');list.innerHTML='';
+  ul.forEach(idx=>{
+    const cb=cabinPositions[idx];if(!cb)return;
+    const btn=document.createElement('button');btn.className='btn';
+    btn.textContent=`${cb.name} (Unlocked at Level ${cb.level})`;
+    btn.onclick=()=>{clickSnd();closeCabinSelect();teleportToCabin(idx,raw);};
+    list.appendChild(btn);
+  });
+  if(ul.length===0)list.innerHTML='<p style="color:#888">No cabins unlocked yet. Play first!</p>';
+  document.getElementById('cabinSelectScreen').style.display='flex';
+}
+function closeCabinSelect(){document.getElementById('cabinSelectScreen').style.display='none';}
+function teleportToCabin(idx,saveData){
+  // Load game then teleport to cabin
+  const data=saveData||JSON.parse(localStorage.getItem('samurai3d'));
+  currentLevel=data.lv||1;totalKills=data.kills||0;
+  if(data.sw)Object.assign(sword,data.sw);if(data.lang)lang=data.lang;
+  if(data.ach)data.ach.forEach(id=>earned.add(id));
+  if(data.unlockedCabins)unlockedCabins=[...data.unlockedCabins];
+  if(data.armorLv)armor.level=data.armorLv;if(data.horseLv)horseData.level=data.horseLv;
+  initGame(data,idx);
+}
+
+// ── Death ──────────────────────────────────────────────────
+function playerDied(){
+  player.dead=true;
+  setTimeout(()=>{player.hp=player.maxHp*.5;player.dead=false;player.mesh.position.set(0,0,0);enterCabin();},1600);
+}
+
+// ── Input ──────────────────────────────────────────────────
+const keys={};let pressG=false;
+let lmx=0,lmy=0,camYaw=0,camPitch=.32,ptrLocked=false,rmb=false;
+let csSkip=false,csSkipT=0;
+
+// Auto-pause on tab hide
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&gState==='playing')togglePause();});
+
+document.addEventListener('keydown',ev=>{
+  const k=ev.key.toLowerCase();keys[k]=true;
+  if(ev.key===' '){keys[' ']=true;ev.preventDefault();}
+  if(ev.key==='Escape'&&gState==='playing')togglePause();
+  if(gState!=='playing')return;
+  if(k==='q')player.roll();
+  if(ev.key===' ')player.jump();
+  if(k==='e'){
+    if(gState==='cabin'){
+      // Interact with nearest cabin object
+      let near=null,nearDist=2.2;
+      for(const ci of cabinInteractors){const d=player.mesh.position.distanceTo(ci.pos);if(d<nearDist){nearDist=d;near=ci;}}
+      if(near){clickSnd();near.action();}
+    } else {
+      player.weapon=player.weapon==='sword'?'bow':'sword';
+      document.getElementById('wepName').textContent=L(player.weapon==='bow'?'bow':'sword');
+    }
+  }
+  if(k==='h')player.eatDumpling();
+  if(k==='g'){
+    pressG=true;
+    for(const c of civilians){if(!c.rescued&&c.mesh.position.distanceTo(player.mesh.position)<3.4){c.rescue();break;}}
+  }
+  if(k==='f')player.mounted=!player.mounted;
+  if((k==='s'||k===' '||k==='enter')&&gState==='cutscene')skipCutscene();
+});
+document.addEventListener('keyup',ev=>{
+  const k=ev.key.toLowerCase();keys[k]=false;
+  if(ev.key===' ')keys[' ']=false;
+  if(k==='g')pressG=false;
+});
+document.addEventListener('mousedown',ev=>{
+  if(ev.button===0){
+    if(gState==='cutscene'){skipCutscene();return;}
+    if((gState==='playing'||gState==='cabin')&&!ptrLocked){
+      renderer.domElement.requestPointerLock();
+    } else if(ptrLocked&&gState==='playing'&&player&&!player.dead){
+      player.attack();
+    }
+  }
+  if(ev.button===2){rmb=true;lmx=ev.clientX;lmy=ev.clientY;}
+  ev.preventDefault();
+});
+document.addEventListener('mouseup',ev=>{if(ev.button===2)rmb=false;});
+document.addEventListener('pointerlockchange',()=>{ptrLocked=!!document.pointerLockElement;});
+document.addEventListener('mousemove',ev=>{
+  if(ptrLocked){
+    camYaw-=ev.movementX*.006;
+    camPitch=Math.max(-.9,Math.min(1.14,camPitch+ev.movementY*.005));
+  } else if(rmb){
+    camYaw-=(ev.clientX-lmx)*.007;
+    camPitch=Math.max(-.9,Math.min(1.14,camPitch+(ev.clientY-lmy)*.006));
+  }
+  lmx=ev.clientX;lmy=ev.clientY;
+});
+document.addEventListener('contextmenu',ev=>ev.preventDefault());
+
+// ── Camera ─────────────────────────────────────────────────
+// FP weapon arm — attached to camera so it always shows in hand
+let fpArm=null;
+function buildFPArm(){
+  if(fpArm)camera.remove(fpArm);
+  fpArm=new THREE.Group();
+  // Sword in hand
+  fpArm.fpSword=mkSword();
+  fpArm.fpSword.position.set(.28,-.3,-.52);
+  fpArm.fpSword.rotation.set(-.18,.25,.08);
+  fpArm.add(fpArm.fpSword);
+  // Bow in hand
+  fpArm.fpBow=mkBow();
+  fpArm.fpBow.position.set(.22,-.18,-.5);
+  fpArm.fpBow.rotation.set(0,.3,0);
+  fpArm.fpBow.visible=false;
+  fpArm.add(fpArm.fpBow);
+  // Arm (forearm visible in bottom-right)
+  const armGeo=new THREE.Mesh(bx(.18,.62,.18),ARMOR_MATS[armor.level]);
+  armGeo.position.set(.22,-.42,-.38);armGeo.rotation.x=.4;fpArm.add(armGeo);
+  const handGeo=new THREE.Mesh(bx(.14,.16,.14),M.skin);
+  handGeo.position.set(.24,-.32,-.52);fpArm.add(handGeo);
+  camera.add(fpArm);
+  scene.add(camera); // needed for camera children to render
+}
+function updateFPArm(){
+  if(!fpArm||!player)return;
+  fpArm.fpSword.visible=player.weapon==='sword';
+  fpArm.fpBow.visible=player.weapon==='bow';
+  // Swing animation mirrors player swing
+  if(player.swinging){
+    fpArm.rotation.x=Math.sin(player.swingT*14)*.4;
+    fpArm.fpSword.rotation.z=Math.sin(player.swingT*14)*1.0;
+  } else {
+    fpArm.rotation.x*=.85; // dampen back
+    fpArm.fpSword.rotation.z*=.85;
+  }
+}
+
+function updateCamera(){
+  if(!player)return;
+  const t=player.mesh.position;
+  // When mounted, t.y is already airY+1.7, so add only rider's head height above that
+  const headY=player.mounted?(t.y+1.4):t.y+1.88;
+  camera.position.set(t.x,headY,t.z);
+  const lookX=t.x-Math.sin(camYaw)*Math.cos(camPitch)*10;
+  const lookY=headY-Math.sin(camPitch)*10;
+  const lookZ=t.z-Math.cos(camYaw)*Math.cos(camPitch)*10;
+  camera.lookAt(lookX,lookY,lookZ);
+  player.mesh.visible=false; // hide 3rd-person body
+  updateFPArm();
+}
+
+// ── Collision ──────────────────────────────────────────────
+function resolveObstacles(px,pz,er){
+  for(const ob of worldObstacles){
+    if(ob.isCabin&&gState==='cabin')continue; // skip own cabin wall when inside
+    const dx=px-ob.x,dz=pz-ob.z;
+    const dist=Math.sqrt(dx*dx+dz*dz);
+    const minD=er+ob.r;
+    if(dist<minD&&dist>0.001){const push=(minD-dist)/dist;px+=dx*push;pz+=dz*push;}
+  }
+  return[px,pz];
+}
+
+// ── Movement ───────────────────────────────────────────────
+function movePlayer(dt){
+  if(!player||(gState!=='playing'&&gState!=='cabin')||player.dead)return;
+  const p=player.mesh.position;
+  if(player.kbVx||player.kbVz){p.x+=player.kbVx*dt;p.z+=player.kbVz*dt;player.kbVx*=.82;player.kbVz*=.82;if(Math.abs(player.kbVx)<.05)player.kbVx=0;if(Math.abs(player.kbVz)<.05)player.kbVz=0;}
+  const fwd=new THREE.Vector3(-Math.sin(camYaw),0,-Math.cos(camYaw));
+  const right=new THREE.Vector3(Math.cos(camYaw),0,-Math.sin(camYaw));
+  let mx=0,mz=0;
+  if(keys['w']){mx+=fwd.x;mz+=fwd.z;}if(keys['s']){mx-=fwd.x;mz-=fwd.z;}
+  if(keys['a']){mx-=right.x;mz-=right.z;}if(keys['d']){mx+=right.x;mz+=right.z;}
+  const len=Math.sqrt(mx*mx+mz*mz);
+  if(len>.001){mx/=len;mz/=len;const sp=player.speed;p.x+=mx*sp*dt;p.z+=mz*sp*dt;player.mesh.rotation.y=Math.atan2(mx,mz);}
+  player.blocking=!!keys['b'];
+  if(gState==='cabin'&&currentCabinPos){
+    // Clamp inside cabin interior walls
+    const hw=2.1;
+    p.x=Math.max(currentCabinPos.x-hw,Math.min(currentCabinPos.x+hw,p.x));
+    p.z=Math.max(currentCabinPos.z-hw,Math.min(currentCabinPos.z+hw,p.z));
+  } else {
+    const[rx,rz]=resolveObstacles(p.x,p.z,0.55);p.x=rx;p.z=rz;
+    p.x=Math.max(-WORLD_BOUND,Math.min(WORLD_BOUND,p.x));p.z=Math.max(-WORLD_BOUND,Math.min(WORLD_BOUND,p.z));
+  }
+}
+
+// ── Minimap ────────────────────────────────────────────────
+const mmCv=document.getElementById('minimap');mmCv.width=mmCv.height=160;
+const mmCtx=mmCv.getContext('2d'),MM=.85;
+function drawMinimap(){
+  mmCtx.clearRect(0,0,160,160);mmCtx.fillStyle='rgba(0,0,0,.74)';mmCtx.fillRect(0,0,160,160);
+  if(!player)return;
+  const px=player.mesh.position.x,pz=player.mesh.position.z;
+  const tp=(x,z)=>[80+(x-px)*MM,80+(z-pz)*MM];
+  // Conquered areas — blue glow
+  mmCtx.fillStyle='rgba(40,90,220,.28)';
+  for(const ca of conqueredAreas){const[cx,cz]=tp(ca.x,ca.z);mmCtx.beginPath();mmCtx.arc(cx,cz,24,0,Math.PI*2);mmCtx.fill();}
+  // Enemy strongholds — red (unconquered) or blue (conquered)
+  for(const sh of ENEMY_STRONGHOLDS){
+    const[sx,sz]=tp(sh.x,sh.z);if(sx<-12||sx>172||sz<-12||sz>172)continue;
+    const conq=conqueredAreas.some(ca=>Math.hypot(ca.x-sh.x,ca.z-sh.z)<35);
+    mmCtx.fillStyle=conq?'rgba(60,110,240,.7)':'rgba(180,30,30,.7)';
+    mmCtx.fillRect(sx-5,sz-5,10,10);
+    mmCtx.strokeStyle=conq?'#66aaff':'#ff6666';mmCtx.lineWidth=1.2;mmCtx.strokeRect(sx-5,sz-5,10,10);
+    // small roof triangle
+    mmCtx.fillStyle=conq?'#4488ff':'#ff4444';
+    mmCtx.beginPath();mmCtx.moveTo(sx-6,sz-5);mmCtx.lineTo(sx+6,sz-5);mmCtx.lineTo(sx,sz-10);mmCtx.closePath();mmCtx.fill();
+  }
+  mmCtx.fillStyle='#ff4444';for(const e of enemies){if(e.dead)continue;const[ex,ez]=tp(e.mesh.position.x,e.mesh.position.z);if(ex>=0&&ex<=160&&ez>=0&&ez<=160)mmCtx.fillRect(ex-2,ez-2,4,4);}
+  mmCtx.fillStyle='#44ff88';for(const c of civilians){if(c.rescued)continue;const[cx,cz]=tp(c.mesh.position.x,c.mesh.position.z);if(cx>=0&&cx<=160&&cz>=0&&cz<=160)mmCtx.fillRect(cx-2,cz-2,4,4);}
+  mmCtx.fillStyle='#88ccff';for(const a of allies){const[ax,az]=tp(a.mesh.position.x,a.mesh.position.z);if(ax>=0&&ax<=160&&az>=0&&az<=160)mmCtx.fillRect(ax-2,az-2,3,3);}
+  mmCtx.fillStyle='#4488ff';mmCtx.beginPath();mmCtx.arc(80,80,5,0,Math.PI*2);mmCtx.fill();
+  const dir=player.mesh.rotation.y;mmCtx.strokeStyle='#aaccff';mmCtx.lineWidth=1.5;mmCtx.beginPath();mmCtx.moveTo(80,80);mmCtx.lineTo(80+Math.sin(dir)*9,80+Math.cos(dir)*9);mmCtx.stroke();
+  mmCtx.strokeStyle='rgba(255,215,0,.62)';mmCtx.lineWidth=1;mmCtx.strokeRect(0,0,160,160);
+}
+
+// ── HUD ────────────────────────────────────────────────────
+// Blue HP bars for allies and horse
+function updateAlliedHPBars(){
+  // Allies
+  for(const a of allies){
+    if(!a.hpBar){a.hpBar=mkHPBar(.8);a.hpBar.getObjectByName('fg').material=new THREE.MeshBasicMaterial({color:0x2266dd});scene.add(a.hpBar);}
+    a.hpBar.position.copy(a.mesh.position).add(new THREE.Vector3(0,3.2,0));
+    setHPBar(a.hpBar,Math.min(1,1),.8);// allies have no HP system yet, show full
+    a.hpBar.lookAt(camera.position);
+  }
+  // Horse
+  if(player.horseMesh){
+    if(!player.horseHPBar){player.horseHPBar=mkHPBar(1.1);player.horseHPBar.getObjectByName('fg').material=new THREE.MeshBasicMaterial({color:0x4488ff});scene.add(player.horseHPBar);}
+    player.horseHPBar.position.copy(player.horseMesh.position).add(new THREE.Vector3(0,3.6,0));
+    setHPBar(player.horseHPBar,1,.9);
+    player.horseHPBar.lookAt(camera.position);
+  }
+}
+function updateHUD(){
+  if(!player)return;
+  document.getElementById('hpVal').textContent=Math.max(0,Math.ceil(player.hp));
+  document.getElementById('hpFill').style.width=(Math.max(0,player.hp/player.maxHp)*100)+'%';
+  document.getElementById('swLv').textContent=sword.level;document.getElementById('swXP').textContent=sword.xp;document.getElementById('swNxt').textContent=sword.next;
+  document.getElementById('lvNum').textContent=currentLevel;document.getElementById('enCnt').textContent=enemies.length;
+  document.getElementById('killNum').textContent=totalKills;document.getElementById('allyNum').textContent=allies.length;
+  document.getElementById('armorLv').textContent=armor.level;
+}
+function updateTimer(dt){
+  if(gState!=='playing')return;levelTimer-=dt;if(levelTimer<0)levelTimer=0;
+  const m=Math.floor(levelTimer/60),s=Math.floor(levelTimer%60);
+  document.getElementById('timerDisp').textContent=`${m}:${s.toString().padStart(2,'0')}`;
+  document.getElementById('timerDisp').style.color=levelTimer<300?'#ff4444':'#fff';
+  if(levelTimer===0)playerDied();
+}
+
+// ── Save/Load ──────────────────────────────────────────────
+function saveGame(){
+  const d={lv:currentLevel,kills:totalKills,sw:{...sword},armorLv:armor.level,horseLv:horseData.level,
+    php:player?player.hp:100,pmhp:player?player.maxHp:100,pwep:player?player.weapon:'sword',
+    px:player?player.mesh.position.x:0,pz:player?player.mesh.position.z:0,
+    ach:[...earned],lang,unlockedCabins:[...unlockedCabins],conquered:[...conqueredAreas]};
+  localStorage.setItem('samurai3d',JSON.stringify(d));
+  const si=document.getElementById('savedInd');si.style.opacity='1';setTimeout(()=>si.style.opacity='0',2000);
+}
+function loadGame(){
+  const raw=localStorage.getItem('samurai3d');if(!raw){alert('No save found!');return;}
+  const d=JSON.parse(raw);currentLevel=d.lv||1;totalKills=d.kills||0;
+  if(d.sw)Object.assign(sword,d.sw);if(d.lang)lang=d.lang;if(d.ach)d.ach.forEach(id=>earned.add(id));
+  if(d.unlockedCabins)unlockedCabins=[...d.unlockedCabins];
+  if(d.armorLv)armor.level=d.armorLv;if(d.horseLv)horseData.level=d.horseLv;
+  if(d.conquered)conqueredAreas=[...d.conquered];
+  initGame(d,null);
+}
+
+// ── Cutscene ───────────────────────────────────────────────
+let csTimer=0;
+let csFullText='',csCharIdx=0,csTypeTimer=0;
+function showCutscene(txt){
+  gState='cutscene';csTimer=0;csSkip=false;csSkipT=0;
+  csFullText=txt;csCharIdx=0;csTypeTimer=0;
+  document.getElementById('cutsceneOverlay').style.display='flex';
+  document.getElementById('cutsceneTxt').textContent='';
+}
+function skipCutscene(){
+  if(gState!=='cutscene')return;
+  document.getElementById('cutsceneOverlay').style.display='none';
+  gState='playing';
+}
+function updateCutscene(dt){
+  if(gState!=='cutscene')return;
+  csTimer+=dt;
+  const charsPerSec=26;
+  const target=Math.min(csFullText.length,Math.floor(csTimer*charsPerSec));
+  if(target>csCharIdx){csCharIdx=target;document.getElementById('cutsceneTxt').textContent=csFullText.slice(0,csCharIdx);}
+  // Auto-advance 2s after text finishes
+  if(csCharIdx>=csFullText.length&&csTimer>csFullText.length/charsPerSec+2)skipCutscene();
+}
+
+// ── Menus ──────────────────────────────────────────────────
+function startNewGame(){
+  currentLevel=1;totalKills=0;sessionKills=0;musouActive=false;cabinCabinCount=0;unlockedCabins=[0];
+  Object.assign(sword,{level:1,xp:0,next:10,bonus:0,bonusTime:0});
+  armor.level=0;horseData.level=0;earned.clear();conqueredAreas=[];initGame({},null);
+}
+function initGame(save,cabinIdx){
+  document.getElementById('menuScreen').style.display='none';
+  document.getElementById('pauseScreen').style.display='none';
+  document.getElementById('cabinScreen').style.display='none';
+  document.getElementById('cabinSelectScreen').style.display='none';
+  if(player){scene.remove(player.mesh);scene.remove(player.hpBar);if(player.horseMesh)scene.remove(player.horseMesh);}
+  player=new Player();
+  if(save.php)player.hp=save.php;if(save.pmhp)player.maxHp=save.pmhp;
+  if(save.pwep)player.weapon=save.pwep;
+  // Set position
+  if(cabinIdx!=null&&cabinPositions[cabinIdx]){
+    player.mesh.position.set(cabinPositions[cabinIdx].x,0,cabinPositions[cabinIdx].z);
+  } else {
+    if(save.px)player.mesh.position.x=save.px;if(save.pz)player.mesh.position.z=save.pz;
+  }
+  for(const a of allies)scene.remove(a.mesh);allies=[];
+  buildWorld();buildFPArm();gState='playing';spawnLevel(currentLevel);startMusic('battle');
+  updateHUD();applyLang();
+  if(currentLevel===1)showCutscene('Kenji stands at the gate of his enemy\'s first fortress, blade drawn. The road to Yamamoto begins here. Fight well.');
+}
+function togglePause(){
+  if(gState==='paused'){gState='playing';document.getElementById('pauseScreen').style.display='none';startMusic('battle');}
+  else if(gState==='playing'){gState='paused';document.getElementById('pauseScreen').style.display='flex';stopMusic();if(document.pointerLockElement)document.exitPointerLock();}
+}
+const STORY_CHAPTERS=[
+  'Chapter 1: Kenji stands at the gate of his enemy\'s first fortress, blade drawn. The road to Yamamoto begins here.',
+  'Chapter 2: Word spreads of a lone samurai cutting through the warlord\'s ranks. The villages dare to hope again.',
+  'Chapter 3: Yamamoto sends his elite cavalry. The fields run red. Kenji fights on.',
+  'Chapter 4: They say Yamamoto has never left his mountain fortress. They say no blade can reach him. They have not met Kenji.',
+  'Chapter 5: FINAL — Yamamoto Kuro stands at the peak. One sword arm. One chance. End it.',
+];
+function showStory(){
+  const chap=Math.min(Math.floor((currentLevel-1)/10),STORY_CHAPTERS.length-1);
+  document.getElementById('pauseScreen').style.display='none';
+  showCutscene(STORY_CHAPTERS[chap]);
+}
+function returnToMenu(){
+  gState='menu';document.getElementById('menuScreen').style.display='flex';
+  ['pauseScreen','cabinScreen','cabinSelectScreen'].forEach(id=>document.getElementById(id).style.display='none');
+  stopMusic();stopMusouDrums();setTimeout(()=>startMusic('menu'),80);
+  if(document.pointerLockElement)document.exitPointerLock();
+}
+
+// ── Main loop ──────────────────────────────────────────────
+let lastT=0;
+function tick(t){
+  requestAnimationFrame(tick);const dt=Math.min((t-lastT)/1000,.05);lastT=t;
+  if(gState==='playing'){
+    movePlayer(dt);
+    if(player&&!player.dead)player.update(dt);
+    for(const e of [...enemies])e.update(dt);
+    for(const c of civilians)c.update(dt);
+    for(const a of allies)a.update(dt);
+    projectiles=projectiles.filter(p=>{p.update(dt);if(p.life<=0){scene.remove(p.mesh);return false;}return true;});
+    ghosts=ghosts.filter(g=>g.update(dt));
+    for(const pk of pickups)pk.update(dt);
+    if(musouActive){musouTimer-=dt;if(musouTimer<=0)endMusou();}
+    updateTimer(dt);saveTimer+=dt;if(saveTimer>=SAVE_INT){saveTimer=0;saveGame();}
+    updateDayNight(dt);
+    // Ally & horse HP bars (blue)
+    updateAlliedHPBars();
+  }
+  if(gState==='cabin'){
+    movePlayer(dt);
+    if(player)player.update(dt);
+    // Check for nearby interactors
+    let near=null,nearDist=2.2;
+    for(const ci of cabinInteractors){
+      const d=player.mesh.position.distanceTo(ci.pos);
+      if(d<nearDist){nearDist=d;near=ci;}
+    }
+    const prompt=document.getElementById('interactPrompt');
+    if(near){prompt.textContent=near.label;prompt.style.display='block';}
+    else prompt.style.display='none';
+  }
+  updateCutscene(dt);updateCamera();drawMinimap();renderer.render(scene,camera);
+}
+
+// ── Boot ───────────────────────────────────────────────────
+applyLang();startMusic('menu');requestAnimationFrame(tick);
+</script>
+</body>
+</html>

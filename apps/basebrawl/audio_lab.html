@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "basebrawl", "home": "/coded-hub/", "apps": [{"id": "basebrawl", "pad": {"left": "wasd", "right": "arrows", "buttons": [["Space", "JUMP"], ["KeyF", "FIRE", "hold"], ["KeyE", "OPEN"], ["KeyR", "RELOAD"], ["KeyQ", "SWITCH"], ["ShiftLeft", "RUN", "hold"], ["Escape", "MENU"]]}}]};</script><script src="/coded-hub/kit.js"></script><meta charset="utf-8"><title>Base Brawl audio lab</title>
+<style>body{font:14px system-ui;background:#1b1d24;color:#ddd;padding:16px}button{margin:3px;padding:6px 10px;background:#2c3140;color:#eee;border:1px solid #445;border-radius:6px;cursor:pointer}button.on{background:#3a6}h3{margin:14px 0 4px}label{margin-right:14px}</style>
+</head><body>
+<h2>Base Brawl audio lab</h2>
+<div>
+ <label>Distance <input id="dist" type="range" min="0" max="200" value="0"> <span id="dv">0</span>m (0 = 2D)</label>
+ <label>Angle <input id="ang" type="range" min="-180" max="180" value="0"></label>
+ <label>Intensity <input id="int" type="range" min="0" max="100" value="0"></label>
+ <label>Music vol <input id="mv" type="range" min="0" max="100" value="32"></label>
+ <label>Surface <select id="surf"><option>grass</option><option>dirt</option><option>sand</option><option>snow</option><option>wood</option><option>metal</option><option>stone</option></select></label>
+</div>
+<h3>Sounds</h3><div id="sfx"></div>
+<h3>Loops (toggle)</h3><div id="loops"></div>
+<h3>Music</h3><div id="music"></div>
+<h3>Ambience</h3><div id="amb"></div>
+<p id="stat"></p>
+<script type="module">
+import { Audio, SOUND_NAMES, LOOP_NAMES, MUSIC_THEMES } from './js/audio.js';
+const A = new Audio(); window.A = A; window.NAMES = { SOUND_NAMES, LOOP_NAMES, MUSIC_THEMES };
+const $ = (id) => document.getElementById(id);
+const pos = () => { const d = +$('dist').value, a = +$('ang').value * Math.PI / 180; return d ? { x: Math.sin(a) * d, y: 0, z: -Math.cos(a) * d } : null; };
+document.addEventListener('pointerdown', () => A.unlock(), { capture: true });
+A.setListener({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: -1 });
+const btn = (parent, label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => fn(b); $(parent).appendChild(b); return b; };
+for (const n of SOUND_NAMES) btn('sfx', n, () => A.play(n, pos(), { surface: $('surf').value }));
+const on = {};
+for (const n of LOOP_NAMES) btn('loops', n, (b) => { on[n] = !on[n]; b.classList.toggle('on', on[n]); if (!on[n]) A.loop('lab_' + n, n, pos(), false); });
+setInterval(() => { for (const n in on) if (on[n]) A.loop('lab_' + n, n, pos(), true); $('stat').textContent = `voices ${A.voiceCount} | samples ${A.loaded}/${A.total} | errors ${A.errors}`; $('dv').textContent = $('dist').value; }, 50);
+for (const t of MUSIC_THEMES) btn('music', t, () => A.music(t));
+btn('music', 'stop', () => A.music(null));
+for (const t of ['menu','nature','paintball','junkyard','town','canyon','winter','spring','summer','beach','fall']) btn('amb', t, () => A.ambience(t));
+btn('amb', 'stop', () => A.ambience(null));
+$('int').oninput = () => A.musicIntensity($('int').value / 100);
+$('mv').oninput = () => A.setVolumes({ music: $('mv').value / 100 });
+</script></body></html>

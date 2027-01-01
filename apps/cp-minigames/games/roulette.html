@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-minigames", "home": "/coded-hub/", "apps": [{"id": "cp-minigames", "pad": {"left": "arrows", "buttons": [["Space", "SPACE"], ["ShiftLeft", "SHIFT", "hold"], ["Enter", "OK"]]}}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Roulette</title>
+<style>
+:root{
+  --bg-1:#070912; --bg-2:#0d1224;
+  --panel:rgba(255,255,255,0.05); --panel-border:rgba(255,255,255,0.09);
+  --text:#eef1ff; --sub:#8b93b8;
+  --accent:#5ee7ff; --accent2:#c084fc;
+  --good:#4ade80; --bad:#f87171; --gold:#fbbf24;
+  --shadow:0 10px 30px rgba(0,0,0,0.45);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  margin:0; font-family:'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  background:
+    radial-gradient(circle at 15% 0%, #1a2350 0%, transparent 45%),
+    radial-gradient(circle at 85% 100%, #2a1548 0%, transparent 45%),
+    linear-gradient(180deg, var(--bg-1), var(--bg-2));
+  color:var(--text); overflow:hidden; height:100vh; display:flex; flex-direction:column; user-select:none;
+}
+#app{ display:flex; flex-direction:column; height:100%; max-width:900px; margin:0 auto; width:100%; position:relative; }
+#topbar{ display:flex; align-items:center; gap:10px; padding:12px 14px; background:linear-gradient(180deg, rgba(255,255,255,0.04), transparent); border-bottom:1px solid var(--panel-border); flex-shrink:0; position:relative; z-index:20; }
+#titleText{ font-size:15px; font-weight:800; letter-spacing:3px; margin:0; flex:1; text-align:center; background:linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.iconBtn{ background:var(--panel); border:1px solid var(--panel-border); color:var(--text); width:36px;height:36px; border-radius:10px; font-size:16px; display:flex;align-items:center;justify-content:center; cursor:pointer; text-decoration:none; flex-shrink:0; transition:transform .12s ease; }
+.iconBtn:active{ transform:scale(0.9); }
+.iconBtn.muted{ opacity:0.4; }
+#saveFlash{ position:absolute; top:52px; right:14px; background:rgba(74,222,128,0.15); border:1px solid rgba(74,222,128,0.4); color:var(--good); font-size:11px; font-weight:700; letter-spacing:1px; padding:4px 10px; border-radius:20px; opacity:0; pointer-events:none; transform:translateY(-6px); transition:opacity .3s ease, transform .3s ease; z-index:30; }
+#saveFlash.show{ opacity:1; transform:translateY(0); }
+main{ flex:1; position:relative; padding:16px; overflow-y:auto; display:flex; flex-direction:column; min-height:0; }
+.hud{ display:flex; justify-content:space-between; align-items:center; padding:4px 4px 14px; font-size:13px; color:var(--sub); flex-wrap:wrap; gap:8px; }
+.hud .stat{ background:var(--panel); border:1px solid var(--panel-border); padding:6px 12px; border-radius:10px; }
+.hud .stat b{ color:var(--text); font-size:15px; }
+.stage{ flex:1; position:relative; border-radius:20px; border:1px solid var(--panel-border); background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.15)); overflow:hidden; box-shadow:inset 0 0 40px rgba(0,0,0,0.3); min-height:280px; }
+.overlay{ position:absolute; inset:0; background:rgba(6,8,18,0.72); backdrop-filter:blur(4px); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; padding:20px; z-index:15; }
+.overlay.hidden{ display:none; }
+.overlay h2{ margin:0; font-size:22px; }
+.overlay p{ margin:0; color:var(--sub); font-size:13px; max-width:340px; }
+.overlay .bigScore{ font-size:40px; font-weight:800; color:var(--gold); margin:4px 0; text-shadow:0 0 20px rgba(251,191,36,0.4); }
+.btn{ background:linear-gradient(135deg, var(--accent), var(--accent2)); color:#0a0e1c; border:none; font-weight:800; font-size:14px; padding:12px 26px; border-radius:14px; cursor:pointer; box-shadow:0 6px 18px rgba(94,231,255,0.25); transition:transform .12s ease; letter-spacing:.4px; }
+.btn:active{ transform:scale(0.95); }
+.btn.secondary{ background:var(--panel); color:var(--text); border:1px solid var(--panel-border); box-shadow:none; }
+.particle{ position:absolute; width:6px; height:6px; border-radius:50%; pointer-events:none; }
+::-webkit-scrollbar{ width:0; height:0; }
+  /* MOBILE-HARDENING */
+  input, textarea, select { font-size:16px; }
+  button, a, .btn, .iconBtn { touch-action: manipulation; }
+  #topbar { padding-top: calc(12px + env(safe-area-inset-top)); }
+  #app { padding-bottom: env(safe-area-inset-bottom); }
+  @media (max-width:480px){
+    .overlay h2{ font-size:19px; }
+    .overlay .bigScore{ font-size:32px; }
+    .btn{ padding:13px 22px; font-size:14px; }
+  }
+
+
+/* mobile hardening */
+input, textarea, select { font-size:16px; }
+button, a, .btn, .iconBtn { touch-action: manipulation; }
+#topbar { padding-top: calc(12px + env(safe-area-inset-top)); }
+#app { padding-bottom: env(safe-area-inset-bottom); }
+@media (max-width:480px){
+  .overlay h2{ font-size:19px; }
+  .overlay .bigScore{ font-size:32px; }
+  .btn{ padding:13px 22px; font-size:14px; }
+}
+
+/* ==== game-specific CSS ==== */
+.stage{ overflow-y:auto; overflow-x:hidden; padding-bottom:10px; }
+.wheelArea{ position:relative; display:flex; flex-direction:column; align-items:center; padding:18px 8px 6px; flex-shrink:0; }
+.wheelWrap{ position:relative; width:min(58vw, 230px); aspect-ratio:1/1; }
+.wheel{ position:absolute; inset:0; border-radius:50%; box-shadow:0 0 0 6px #14182c, 0 8px 24px rgba(0,0,0,0.5), inset 0 0 12px rgba(0,0,0,0.5); will-change:transform; }
+.numLabel{ position:absolute; font-size:9px; font-weight:800; color:rgba(255,255,255,0.85); pointer-events:none; text-shadow:0 1px 2px rgba(0,0,0,0.6); }
+.hub{ position:absolute; left:50%; top:50%; width:26%; height:26%; transform:translate(-50%,-50%); border-radius:50%; background:radial-gradient(circle at 35% 30%, #3a4066, #10131f); box-shadow:0 0 0 3px rgba(255,255,255,0.08), inset 0 0 8px rgba(0,0,0,0.6); z-index:3; }
+.ball{ position:absolute; width:10px; height:10px; border-radius:50%; background:radial-gradient(circle at 35% 30%, #fff, #c9ccd8 60%, #7d8199); box-shadow:0 1px 4px rgba(0,0,0,0.6); transform:translate(-50%,-50%); z-index:4; left:50%; top:8%; }
+.pointer{ position:absolute; top:-3px; left:50%; transform:translateX(-50%); width:0;height:0; border-left:8px solid transparent; border-right:8px solid transparent; border-top:14px solid var(--gold); z-index:5; filter:drop-shadow(0 2px 4px rgba(0,0,0,0.5)); }
+.resultBanner{ min-height:20px; text-align:center; font-size:13px; font-weight:700; color:var(--sub); padding:8px 10px 0; transition:color .2s ease; }
+.resultBanner.win{ color:var(--good); }
+.resultBanner.lose{ color:var(--bad); }
+.resultBanner .rNum{ font-size:15px; color:var(--text); margin-right:4px; }
+
+.betControls{ display:flex; flex-direction:column; gap:12px; padding:8px 6px 16px; }
+.ctrlLabel{ font-size:10px; letter-spacing:1.5px; color:var(--sub); text-transform:uppercase; text-align:center; margin-bottom:-4px; }
+.chipRow, .quickRow{ display:flex; flex-wrap:wrap; gap:6px; justify-content:center; }
+.chipBtn{ min-width:44px; min-height:44px; border-radius:10px; border:1px solid var(--panel-border); background:var(--panel); color:var(--text); font-weight:800; font-size:13px; cursor:pointer; touch-action:manipulation; }
+.chipBtn.selected{ outline:2px solid var(--gold); background:rgba(251,191,36,0.16); color:var(--gold); }
+.quickBtn{ min-width:70px; min-height:44px; border-radius:10px; font-weight:800; font-size:12px; letter-spacing:.5px; cursor:pointer; border:none; touch-action:manipulation; }
+.quickBtn.redBet{ background:linear-gradient(135deg,#f87171,#b91c1c); color:#fff; }
+.quickBtn.blackBet{ background:linear-gradient(135deg,#4b5563,#111827); color:#fff; }
+.quickBtn.oddBet, .quickBtn.evenBet{ background:var(--panel); color:var(--text); border:1px solid var(--panel-border); }
+.numberGrid{ display:flex; flex-wrap:wrap; gap:4px; justify-content:center; max-width:100%; }
+.numBtn{ width:44px; height:44px; border-radius:8px; font-size:12px; font-weight:800; border:none; color:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer; touch-action:manipulation; flex-shrink:0; }
+.numBtn.red{ background:#dc2626; }
+.numBtn.black{ background:#1f2937; }
+.numBtn.green{ background:#16a34a; }
+.numBtn.win-flash{ outline:3px solid var(--gold); }
+.stagedRow{ display:flex; flex-wrap:wrap; gap:6px; justify-content:center; min-height:24px; }
+.stagedChip{ background:rgba(251,191,36,0.12); border:1px solid rgba(251,191,36,0.35); color:var(--gold); font-size:11px; font-weight:700; padding:5px 6px 5px 10px; border-radius:20px; display:flex; align-items:center; gap:4px; }
+.stagedChip button{ background:none; border:none; color:var(--bad); cursor:pointer; font-weight:900; font-size:14px; min-width:24px; min-height:24px; touch-action:manipulation; }
+.actionRow{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+.actionRow .btn{ min-height:44px; }
+@media (max-width:360px){
+  .numBtn{ width:40px; height:40px; }
+  .quickBtn{ min-width:60px; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <a class="iconBtn" href="../index.html" aria-label="Back to Minigames">←</a>
+    <h1 id="titleText">ROULETTE</h1>
+    <button id="musicBtn" class="iconBtn" aria-label="Toggle music">🎵</button>
+    <button id="sfxBtn" class="iconBtn" aria-label="Toggle sound effects">🔊</button>
+    <div id="saveFlash">SAVED</div>
+  </header>
+  <main>
+    <div class="hud">
+      <div class="stat">Chips <b id="chipsVal">100</b></div>
+      <div class="stat">Staked <b id="stakedVal">0</b></div>
+      <div class="stat">Best <b id="bestHud">100</b></div>
+    </div>
+    <div class="stage">
+      <div class="wheelArea">
+        <div class="wheelWrap" id="wheelWrap">
+          <div class="pointer"></div>
+          <div class="wheel" id="wheel"></div>
+          <div class="hub"></div>
+          <div class="ball" id="ball"></div>
+        </div>
+        <div class="resultBanner" id="resultBanner">Place your bets, then spin the wheel!</div>
+      </div>
+
+      <div class="betControls">
+        <div class="ctrlLabel">Chip Amount</div>
+        <div class="chipRow" id="chipRow"></div>
+
+        <div class="ctrlLabel">Outside Bets (pays 1:1)</div>
+        <div class="quickRow">
+          <button class="quickBtn redBet" data-type="red">RED</button>
+          <button class="quickBtn blackBet" data-type="black">BLACK</button>
+          <button class="quickBtn oddBet" data-type="odd">ODD</button>
+          <button class="quickBtn evenBet" data-type="even">EVEN</button>
+        </div>
+
+        <div class="ctrlLabel">Straight Up (pays 35:1)</div>
+        <div class="numberGrid" id="numberGrid"></div>
+
+        <div class="ctrlLabel">Your Bets</div>
+        <div class="stagedRow" id="stagedRow"><span style="color:var(--sub); font-size:12px;">No bets placed</span></div>
+
+        <div class="actionRow">
+          <button class="btn secondary" id="clearBetsBtn">Clear Bets</button>
+          <button class="btn" id="spinBtn">SPIN</button>
+        </div>
+      </div>
+
+      <div class="overlay" id="startOverlay">
+        <h2>🎡 Roulette</h2>
+        <p>Just for fun — no real money, chips are a purely cosmetic score! Start with 100 chips. Pick a chip amount, place bets on a number (35:1) or on Red/Black/Odd/Even (1:1), then spin the wheel and watch the ball land. Zero is green and loses all outside bets.</p>
+        <button class="btn" id="startBtn">Start</button>
+      </div>
+      <div class="overlay hidden" id="overOverlay">
+        <h2>Busted!</h2>
+        <div class="bigScore" id="finalScore">0</div>
+        <p id="bestText">Best: 100 chips</p>
+        <button class="btn" id="retryBtn">Reset to 100 &amp; Play Again</button>
+        <a class="btn secondary" href="../index.html">Home</a>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+/* ================= SHARED AUDIO ENGINE ================= */
+const Audio1 = (function(){
+  let ctx = null, master, musicGain, sfxGain;
+  let musicMuted = false, sfxMuted = false;
+  let musicVol = 0.3, sfxVol = 0.6;
+  let musicPlaying = false;
+  let schedulerTimer = null;
+  let nextStepTime = 0, stepCounter = 0;
+  const stepDur = 60 / 100 / 4; // 100bpm 16th notes
+
+  const chords = [
+    { root: 220.00, notes: [220.00, 261.63, 329.63] }, // Am
+    { root: 174.61, notes: [174.61, 220.00, 261.63] }, // F
+    { root: 261.63, notes: [261.63, 329.63, 392.00] }, // C
+    { root: 196.00, notes: [196.00, 246.94, 293.66] }, // G
+  ];
+
+  function ensure(){
+    if(ctx) return;
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain(); master.gain.value = 1; master.connect(ctx.destination);
+    musicGain = ctx.createGain(); musicGain.gain.value = musicMuted ? 0 : musicVol; musicGain.connect(master);
+    sfxGain = ctx.createGain(); sfxGain.gain.value = sfxMuted ? 0 : sfxVol; sfxGain.connect(master);
+  }
+  function resume(){ ensure(); if(ctx.state === 'suspended') ctx.resume(); }
+
+  function playTone(when, freq, dur, type, vol, gainNode, slideTo){
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, when);
+    if(slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), when + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0005, vol), when + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    osc.connect(g); g.connect(gainNode);
+    osc.start(when); osc.stop(when + dur + 0.03);
+  }
+  function playNoise(when, dur, vol, gainNode){
+    const bufferSize = Math.floor(ctx.sampleRate * dur);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for(let i=0;i<bufferSize;i++){ data[i] = (Math.random()*2-1) * (1 - i/bufferSize); }
+    const src = ctx.createBufferSource(); src.buffer = buffer;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, when);
+    g.gain.exponentialRampToValueAtTime(0.0005, when + dur);
+    src.connect(g); g.connect(gainNode);
+    src.start(when);
+  }
+  function tone(opts){
+    ensure();
+    const when = ctx.currentTime + (opts.start || 0);
+    playTone(when, opts.freq, opts.dur !== undefined ? opts.dur : 0.15, opts.type || 'sine', opts.vol !== undefined ? opts.vol : 0.4, sfxGain, opts.slideTo);
+  }
+  function noise(opts){
+    ensure();
+    const when = ctx.currentTime + (opts.start || 0);
+    playNoise(when, opts.dur !== undefined ? opts.dur : 0.2, opts.vol !== undefined ? opts.vol : 0.4, sfxGain);
+  }
+
+  const sfx = {
+    click(){ tone({freq:700, dur:0.05, type:'square', vol:0.22}); },
+    select(){ tone({freq:340, dur:0.06, type:'sine', vol:0.22}); },
+    success(){ [523.25,659.25,783.99].forEach((f,i)=>tone({freq:f, start:i*0.08, dur:0.15, type:'triangle', vol:0.28})); },
+    fail(){ tone({freq:220, slideTo:80, dur:0.25, type:'sawtooth', vol:0.28}); },
+    win(){ [523.25,659.25,783.99,1046.5].forEach((f,i)=>tone({freq:f, start:i*0.1, dur:0.2, type:'triangle', vol:0.32})); },
+    gameOver(){ [392,329.63,261.63,196].forEach((f,i)=>tone({freq:f, start:i*0.12, dur:0.18, type:'sawtooth', vol:0.28})); },
+    countdownGo(){ tone({freq:880, dur:0.2, type:'square', vol:0.32}); },
+    // --- roulette-specific sfx ---
+    bet(){ tone({freq:540, dur:0.05, type:'square', vol:0.2}); },
+    spinStart(){ tone({freq:180, slideTo:820, dur:0.55, type:'sawtooth', vol:0.22}); },
+    ballLand(){ noise({dur:0.16, vol:0.5}); tone({freq:140, dur:0.09, type:'sine', vol:0.3}); },
+    jackpot(){ [523.25,659.25,783.99,1046.5,1318.51].forEach((f,i)=>tone({freq:f, start:i*0.09, dur:0.22, type:'triangle', vol:0.34})); },
+  };
+
+  function scheduleStep(idx, when){
+    const barIndex = Math.floor(idx/16) % chords.length;
+    const chord = chords[barIndex];
+    const pos = idx % 16;
+    if(pos === 0) chord.notes.forEach(f => playTone(when, f, stepDur*15.2, 'sine', 0.05, musicGain));
+    if(pos === 0 || pos === 8) playTone(when, chord.root/2, stepDur*3.4, 'triangle', 0.11, musicGain);
+    if(pos % 2 === 0){
+      const arpIdx = (pos/2) % chord.notes.length;
+      playTone(when, chord.notes[arpIdx]*2, stepDur*0.85, 'triangle', 0.07, musicGain);
+    }
+  }
+  function schedulerTick(){
+    while(nextStepTime < ctx.currentTime + 0.2){
+      scheduleStep(stepCounter, nextStepTime);
+      nextStepTime += stepDur;
+      stepCounter++;
+    }
+  }
+  function startMusic(){
+    ensure(); resume();
+    if(musicPlaying) return;
+    musicPlaying = true;
+    stepCounter = 0;
+    nextStepTime = ctx.currentTime + 0.1;
+    schedulerTick();
+    schedulerTimer = setInterval(schedulerTick, 50);
+  }
+  function stopMusic(){ musicPlaying = false; if(schedulerTimer){ clearInterval(schedulerTimer); schedulerTimer = null; } }
+  function setMusicMuted(m){ musicMuted = m; if(musicGain) musicGain.gain.value = m ? 0 : musicVol; }
+  function setSfxMuted(m){ sfxMuted = m; if(sfxGain) sfxGain.gain.value = m ? 0 : sfxVol; }
+
+  return { ensure, resume, sfx, startMusic, stopMusic, setMusicMuted, setSfxMuted };
+})();
+
+let musicOn = true, sfxOn = true;
+document.getElementById('musicBtn').addEventListener('click', ()=>{
+  Audio1.resume();
+  musicOn = !musicOn;
+  Audio1.setMusicMuted(!musicOn);
+  document.getElementById('musicBtn').classList.toggle('muted', !musicOn);
+  document.getElementById('musicBtn').textContent = musicOn ? '🎵' : '🔇';
+});
+document.getElementById('sfxBtn').addEventListener('click', ()=>{
+  Audio1.resume();
+  sfxOn = !sfxOn;
+  Audio1.setSfxMuted(!sfxOn);
+  document.getElementById('sfxBtn').classList.toggle('muted', !sfxOn);
+  if(sfxOn) Audio1.sfx.click();
+});
+let musicStarted = false;
+function kickstartAudio(){
+  if(musicStarted) return;
+  musicStarted = true;
+  Audio1.resume();
+  Audio1.startMusic();
+  window.removeEventListener('pointerdown', kickstartAudio);
+  window.removeEventListener('keydown', kickstartAudio);
+}
+window.addEventListener('pointerdown', kickstartAudio, {once:true});
+window.addEventListener('keydown', kickstartAudio, {once:true});
+
+/* ================= SHARED SAVE/AUTOSAVE ENGINE ================= */
+const SAVE_KEY = 'minigames-save-v1';
+function loadAll(){ try{ return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; }catch(e){ return {}; } }
+function saveField(field, value){
+  const all = loadAll();
+  all[field] = value;
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(all)); }catch(e){}
+}
+let dirty = false;
+function markDirty(){ dirty = true; }
+function flashSaved(){
+  const el = document.getElementById('saveFlash');
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), 1400);
+}
+setInterval(()=>{ if(dirty){ dirty = false; flashSaved(); } }, 30000);
+
+/* ================= PARTICLE HELPER ================= */
+function burstParticles(container, x, y, color, count){
+  count = count || 10;
+  for(let i=0;i<count;i++){
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = x+'px'; p.style.top = y+'px';
+    p.style.background = color; p.style.boxShadow = '0 0 6px '+color;
+    container.appendChild(p);
+    const angle = Math.random()*Math.PI*2;
+    const dist = 30 + Math.random()*50;
+    const dx = Math.cos(angle)*dist, dy = Math.sin(angle)*dist;
+    const dur = 400 + Math.random()*300;
+    p.animate([
+      { transform:'translate(0,0) scale(1)', opacity:1 },
+      { transform:`translate(${dx}px, ${dy}px) scale(0)`, opacity:0 }
+    ], { duration:dur, easing:'cubic-bezier(.2,.7,.3,1)' });
+    setTimeout(()=>p.remove(), dur+50);
+  }
+}
+
+/* ================= ROULETTE GAME ================= */
+const RED_NUMBERS = new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
+const WHEEL_ORDER = [0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
+const SLICE_ANGLE = 360/37;
+const SPIN_MS = 4200;
+const CHIP_AMOUNTS = [5,10,25,50,100];
+
+function colorOf(n){ if(n===0) return 'green'; return RED_NUMBERS.has(n) ? 'red' : 'black'; }
+
+let balance = 100;
+let bestChips = 100;
+let betAmount = 10;
+let stagedBets = []; // {type, number, amount}
+let spinning = false;
+let wheelRotation = 0;
+let ballAngleCurrent = 0;
+let ballRAF = null;
+let spinTimeoutId = null;
+
+const wheelWrap = document.getElementById('wheelWrap');
+const wheelEl = document.getElementById('wheel');
+const ballEl = document.getElementById('ball');
+const chipsVal = document.getElementById('chipsVal');
+const stakedVal = document.getElementById('stakedVal');
+const bestHud = document.getElementById('bestHud');
+const resultBanner = document.getElementById('resultBanner');
+const chipRow = document.getElementById('chipRow');
+const numberGrid = document.getElementById('numberGrid');
+const stagedRow = document.getElementById('stagedRow');
+const spinBtn = document.getElementById('spinBtn');
+const clearBetsBtn = document.getElementById('clearBetsBtn');
+const startOverlay = document.getElementById('startOverlay');
+const startBtn = document.getElementById('startBtn');
+const overOverlay = document.getElementById('overOverlay');
+const finalScore = document.getElementById('finalScore');
+const bestText = document.getElementById('bestText');
+const retryBtn = document.getElementById('retryBtn');
+
+/* build wheel conic-gradient + number labels */
+const numLabelEls = [];
+function buildWheelVisual(){
+  const stops = [];
+  const pct = 100/37;
+  for(let i=0;i<37;i++){
+    const color = colorOf(WHEEL_ORDER[i]);
+    const hex = color==='red' ? '#dc2626' : (color==='black' ? '#1f2937' : '#16a34a');
+    const from = (i*pct).toFixed(4), to = ((i+1)*pct).toFixed(4);
+    stops.push(`${hex} ${from}% ${to}%`);
+  }
+  wheelEl.style.background = `conic-gradient(${stops.join(',')})`;
+
+  for(let i=0;i<37;i++){
+    const label = document.createElement('div');
+    label.className = 'numLabel';
+    label.textContent = WHEEL_ORDER[i];
+    wheelEl.appendChild(label);
+    numLabelEls.push(label);
+  }
+}
+function layoutWheelNumbers(){
+  const size = wheelEl.clientWidth;
+  if(!size) return;
+  const radius = size*0.40;
+  const cx = size/2, cy = size/2;
+  numLabelEls.forEach((el,i)=>{
+    const angleDeg = i*SLICE_ANGLE + SLICE_ANGLE/2;
+    const rad = (angleDeg-90)*Math.PI/180;
+    const x = cx + radius*Math.cos(rad);
+    const y = cy + radius*Math.sin(rad);
+    el.style.left = x+'px';
+    el.style.top = y+'px';
+    el.style.transform = `translate(-50%,-50%) rotate(${angleDeg}deg)`;
+  });
+}
+function setBallPosition(angleDeg, radiusPx){
+  const size = wheelWrap.clientWidth;
+  if(!size) return;
+  const cx = size/2, cy = size/2;
+  const rad = (angleDeg-90)*Math.PI/180;
+  const x = cx + radiusPx*Math.cos(rad);
+  const y = cy + radiusPx*Math.sin(rad);
+  ballEl.style.left = x+'px';
+  ballEl.style.top = y+'px';
+}
+buildWheelVisual();
+
+/* chip amount buttons */
+function buildChipRow(){
+  chipRow.innerHTML = '';
+  CHIP_AMOUNTS.forEach(amt=>{
+    const b = document.createElement('button');
+    b.className = 'chipBtn' + (amt===betAmount ? ' selected' : '');
+    b.textContent = amt;
+    b.addEventListener('pointerdown', ()=>{
+      betAmount = amt;
+      Audio1.resume(); Audio1.sfx.click();
+      buildChipRow();
+    });
+    chipRow.appendChild(b);
+  });
+}
+buildChipRow();
+
+/* number grid 0-36 */
+function buildNumberGrid(){
+  numberGrid.innerHTML = '';
+  for(let n=0;n<=36;n++){
+    const b = document.createElement('button');
+    b.className = 'numBtn ' + colorOf(n);
+    b.textContent = n;
+    b.dataset.num = n;
+    b.addEventListener('pointerdown', ()=>{ placeBet('straight', n); });
+    numberGrid.appendChild(b);
+  }
+}
+buildNumberGrid();
+
+document.querySelectorAll('.quickBtn[data-type]').forEach(btn=>{
+  btn.addEventListener('pointerdown', ()=>{ placeBet(btn.dataset.type, null); });
+});
+
+function placeBet(type, number){
+  if(spinning) return;
+  if(balance < betAmount){ Audio1.resume(); Audio1.sfx.fail(); return; }
+  balance -= betAmount;
+  stagedBets.push({type, number, amount:betAmount});
+  Audio1.resume(); Audio1.sfx.bet();
+  renderAll();
+}
+function removeBet(idx){
+  if(spinning) return;
+  const bet = stagedBets[idx];
+  if(!bet) return;
+  balance += bet.amount;
+  stagedBets.splice(idx,1);
+  Audio1.sfx.click();
+  renderAll();
+}
+clearBetsBtn.addEventListener('pointerdown', ()=>{
+  if(spinning) return;
+  stagedBets.forEach(b=>balance+=b.amount);
+  stagedBets = [];
+  Audio1.sfx.click();
+  renderAll();
+});
+
+function betLabel(bet){
+  if(bet.type==='straight') return `${bet.amount} on ${bet.number}`;
+  return `${bet.amount} on ${bet.type.toUpperCase()}`;
+}
+function renderStaged(){
+  stagedRow.innerHTML = '';
+  if(stagedBets.length===0){
+    const span = document.createElement('span');
+    span.style.color = 'var(--sub)'; span.style.fontSize='12px';
+    span.textContent = 'No bets placed';
+    stagedRow.appendChild(span);
+    return;
+  }
+  stagedBets.forEach((bet,idx)=>{
+    const chip = document.createElement('div');
+    chip.className = 'stagedChip';
+    const txt = document.createElement('span');
+    txt.textContent = betLabel(bet);
+    const rm = document.createElement('button');
+    rm.textContent = '×';
+    rm.setAttribute('aria-label','Remove bet');
+    rm.addEventListener('pointerdown', (e)=>{ e.stopPropagation(); removeBet(idx); });
+    chip.appendChild(txt); chip.appendChild(rm);
+    stagedRow.appendChild(chip);
+  });
+}
+function totalStaked(){ return stagedBets.reduce((s,b)=>s+b.amount,0); }
+function renderAll(){
+  chipsVal.textContent = balance;
+  stakedVal.textContent = totalStaked();
+  bestHud.textContent = bestChips;
+  renderStaged();
+  spinBtn.disabled = spinning || stagedBets.length===0;
+  spinBtn.style.opacity = spinBtn.disabled ? '0.5' : '1';
+}
+
+function updateBest(){
+  if(balance > bestChips){
+    bestChips = balance;
+    saveField('roulette', bestChips);
+    markDirty();
+  }
+}
+
+/* ===== spin logic ===== */
+function startSpin(){
+  if(spinning) return;
+  if(stagedBets.length===0){ Audio1.sfx.fail(); return; }
+  spinning = true;
+  renderAll();
+  Audio1.resume();
+  Audio1.sfx.spinStart();
+  resultBanner.className = 'resultBanner';
+  resultBanner.textContent = 'Spinning...';
+
+  const winningIndex = Math.floor(Math.random()*37);
+  const winningNumber = WHEEL_ORDER[winningIndex];
+
+  // wheel rotation
+  const sliceCenterAngle = winningIndex*SLICE_ANGLE + SLICE_ANGLE/2;
+  const currentWheelMod = ((wheelRotation%360)+360)%360;
+  const requiredMod = (360 - sliceCenterAngle + 360)%360;
+  const wheelSpins = 6;
+  const deltaWheel = (requiredMod - currentWheelMod + 360)%360;
+  wheelRotation += wheelSpins*360 + deltaWheel;
+  wheelEl.style.transition = `transform ${SPIN_MS}ms cubic-bezier(0.13,0.66,0.15,1)`;
+  requestAnimationFrame(()=>{ wheelEl.style.transform = `rotate(${wheelRotation}deg)`; });
+
+  // ball rotation (opposite direction), target mod = 0 (top, aligned with pointer)
+  const currentBallMod = ((ballAngleCurrent%360)+360)%360;
+  const ballSpins = 5;
+  const deltaBall = currentBallMod;
+  const ballTarget = ballAngleCurrent - deltaBall - ballSpins*360;
+  animateBall(ballAngleCurrent, ballTarget, SPIN_MS);
+  ballAngleCurrent = ballTarget;
+
+  clearTimeout(spinTimeoutId);
+  spinTimeoutId = setTimeout(()=>{ finishSpin(winningNumber); }, SPIN_MS + 150);
+}
+
+function animateBall(fromAngle, toAngle, duration){
+  if(ballRAF) cancelAnimationFrame(ballRAF);
+  const start = performance.now();
+  function step(now){
+    const t = Math.min(1, (now-start)/duration);
+    const ease = 1 - Math.pow(1-t, 3);
+    const size = wheelWrap.clientWidth || 200;
+    const outerR = size*0.46, innerR = size*0.33;
+    const angle = fromAngle + (toAngle-fromAngle)*ease;
+    const radius = outerR - (outerR-innerR)*(t*t);
+    setBallPosition(angle, radius);
+    if(t < 1){
+      ballRAF = requestAnimationFrame(step);
+    } else {
+      ballRAF = null;
+      Audio1.sfx.ballLand();
+    }
+  }
+  ballRAF = requestAnimationFrame(step);
+}
+
+function resolveBets(winningNumber){
+  const color = colorOf(winningNumber);
+  let totalReturn = 0;
+  let staked = totalStaked();
+  let straightHit = false, straightProfit = 0;
+  let anyOutsideWin = false;
+
+  stagedBets.forEach(bet=>{
+    let win = false, mult = 0;
+    if(bet.type==='straight'){ win = bet.number===winningNumber; mult = 35; }
+    else if(bet.type==='red'){ win = color==='red'; mult = 1; }
+    else if(bet.type==='black'){ win = color==='black'; mult = 1; }
+    else if(bet.type==='odd'){ win = winningNumber!==0 && winningNumber%2===1; mult = 1; }
+    else if(bet.type==='even'){ win = winningNumber!==0 && winningNumber%2===0; mult = 1; }
+    if(win){
+      totalReturn += bet.amount + bet.amount*mult;
+      if(bet.type==='straight'){ straightHit = true; straightProfit += bet.amount*mult; }
+      else anyOutsideWin = true;
+    }
+  });
+  balance += totalReturn;
+  return { totalReturn, staked, straightHit, straightProfit, anyOutsideWin, netChange: totalReturn - staked };
+}
+
+function finishSpin(winningNumber){
+  spinning = false;
+  clearTimeout(spinTimeoutId);
+  const color = colorOf(winningNumber);
+  const result = resolveBets(winningNumber);
+
+  // highlight winning number briefly
+  const btn = numberGrid.querySelector(`[data-num="${winningNumber}"]`);
+  if(btn){
+    btn.classList.add('win-flash');
+    setTimeout(()=>btn.classList.remove('win-flash'), 1600);
+  }
+
+  const colorEmoji = color==='red' ? '🔴' : (color==='black' ? '⚫' : '🟢');
+  let msg;
+  if(result.netChange > 0){
+    if(result.straightHit){
+      msg = `Straight up ${winningNumber} hits! +${result.straightProfit} chips!`;
+    } else {
+      msg = `${color.toUpperCase()} wins! +${result.netChange} chips!`;
+    }
+    resultBanner.className = 'resultBanner win';
+    if(result.straightHit){ Audio1.sfx.jackpot(); } else { Audio1.sfx.win(); }
+    const rect = wheelWrap.getBoundingClientRect();
+    const stageRect = document.querySelector('.stage').getBoundingClientRect();
+    burstParticles(document.querySelector('.stage'), rect.left-stageRect.left+rect.width/2, rect.top-stageRect.top+rect.height*0.15, result.straightHit ? '#fbbf24' : '#4ade80', result.straightHit ? 26 : 16);
+  } else if(result.netChange === 0){
+    msg = `${color.toUpperCase()} ${winningNumber} — no bets matched.`;
+    resultBanner.className = 'resultBanner';
+    Audio1.sfx.fail();
+  } else {
+    msg = `${color.toUpperCase()} ${winningNumber} — you lost ${Math.abs(result.netChange)} chips.`;
+    resultBanner.className = 'resultBanner lose';
+    Audio1.sfx.fail();
+  }
+  resultBanner.innerHTML = `<span class="rNum">${colorEmoji} ${winningNumber}</span>${msg}`;
+
+  stagedBets = [];
+  updateBest();
+  renderAll();
+
+  if(balance <= 0){
+    showBusted();
+  }
+}
+
+spinBtn.addEventListener('pointerdown', startSpin);
+
+/* ===== overlays / lifecycle ===== */
+function resetGameState(){
+  clearTimeout(spinTimeoutId); spinTimeoutId = null;
+  if(ballRAF){ cancelAnimationFrame(ballRAF); ballRAF = null; }
+  spinning = false;
+  balance = 100;
+  stagedBets = [];
+  betAmount = 10;
+  wheelRotation = 0;
+  ballAngleCurrent = 0;
+  wheelEl.style.transition = 'none';
+  wheelEl.style.transform = 'rotate(0deg)';
+  resultBanner.className = 'resultBanner';
+  resultBanner.textContent = 'Place your bets, then spin the wheel!';
+  buildChipRow();
+  renderAll();
+  requestAnimationFrame(()=>{
+    layoutWheelNumbers();
+    setBallPosition(0, (wheelWrap.clientWidth||200)*0.33);
+  });
+}
+
+function showBusted(){
+  finalScore.textContent = '0';
+  bestText.textContent = `Best: ${bestChips} chips`;
+  overOverlay.classList.remove('hidden');
+  Audio1.sfx.gameOver();
+}
+
+startBtn.addEventListener('pointerdown', ()=>{
+  Audio1.resume();
+  const saved = loadAll();
+  bestChips = saved.roulette || 100;
+  startOverlay.classList.add('hidden');
+  resetGameState();
+});
+
+retryBtn.addEventListener('pointerdown', ()=>{
+  Audio1.resume();
+  overOverlay.classList.add('hidden');
+  resetGameState();
+});
+
+window.addEventListener('resize', ()=>{
+  layoutWheelNumbers();
+  if(!spinning) setBallPosition(0, (wheelWrap.clientWidth||200)*0.33);
+});
+
+/* initial static layout so wheel isn't blank behind the start overlay */
+requestAnimationFrame(()=>{
+  layoutWheelNumbers();
+  setBallPosition(0, (wheelWrap.clientWidth||200)*0.33);
+  bestHud.textContent = (loadAll().roulette) || 100;
+  renderAll();
+});
+</script>
+</body>
+</html>

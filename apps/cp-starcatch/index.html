@@ -1,0 +1,75 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-starcatch", "home": "/coded-hub/", "apps": [{"id": "cp-starcatch", "pad": null}]};</script><script src="/coded-hub/kit.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Star Catch</title>
+<style>
+html,body{margin:0;height:100%;background:#070a1a;overflow:hidden;font-family:system-ui,sans-serif;color:#fff}
+canvas{display:block}
+#ui{position:fixed;top:12px;left:16px;font-size:20px;font-weight:700;text-shadow:0 2px 6px #000}
+#saved{position:fixed;top:12px;right:16px;font-weight:700;color:#7fffb0;opacity:0;transition:opacity .4s}
+#menu{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#070a1acc;text-align:center}
+#menu h1{font-size:64px;margin:0 0 8px;color:#ffd84a;text-shadow:0 0 24px #ffb000}
+#menu p{opacity:.85;margin:6px}
+button{margin-top:18px;font-size:26px;font-weight:800;padding:14px 44px;border:0;border-radius:14px;background:#ffd84a;color:#222;cursor:pointer}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="ui"></div><div id="saved">SAVED</div>
+<div id="menu"><h1>STAR CATCH</h1>
+<p>Catch the ⭐ stars, dodge the ☄️ meteors.</p>
+<p>Mouse / touch or ← → to move · P to pause</p>
+<p id="best"></p><button id="go">PLAY</button></div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');
+let W,H;function rs(){W=c.width=innerWidth;H=c.height=innerHeight}rs();addEventListener('resize',rs);
+let save={best:0};try{save=JSON.parse(localStorage.starcatch)||save}catch(e){}
+function doSave(){try{localStorage.starcatch=JSON.stringify(save);const s=document.getElementById('saved');s.style.opacity=1;setTimeout(()=>s.style.opacity=0,900)}catch(e){}}
+setInterval(doSave,30000);
+const bg=[...Array(120)].map(()=>({x:Math.random(),y:Math.random(),s:Math.random()*2+.3}));
+let p,items,parts,score,lives,t,spawn,state='menu',paused=false,keys={},mx=null;
+function reset(){p={x:W/2,w:90};items=[];parts=[];score=0;lives=3;t=0;spawn=0;paused=false}
+addEventListener('keydown',e=>{keys[e.key]=1;if(e.key==='p'||e.key==='P')if(state==='play')paused=!paused});
+addEventListener('keyup',e=>keys[e.key]=0);
+addEventListener('mousemove',e=>mx=e.clientX);
+addEventListener('touchmove',e=>{mx=e.touches[0].clientX;e.preventDefault()},{passive:false});
+document.getElementById('go').onclick=()=>{reset();state='play';document.getElementById('menu').style.display='none'};
+function burst(X,Y,col,n){for(let i=0;i<n;i++){const a=Math.random()*6.28,v=Math.random()*5+1;parts.push({x:X,y:Y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:40,col})}}
+function star(X,Y,r){x.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,rr=i%2?r*.45:r;x.lineTo(X+Math.cos(a)*rr,Y+Math.sin(a)*rr)}x.fill()}
+function step(){
+  t++;const lvl=1+t/1800;
+  if(keys.ArrowLeft)p.x-=12,mx=null;if(keys.ArrowRight)p.x+=12,mx=null;
+  if(mx!=null)p.x+=(mx-p.x)*.25;p.x=Math.max(p.w/2,Math.min(W-p.w/2,p.x));
+  if(--spawn<=0){spawn=Math.max(12,40/lvl);const bad=Math.random()<.35+Math.min(.25,t/12000);
+    items.push({x:Math.random()*(W-60)+30,y:-30,v:(2.5+Math.random()*2)*lvl,bad,r:bad?18+Math.random()*14:16,rot:0,gold:!bad&&Math.random()<.08})}
+  const py=H-60;
+  for(const it of items){it.y+=it.v;it.rot+=.05;
+    if(it.y>py-it.r-10&&it.y<py+20&&Math.abs(it.x-p.x)<p.w/2+it.r*.6){it.dead=1;
+      if(it.bad){lives--;burst(it.x,it.y,'#ff6a3d',30);shake=14;if(lives<=0)over()}
+      else{score+=it.gold?10:1;burst(it.x,it.y,it.gold?'#ff9cf5':'#ffd84a',16)}}
+    if(it.y>H+40)it.dead=1}
+  items=items.filter(i=>!i.dead);
+  for(const q of parts){q.x+=q.vx;q.y+=q.vy;q.vy+=.15;q.l--}parts=parts.filter(q=>q.l>0);
+}
+let shake=0;
+function over(){state='menu';if(score>save.best)save.best=score;doSave();
+  document.getElementById('menu').style.display='flex';document.querySelector('#menu h1').textContent='GAME OVER';
+  document.getElementById('best').textContent='Score '+score+' · Best '+save.best;document.getElementById('go').textContent='AGAIN'}
+document.getElementById('best').textContent=save.best?'Best '+save.best:'';
+function draw(){
+  x.save();if(shake>0){x.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=.85;if(shake<.5)shake=0}
+  x.fillStyle='#070a1a';x.fillRect(-20,-20,W+40,H+40);
+  for(const s of bg){s.y+=s.s*.0008;if(s.y>1)s.y=0;x.fillStyle='rgba(255,255,255,'+s.s/2.5+')';x.fillRect(s.x*W,s.y*H,s.s,s.s)}
+  if(p){
+    for(const it of items){x.save();x.translate(it.x,it.y);x.rotate(it.rot);
+      if(it.bad){x.fillStyle='rgba(255,120,40,.35)';x.beginPath();x.ellipse(0,-it.r,it.r*.7,it.r*1.6,0,0,7);x.fill();
+        x.fillStyle='#7a5a4a';x.beginPath();x.arc(0,0,it.r,0,7);x.fill();x.fillStyle='#5a3f33';x.beginPath();x.arc(-it.r*.3,-it.r*.2,it.r*.3,0,7);x.fill()}
+      else{x.shadowColor=it.gold?'#ff6af0':'#ffcc00';x.shadowBlur=20;x.fillStyle=it.gold?'#ff9cf5':'#ffd84a';star(0,0,it.r)}
+      x.restore()}
+    const py=H-60;x.fillStyle='#4ad6ff';x.shadowColor='#4ad6ff';x.shadowBlur=20;
+    x.beginPath();x.roundRect(p.x-p.w/2,py,p.w,16,8);x.fill();x.shadowBlur=0;
+    for(const q of parts){x.globalAlpha=q.l/40;x.fillStyle=q.col;x.fillRect(q.x,q.y,4,4)}x.globalAlpha=1;
+  }
+  x.restore();
+  document.getElementById('ui').textContent=p&&state==='play'?'⭐ '+score+'   '+'❤️'.repeat(Math.max(0,lives))+'   Best '+save.best:'';
+  if(paused){x.fillStyle='#0008';x.fillRect(0,0,W,H);x.fillStyle='#fff';x.font='bold 56px system-ui';x.textAlign='center';x.fillText('PAUSED',W/2,H/2)}
+}
+(function loop(){if(state==='play'&&!paused)step();draw();requestAnimationFrame(loop)})();
+</script></body></html>

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "throwababy", "home": "/coded-hub/", "apps": [{"id": "throwababy", "pad": {"left": "wasd", "buttons": [["KeyF", "THROW", "hold"], ["KeyE", "USE"], ["KeyQ", "PASS"], ["Space", "JUMP"], ["ShiftLeft", "RUN", "hold"], ["KeyB", "BOTTLE"], ["KeyN", "DIAPER"], ["KeyC", "CUDDLE", "hold"], ["KeyG", "DANCE"], ["Escape", "MENU"]]}}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Throw_A_Baby_Simulator</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "./three/three.module.js", "three/addons/": "./three/addons/" } }</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="vignette"></div>
+
+<div id="hud" class="hide">
+  <div id="score">
+    <div class="logo">THROW_A_BABY<span>_SIMULATOR</span></div>
+    <div class="row"><b id="hScore">0</b><small>score</small></div>
+    <div class="row sub"><span>Best throw <b id="hBest">0.0 m</b></span><span>Throws <b id="hThrows">0</b></span></div>
+  </div>
+  <div id="clock"><div id="hDay">DAY 1 · MON</div><div id="hClock">4:30 PM</div><div id="hRadio"></div></div>
+  <div id="mapwrap"><canvas id="map" width="220" height="220"></canvas></div>
+  <div id="life">
+    <div class="col">
+      <div class="lh">YOU <b id="hCash">$60</b></div>
+      <div class="st"><span>❤️</span><div class="bar hp"><i id="bHp"></i></div></div>
+      <div class="st"><span>🍔</span><div class="bar food"><i id="bHunger"></i></div></div>
+      <div class="st"><span>💧</span><div class="bar water"><i id="bThirst"></i></div></div>
+      <div class="st"><span>⚡</span><div class="bar nrg"><i id="bEnergy"></i></div></div>
+      <div class="st"><span>🚽</span><div class="bar loo"><i id="bBladder"></i></div></div>
+      <div class="st"><span>🧼</span><div class="bar soap"><i id="bHygiene"></i></div></div>
+    </div>
+    <div class="col">
+      <div class="lh"><span id="mFace">😊</span> BABY <i id="mState">in your arms</i></div>
+      <div class="st"><span>😊</span><div class="bar"><i id="mFill"></i></div></div>
+      <div class="st"><span>🍼</span><div class="bar food"><i id="bbHunger"></i></div></div>
+      <div class="st"><span>🧷</span><div class="bar diaper"><i id="bbDiaper"></i></div></div>
+      <div class="inv" id="inv"></div>
+    </div>
+  </div>
+  <div id="bubbles"></div>
+  <div id="shopmenu" class="hide"></div>
+  <div id="prompt"></div>
+  <div id="meter" class="hide"><div class="mtrack"><i id="meterFill"></i></div><div class="mtxt">release to throw</div></div>
+  <div id="cross" class="hide"></div>
+  <div id="popups"></div>
+  <div id="toasts"></div>
+  <div id="keys">
+    <div><kbd>WASD</kbd> move · <kbd>Shift</kbd> run · <kbd>Space</kbd> jump · drag mouse to look</div>
+    <div>hold <kbd>Left click</kbd> (or <kbd>F</kbd>) + aim, release = <b>THROW</b> · <kbd>Q</kbd> toss to / ask partner</div>
+    <div><kbd>E</kbd> pick up · take · sit · car · <kbd>C</kbd> cuddle · <kbd>G</kbd> dance · <kbd>H</kbd> wave · <kbd>V</kbd> swap parent · <kbd>B</kbd> bottle · <kbd>N</kbd> diaper · <kbd>T</kbd> pee outside · <kbd>R</kbd> radio · <kbd>Esc</kbd> menu · <kbd>/</kbd> hide help</div>
+  </div>
+  <div id="drivekeys" class="hide"><kbd>W</kbd>/<kbd>S</kbd> gas/brake · <kbd>A</kbd>/<kbd>D</kbd> steer · <kbd>Space</kbd> handbrake · <kbd>Shift</kbd> boost · <kbd>H</kbd> horn · <kbd>R</kbd> radio · <kbd>E</kbd> get out</div>
+</div>
+
+<div id="phone"><div class="ph"><b id="phFrom">Dad</b><small>now</small></div><div id="phMsg"></div></div>
+<div id="cine" class="hide">
+  <div class="lb top"></div><div class="lb bot"></div>
+  <div id="cCap"><div id="cBig"></div><div id="cSmall"></div></div>
+  <div id="cTitle">THROW_A_BABY<span>_SIMULATOR</span></div>
+  <button id="cSkip">SKIP ▸▸ <small>space</small></button>
+  <div id="cBar"><i id="cFill"></i></div>
+</div>
+<div id="dmg"></div>
+<div id="fade"></div>
+<div id="passed"><div>PASSED OUT</div><small>the paramedics are on their way…</small></div>
+<div id="loading"><div class="lt">THROW_A_BABY<span>_SIMULATOR</span></div><div class="lbar"><i id="lfill"></i></div><div id="lmsg">Building the city…</div></div>
+
+<div id="title" class="hide">
+  <div class="tbg"></div>
+  <div class="panel">
+    <div class="biglogo">THROW_A_BABY<span>_SIMULATOR</span></div>
+    <div class="tag">One city. One baby. Two parents. Zero rules.</div>
+    <div class="pick">
+      <button id="tMom" class="who"><b>MOM</b><small>Dad follows you around</small></button>
+      <button id="tDad" class="who"><b>DAD</b><small>Mom follows you around</small></button>
+    </div>
+    <button id="tStart" class="go">PLAY</button>
+    <div class="fine">The baby is made of pure giggles: it loves flying. Throw far, bounce it off the trampoline, splash it in the fountain, let your partner (or a stranger) catch it — but hard landings make it cry, so give it a cuddle.</div>
+  </div>
+</div>
+
+<div id="menu" class="hide">
+  <div class="panel">
+    <div class="logo small">PAUSED</div>
+    <label class="set">Music <input id="sMusic" type="range" min="0" max="1" step="0.05"></label>
+    <label class="set">Sound effects <input id="sSfx" type="range" min="0" max="1" step="0.05"></label>
+    <label class="set">Mouse look speed <input id="sSens" type="range" min="0.3" max="2.5" step="0.1"></label>
+    <label class="set">Graphics <select id="sQual"><option value="0">Fast</option><option value="1">High</option><option value="2">Ultra (slow)</option></select></label>
+    <label class="set">People in the city <select id="sPeople"><option value="25">25</option><option value="50">50</option><option value="100">100</option></select></label>
+    <label class="set">Time of day <select id="sTime"><option value="run">Moves on</option><option value="9">Morning</option><option value="13">Midday</option><option value="17.6">Golden hour</option><option value="21.5">Night</option></select></label>
+    <div class="btns"><button id="bResume" class="go">Resume</button><button id="bTitle" class="go alt">Title screen</button></div>
+  </div>
+</div>
+
+<script type="module" src="js/game.js"></script>
+</body>
+</html>

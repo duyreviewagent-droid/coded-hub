@@ -1,0 +1,47 @@
+LifeSim - Sound credits
+=======================
+All sound effects below are real recordings, cut/trimmed, converted to mono 44.1 kHz MP3,
+peak-normalised (~ -1 dBFS) and faded for game use. Loop files (kids_play, amb_birds_day,
+amb_traffic, office_typing) have their ends crossfaded so they loop seamlessly.
+
+Format: output file(s) -> "Title" - Author - License - Source URL
+
+--- BigSoundBank (Joseph Sardin / LaSonotheque) - CC0 1.0 (public domain) ---
+License info: https://bigsoundbank.com/licenses.html
+baby_cry_1.mp3            -> "1 day old baby crying" - Joseph SARDIN - CC0 - https://bigsoundbank.com/one-day-baby-crying-s0873.html
+baby_cry_2.mp3            -> "20-day-old baby crying" - Joseph SARDIN - CC0 - https://bigsoundbank.com/20-day-old-baby-crying-s0962.html
+baby_cry_3.mp3            -> "12 days baby crying" - Joseph SARDIN - CC0 - https://bigsoundbank.com/12-days-baby-crying-1-s0876.html
+baby_laugh_1.mp3, baby_laugh_2.mp3
+                          -> "Laughing Boy of 16 Months" - Joseph SARDIN - CC0 - https://bigsoundbank.com/laughing-boy-of-16-months-s0980.html
+baby_laugh_3.mp3          -> "Baby amused" - DenisChardonnet - CC0 - https://bigsoundbank.com/baby-amused-2-s0232.html
+baby_coo_0..3.mp3         -> "Three month old baby babbles" - Joseph SARDIN - CC0 - https://bigsoundbank.com/three-month-old-baby-babbles-s0889.html
+baby_coo_4.mp3, baby_coo_5.mp3
+                          -> "Four month old baby babbles" - Joseph SARDIN - CC0 - https://bigsoundbank.com/four-month-old-baby-babbles-s0894.html
+dog_bark_0..2.mp3         -> "Barking Dog" (sled dog) - Joseph SARDIN - CC0 - https://bigsoundbank.com/barking-dog-2-s2954.html
+dog_bark_3.mp3            -> "Barking dog" - Joseph SARDIN - CC0 - https://bigsoundbank.com/barking-dog-s0916.html
+swing_0.mp3               -> "Swing, very loaded" - Joseph SARDIN - CC0 - https://bigsoundbank.com/swing-very-loaded-s1093.html
+swing_1.mp3               -> "Swing, lightly loaded" - Joseph SARDIN - CC0 - https://bigsoundbank.com/swing-lightly-loaded-s1094.html
+kids_play.mp3             -> "Recreation kindergarten" (#2) - Joseph SARDIN - CC0 - https://bigsoundbank.com/recreation-kindergarten-2-s2741.html
+amb_birds_day.mp3         -> "Birds Waking" - Joseph SARDIN - CC0 - https://bigsoundbank.com/awakening-birds-s0222.html
+amb_traffic.mp3           -> "Street and Roads" - Joseph SARDIN - CC0 - https://bigsoundbank.com/street-and-roads-s0608.html
+car_pass_0.mp3            -> "Car passing 50km/h #3" - Joseph SARDIN - CC0 - https://bigsoundbank.com/car-passing-50km-h-3-s2987.html
+car_pass_1.mp3            -> "Car Passing 50km/h #12" - Joseph SARDIN - CC0 - https://bigsoundbank.com/car-passing-50km-h-12-s2996.html
+office_typing.mp3         -> "Quick Keyboard" - Joseph SARDIN - CC0 - https://bigsoundbank.com/quick-keyboard-s1734.html
+church_bells.mp3          -> "4 church bells" - Joseph SARDIN - CC0 - https://bigsoundbank.com/4-church-bells-s0829.html
+coins.mp3                 -> "Coins #2" - Joseph SARDIN - CC0 - https://bigsoundbank.com/coins-2-s0194.html
+cash_register.mp3         -> "Beep of a Cash Register" - Joseph SARDIN - CC0 - https://bigsoundbank.com/beep-of-a-cash-register-s1417.html
+
+--- Wikimedia Commons ---
+baby_cry_0.mp3            -> "Crying newborn baby" - the_yura (via Freesound) - CC0 1.0 - https://commons.wikimedia.org/wiki/File:Crying_newborn_baby.ogg
+baby_laugh_0.mp3          -> "Baby Laugh" (baby_laugh1.wav) - reinsamba (via Freesound) - CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/) - https://commons.wikimedia.org/wiki/File:Baby_Laugh.ogg
+toddler_talk_0..2.mp3     -> "Even tempered baby 14 months communicative" - stephan (PDSounds #511) - Public domain - https://commons.wikimedia.org/wiki/File:Even_tempered_baby_14_months_communicative.ogg
+school_bell.mp3           -> "Old school bell - 1" - ezwa (PDSounds #688) - Public domain - https://commons.wikimedia.org/wiki/File:Old_school_bell_1.ogg
+heart_beep.mp3            -> "Heart Monitor Beep" - samfk360 (via Freesound) - CC0 1.0 - https://commons.wikimedia.org/wiki/File:Heart_Monitor_Beep--freesound.org.mp3
+
+--- Piano samples (piano/*.mp3, unchanged) ---
+piano/A0.mp3, piano/C1..A7 (C, Ds, Fs, A of octaves 1-7), piano/C8.mp3
+                          -> "Salamander Grand Piano" (V3) - Alexander Holm - CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+                             Downloaded from the Tone.js mirror: https://tonejs.github.io/audio/salamander/
+                             Original: https://archive.org/details/SalamanderGrandPianoV3
+
+Attribution required (CC BY): reinsamba (baby_laugh_0.mp3) and Alexander Holm (piano samples).

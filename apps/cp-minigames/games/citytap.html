@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-minigames", "home": "/coded-hub/", "apps": [{"id": "cp-minigames", "pad": {"left": "arrows", "buttons": [["Space", "SPACE"], ["ShiftLeft", "SHIFT", "hold"], ["Enter", "OK"]]}}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>City Tap Builder</title>
+<style>
+:root{
+  --bg-1:#070912; --bg-2:#0d1224;
+  --panel:rgba(255,255,255,0.05); --panel-border:rgba(255,255,255,0.09);
+  --text:#eef1ff; --sub:#8b93b8;
+  --accent:#5ee7ff; --accent2:#c084fc;
+  --good:#4ade80; --bad:#f87171; --gold:#fbbf24;
+  --shadow:0 10px 30px rgba(0,0,0,0.45);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  margin:0; font-family:'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  background:
+    radial-gradient(circle at 15% 0%, #1a2350 0%, transparent 45%),
+    radial-gradient(circle at 85% 100%, #2a1548 0%, transparent 45%),
+    linear-gradient(180deg, var(--bg-1), var(--bg-2));
+  color:var(--text); overflow:hidden; height:100vh; display:flex; flex-direction:column; user-select:none;
+}
+#app{ display:flex; flex-direction:column; height:100%; max-width:900px; margin:0 auto; width:100%; position:relative; }
+#topbar{ display:flex; align-items:center; gap:10px; padding:12px 14px; background:linear-gradient(180deg, rgba(255,255,255,0.04), transparent); border-bottom:1px solid var(--panel-border); flex-shrink:0; position:relative; z-index:20; }
+#titleText{ font-size:15px; font-weight:800; letter-spacing:3px; margin:0; flex:1; text-align:center; background:linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.iconBtn{ background:var(--panel); border:1px solid var(--panel-border); color:var(--text); width:36px;height:36px; border-radius:10px; font-size:16px; display:flex;align-items:center;justify-content:center; cursor:pointer; text-decoration:none; flex-shrink:0; transition:transform .12s ease; }
+.iconBtn:active{ transform:scale(0.9); }
+.iconBtn.muted{ opacity:0.4; }
+#saveFlash{ position:absolute; top:52px; right:14px; background:rgba(74,222,128,0.15); border:1px solid rgba(74,222,128,0.4); color:var(--good); font-size:11px; font-weight:700; letter-spacing:1px; padding:4px 10px; border-radius:20px; opacity:0; pointer-events:none; transform:translateY(-6px); transition:opacity .3s ease, transform .3s ease; z-index:30; }
+#saveFlash.show{ opacity:1; transform:translateY(0); }
+main{ flex:1; position:relative; padding:16px; overflow-y:auto; display:flex; flex-direction:column; min-height:0; }
+.hud{ display:flex; justify-content:space-between; align-items:center; padding:4px 4px 14px; font-size:13px; color:var(--sub); flex-wrap:wrap; gap:8px; }
+.hud .stat{ background:var(--panel); border:1px solid var(--panel-border); padding:6px 12px; border-radius:10px; }
+.hud .stat b{ color:var(--text); font-size:15px; }
+.stage{ flex:1; position:relative; border-radius:20px; border:1px solid var(--panel-border); background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.15)); overflow:hidden; box-shadow:inset 0 0 40px rgba(0,0,0,0.3); min-height:280px; }
+.overlay{ position:absolute; inset:0; background:rgba(6,8,18,0.72); backdrop-filter:blur(4px); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; padding:20px; z-index:15; }
+.overlay.hidden{ display:none; }
+.overlay h2{ margin:0; font-size:22px; }
+.overlay p{ margin:0; color:var(--sub); font-size:13px; max-width:340px; }
+.overlay .bigScore{ font-size:40px; font-weight:800; color:var(--gold); margin:4px 0; text-shadow:0 0 20px rgba(251,191,36,0.4); }
+.btn{ background:linear-gradient(135deg, var(--accent), var(--accent2)); color:#0a0e1c; border:none; font-weight:800; font-size:14px; padding:12px 26px; border-radius:14px; cursor:pointer; box-shadow:0 6px 18px rgba(94,231,255,0.25); transition:transform .12s ease; letter-spacing:.4px; }
+.btn:active{ transform:scale(0.95); }
+.btn.secondary{ background:var(--panel); color:var(--text); border:1px solid var(--panel-border); box-shadow:none; }
+.particle{ position:absolute; width:6px; height:6px; border-radius:50%; pointer-events:none; }
+::-webkit-scrollbar{ width:0; height:0; }
+  /* MOBILE-HARDENING */
+  input, textarea, select { font-size:16px; }
+  button, a, .btn, .iconBtn { touch-action: manipulation; }
+  #topbar { padding-top: calc(12px + env(safe-area-inset-top)); }
+  #app { padding-bottom: env(safe-area-inset-bottom); }
+  @media (max-width:480px){
+    .overlay h2{ font-size:19px; }
+    .overlay .bigScore{ font-size:32px; }
+    .btn{ padding:13px 22px; font-size:14px; }
+  }
+
+
+input, textarea, select { font-size:16px; }
+button, a, .btn, .iconBtn { touch-action: manipulation; }
+#topbar { padding-top: calc(12px + env(safe-area-inset-top)); }
+#app { padding-bottom: env(safe-area-inset-bottom); }
+@media (max-width:480px){
+  .overlay h2{ font-size:19px; }
+  .overlay .bigScore{ font-size:32px; }
+  .btn{ padding:13px 22px; font-size:14px; }
+}
+
+/* --- City Tap specific --- */
+.cityScroll{ flex:1; overflow-y:auto; padding:10px; }
+.city-grid{ display:grid; grid-template-columns:repeat(5,1fr); gap:7px; }
+.plot{ position:relative; aspect-ratio:1; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid var(--panel-border); display:flex;align-items:center;justify-content:center; font-size:24px; cursor:pointer; touch-action:manipulation; transition:transform .12s ease, background .2s ease; }
+.plot:active{ transform:scale(0.9); }
+.plot.empty::after{ content:'+'; color:var(--sub); font-size:22px; font-weight:300; }
+.plot.built{ background:rgba(94,231,255,0.06); }
+.plot .incomeTag{ position:absolute; bottom:1px; right:2px; font-size:8px; color:var(--good); background:rgba(0,0,0,0.45); border-radius:6px; padding:1px 3px; letter-spacing:.5px; }
+.buildList{ display:flex; flex-direction:column; gap:8px; width:100%; max-width:340px; max-height:56vh; overflow-y:auto; }
+.buildOption{ display:flex; align-items:center; gap:12px; width:100%; background:var(--panel); border:1px solid var(--panel-border); border-radius:14px; padding:12px 14px; color:var(--text); cursor:pointer; text-align:left; touch-action:manipulation; min-height:44px; }
+.buildOption:active{ transform:scale(0.97); }
+.buildOption .bIcon{ font-size:28px; flex-shrink:0; width:36px; text-align:center; }
+.buildOption .bInfo{ flex:1; min-width:0; }
+.buildOption .bInfo b{ display:block; font-size:14px; }
+.buildOption .bInfo span{ font-size:11px; color:var(--sub); }
+.buildOption.disabled{ opacity:0.4; }
+.welcomeBack{ color:var(--good); font-size:12px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <a class="iconBtn" href="../index.html" aria-label="Back to Minigames">←</a>
+    <h1 id="titleText">CITY TAP BUILDER</h1>
+    <button id="musicBtn" class="iconBtn" aria-label="Toggle music">🎵</button>
+    <button id="sfxBtn" class="iconBtn" aria-label="Toggle sound effects">🔊</button>
+    <div id="saveFlash">SAVED</div>
+  </header>
+  <main>
+    <div class="hud">
+      <div class="stat">Coins <b id="coinsStat">0</b></div>
+      <div class="stat">Population <b id="popStat">0</b></div>
+      <div class="stat">Income/s <b id="incomeStat">0</b></div>
+      <div class="stat">Best <b id="bestStat">0</b></div>
+    </div>
+    <div class="stage">
+      <div class="cityScroll">
+        <div class="city-grid" id="cityGrid"></div>
+      </div>
+
+      <div class="overlay" id="startOverlay">
+        <h2>🏙️ City Tap Builder</h2>
+        <p>Tap an empty plot to build houses, shops, factories &amp; towers. Each building grows your population and earns coins over time — spend coins to build more. Keep growing forever!</p>
+        <p class="welcomeBack" id="welcomeBackText"></p>
+        <button class="btn" id="startBtn">Start</button>
+      </div>
+
+      <div class="overlay hidden" id="overOverlay">
+        <h2>🎉 Milestone!</h2>
+        <div class="bigScore" id="finalScore">0</div>
+        <p id="bestText">Best: 0</p>
+        <button class="btn" id="retryBtn">Keep Building</button>
+        <a class="btn secondary" href="../index.html">Home</a>
+      </div>
+
+      <div class="overlay hidden" id="buildPicker">
+        <h2>Build Something</h2>
+        <p id="pickerCoinsText">Coins: 0</p>
+        <div class="buildList" id="buildList"></div>
+        <button class="btn secondary" id="cancelBuildBtn">Cancel</button>
+      </div>
+
+      <div class="overlay hidden" id="manageOverlay">
+        <h2 id="manageTitle">Building</h2>
+        <p id="manageInfo"></p>
+        <button class="btn" id="demolishBtn">Demolish (+50% refund)</button>
+        <button class="btn secondary" id="cancelManageBtn">Cancel</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+const Audio1 = (function(){
+  let ctx = null, master, musicGain, sfxGain;
+  let musicMuted = false, sfxMuted = false;
+  let musicVol = 0.3, sfxVol = 0.6;
+  let musicPlaying = false;
+  let schedulerTimer = null;
+  let nextStepTime = 0, stepCounter = 0;
+  const stepDur = 60 / 100 / 4;
+
+  const chords = [
+    { root: 220.00, notes: [220.00, 261.63, 329.63] },
+    { root: 174.61, notes: [174.61, 220.00, 261.63] },
+    { root: 261.63, notes: [261.63, 329.63, 392.00] },
+    { root: 196.00, notes: [196.00, 246.94, 293.66] },
+  ];
+
+  function ensure(){
+    if(ctx) return;
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain(); master.gain.value = 1; master.connect(ctx.destination);
+    musicGain = ctx.createGain(); musicGain.gain.value = musicMuted ? 0 : musicVol; musicGain.connect(master);
+    sfxGain = ctx.createGain(); sfxGain.gain.value = sfxMuted ? 0 : sfxVol; sfxGain.connect(master);
+  }
+  function resume(){ ensure(); if(ctx.state === 'suspended') ctx.resume(); }
+
+  function playTone(when, freq, dur, type, vol, gainNode, slideTo){
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, when);
+    if(slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), when + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0005, vol), when + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    osc.connect(g); g.connect(gainNode);
+    osc.start(when); osc.stop(when + dur + 0.03);
+  }
+  function playNoise(when, dur, vol, gainNode){
+    const bufferSize = Math.floor(ctx.sampleRate * dur);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for(let i=0;i<bufferSize;i++){ data[i] = (Math.random()*2-1) * (1 - i/bufferSize); }
+    const src = ctx.createBufferSource(); src.buffer = buffer;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, when);
+    g.gain.exponentialRampToValueAtTime(0.0005, when + dur);
+    src.connect(g); g.connect(gainNode);
+    src.start(when);
+  }
+  function tone(opts){
+    ensure();
+    const when = ctx.currentTime + (opts.start || 0);
+    playTone(when, opts.freq, opts.dur !== undefined ? opts.dur : 0.15, opts.type || 'sine', opts.vol !== undefined ? opts.vol : 0.4, sfxGain, opts.slideTo);
+  }
+  function noise(opts){
+    ensure();
+    const when = ctx.currentTime + (opts.start || 0);
+    playNoise(when, opts.dur !== undefined ? opts.dur : 0.2, opts.vol !== undefined ? opts.vol : 0.4, sfxGain);
+  }
+
+  const sfx = {
+    click(){ tone({freq:700, dur:0.05, type:'square', vol:0.22}); },
+    select(){ tone({freq:340, dur:0.06, type:'sine', vol:0.22}); },
+    success(){ [523.25,659.25,783.99].forEach((f,i)=>tone({freq:f, start:i*0.08, dur:0.15, type:'triangle', vol:0.28})); },
+    fail(){ tone({freq:220, slideTo:80, dur:0.25, type:'sawtooth', vol:0.28}); },
+    win(){ [523.25,659.25,783.99,1046.5].forEach((f,i)=>tone({freq:f, start:i*0.1, dur:0.2, type:'triangle', vol:0.32})); },
+    gameOver(){ [392,329.63,261.63,196].forEach((f,i)=>tone({freq:f, start:i*0.12, dur:0.18, type:'sawtooth', vol:0.28})); },
+    countdownGo(){ tone({freq:880, dur:0.2, type:'square', vol:0.32}); },
+    build(){ tone({freq:440, dur:0.08, type:'square', vol:0.25}); tone({freq:660, start:0.06, dur:0.12, type:'triangle', vol:0.25}); },
+    demolish(){ noise({dur:0.15, vol:0.3}); tone({freq:180, slideTo:60, dur:0.2, type:'sawtooth', vol:0.22}); },
+    coin(){ tone({freq:988, dur:0.06, type:'square', vol:0.15}); },
+  };
+
+  function scheduleStep(idx, when){
+    const barIndex = Math.floor(idx/16) % chords.length;
+    const chord = chords[barIndex];
+    const pos = idx % 16;
+    if(pos === 0) chord.notes.forEach(f => playTone(when, f, stepDur*15.2, 'sine', 0.05, musicGain));
+    if(pos === 0 || pos === 8) playTone(when, chord.root/2, stepDur*3.4, 'triangle', 0.11, musicGain);
+    if(pos % 2 === 0){
+      const arpIdx = (pos/2) % chord.notes.length;
+      playTone(when, chord.notes[arpIdx]*2, stepDur*0.85, 'triangle', 0.07, musicGain);
+    }
+  }
+  function schedulerTick(){
+    while(nextStepTime < ctx.currentTime + 0.2){
+      scheduleStep(stepCounter, nextStepTime);
+      nextStepTime += stepDur;
+      stepCounter++;
+    }
+  }
+  function startMusic(){
+    ensure(); resume();
+    if(musicPlaying) return;
+    musicPlaying = true;
+    stepCounter = 0;
+    nextStepTime = ctx.currentTime + 0.1;
+    schedulerTick();
+    schedulerTimer = setInterval(schedulerTick, 50);
+  }
+  function stopMusic(){ musicPlaying = false; if(schedulerTimer){ clearInterval(schedulerTimer); schedulerTimer = null; } }
+  function setMusicMuted(m){ musicMuted = m; if(musicGain) musicGain.gain.value = m ? 0 : musicVol; }
+  function setSfxMuted(m){ sfxMuted = m; if(sfxGain) sfxGain.gain.value = m ? 0 : sfxVol; }
+
+  return { ensure, resume, sfx, startMusic, stopMusic, setMusicMuted, setSfxMuted };
+})();
+
+let musicOn = true, sfxOn = true;
+document.getElementById('musicBtn').addEventListener('click', ()=>{
+  Audio1.resume();
+  musicOn = !musicOn;
+  Audio1.setMusicMuted(!musicOn);
+  document.getElementById('musicBtn').classList.toggle('muted', !musicOn);
+  document.getElementById('musicBtn').textContent = musicOn ? '🎵' : '🔇';
+});
+document.getElementById('sfxBtn').addEventListener('click', ()=>{
+  Audio1.resume();
+  sfxOn = !sfxOn;
+  Audio1.setSfxMuted(!sfxOn);
+  document.getElementById('sfxBtn').classList.toggle('muted', !sfxOn);
+  if(sfxOn) Audio1.sfx.click();
+});
+let musicStarted = false;
+function kickstartAudio(){
+  if(musicStarted) return;
+  musicStarted = true;
+  Audio1.resume();
+  Audio1.startMusic();
+  window.removeEventListener('pointerdown', kickstartAudio);
+  window.removeEventListener('keydown', kickstartAudio);
+}
+window.addEventListener('pointerdown', kickstartAudio, {once:true});
+window.addEventListener('keydown', kickstartAudio, {once:true});
+
+const SAVE_KEY = 'minigames-save-v1';
+function loadAll(){ try{ return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; }catch(e){ return {}; } }
+function saveField(field, value){
+  const all = loadAll();
+  all[field] = value;
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(all)); }catch(e){}
+}
+let dirty = false;
+function markDirty(){ dirty = true; }
+function flashSaved(){
+  const el = document.getElementById('saveFlash');
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), 1400);
+}
+setInterval(()=>{ if(dirty){ dirty = false; flashSaved(); } }, 30000);
+
+function burstParticles(container, x, y, color, count){
+  count = count || 10;
+  for(let i=0;i<count;i++){
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = x+'px'; p.style.top = y+'px';
+    p.style.background = color; p.style.boxShadow = '0 0 6px '+color;
+    container.appendChild(p);
+    const angle = Math.random()*Math.PI*2;
+    const dist = 30 + Math.random()*50;
+    const dx = Math.cos(angle)*dist, dy = Math.sin(angle)*dist;
+    const dur = 400 + Math.random()*300;
+    p.animate([
+      { transform:'translate(0,0) scale(1)', opacity:1 },
+      { transform:`translate(${dx}px, ${dy}px) scale(0)`, opacity:0 }
+    ], { duration:dur, easing:'cubic-bezier(.2,.7,.3,1)' });
+    setTimeout(()=>p.remove(), dur+50);
+  }
+}
+
+/* ============ City Tap Builder game logic ============ */
+const CITY_STATE_KEY = 'citytap-city-v1';
+const GRID_SIZE = 40; // 5 x 8
+const BUILDING_TYPES = [
+  { id:'house',   icon:'🏠', name:'House',   cost:50,   pop:4,  income:1  },
+  { id:'shop',    icon:'🏪', name:'Shop',    cost:150,  pop:8,  income:4  },
+  { id:'factory', icon:'🏭', name:'Factory', cost:400,  pop:15, income:10 },
+  { id:'tower',   icon:'🏢', name:'Tower',   cost:1000, pop:40, income:25 },
+];
+const MILESTONES = [50,150,300,600,1000,2000,3500,5500,8000,12000,17000,25000];
+
+function typeById(id){ return BUILDING_TYPES.find(t=>t.id===id); }
+
+let city = null;
+function loadCity(){
+  try{
+    const raw = JSON.parse(localStorage.getItem(CITY_STATE_KEY));
+    if(raw && Array.isArray(raw.plots) && raw.plots.length === GRID_SIZE){
+      return raw;
+    }
+  }catch(e){}
+  return { coins:120, plots: new Array(GRID_SIZE).fill(null), lastTs: Date.now(), milestoneIdx:0 };
+}
+function saveCity(){
+  city.lastTs = Date.now();
+  try{ localStorage.setItem(CITY_STATE_KEY, JSON.stringify(city)); }catch(e){}
+}
+
+function totalIncome(){
+  let s = 0;
+  for(const id of city.plots){ if(id){ s += typeById(id).income; } }
+  return s;
+}
+function totalPop(){
+  let s = 0;
+  for(const id of city.plots){ if(id){ s += typeById(id).pop; } }
+  return s;
+}
+
+const gridEl = document.getElementById('cityGrid');
+const coinsStat = document.getElementById('coinsStat');
+const popStat = document.getElementById('popStat');
+const incomeStat = document.getElementById('incomeStat');
+const bestStat = document.getElementById('bestStat');
+const startOverlay = document.getElementById('startOverlay');
+const overOverlay = document.getElementById('overOverlay');
+const buildPicker = document.getElementById('buildPicker');
+const manageOverlay = document.getElementById('manageOverlay');
+const buildList = document.getElementById('buildList');
+const pickerCoinsText = document.getElementById('pickerCoinsText');
+const stageEl = document.querySelector('.stage');
+const welcomeBackText = document.getElementById('welcomeBackText');
+
+let bestPop = loadAll()['citytap'] || 0;
+let selectedPlot = -1;
+let running = false;
+
+function fmt(n){
+  n = Math.floor(n);
+  if(n >= 1000000) return (n/1000000).toFixed(1)+'M';
+  if(n >= 1000) return (n/1000).toFixed(1)+'k';
+  return String(n);
+}
+
+function renderGrid(){
+  gridEl.innerHTML = '';
+  for(let i=0;i<GRID_SIZE;i++){
+    const cell = document.createElement('div');
+    const id = city.plots[i];
+    cell.dataset.idx = i;
+    if(id){
+      const t = typeById(id);
+      cell.className = 'plot built';
+      cell.textContent = t.icon;
+      const tag = document.createElement('div');
+      tag.className = 'incomeTag';
+      tag.textContent = '+'+t.income+'/s';
+      cell.appendChild(tag);
+    } else {
+      cell.className = 'plot empty';
+    }
+    cell.addEventListener('pointerdown', onPlotTap);
+    gridEl.appendChild(cell);
+  }
+}
+
+function onPlotTap(e){
+  if(!running) return;
+  const idx = parseInt(e.currentTarget.dataset.idx, 10);
+  selectedPlot = idx;
+  Audio1.resume();
+  if(city.plots[idx]){
+    openManage(idx);
+  } else {
+    openPicker(idx);
+  }
+}
+
+function openPicker(idx){
+  hideAllOverlays();
+  pickerCoinsText.textContent = 'Coins: ' + fmt(city.coins);
+  buildList.innerHTML = '';
+  BUILDING_TYPES.forEach(t=>{
+    const opt = document.createElement('div');
+    const afford = city.coins >= t.cost;
+    opt.className = 'buildOption' + (afford ? '' : ' disabled');
+    opt.innerHTML = `<div class="bIcon">${t.icon}</div><div class="bInfo"><b>${t.name} — ${t.cost} coins</b><span>+${t.pop} population, +${t.income} coins/s</span></div>`;
+    opt.addEventListener('pointerdown', (ev)=>{
+      ev.stopPropagation();
+      if(city.coins >= t.cost){
+        buildAt(selectedPlot, t.id);
+        buildPicker.classList.add('hidden');
+      } else {
+        if(sfxOn) Audio1.sfx.fail();
+        opt.animate([{transform:'translateX(0)'},{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'translateX(0)'}], {duration:250});
+      }
+    });
+    buildList.appendChild(opt);
+  });
+  buildPicker.classList.remove('hidden');
+}
+document.getElementById('cancelBuildBtn').addEventListener('pointerdown', ()=>{ buildPicker.classList.add('hidden'); });
+
+function openManage(idx){
+  hideAllOverlays();
+  const t = typeById(city.plots[idx]);
+  document.getElementById('manageTitle').textContent = t.icon + ' ' + t.name;
+  document.getElementById('manageInfo').textContent = `+${t.pop} population, +${t.income} coins/s. Refund: ${Math.floor(t.cost*0.5)} coins.`;
+  manageOverlay.classList.remove('hidden');
+}
+document.getElementById('cancelManageBtn').addEventListener('pointerdown', ()=>{ manageOverlay.classList.add('hidden'); });
+document.getElementById('demolishBtn').addEventListener('pointerdown', ()=>{
+  const t = typeById(city.plots[selectedPlot]);
+  city.coins += Math.floor(t.cost*0.5);
+  city.plots[selectedPlot] = null;
+  manageOverlay.classList.add('hidden');
+  renderGrid();
+  updateHud();
+  saveCity();
+  if(sfxOn) Audio1.sfx.demolish();
+});
+
+function buildAt(idx, typeId){
+  const t = typeById(typeId);
+  city.coins -= t.cost;
+  city.plots[idx] = typeId;
+  renderGrid();
+  updateHud();
+  saveCity();
+  if(sfxOn) Audio1.sfx.build();
+  const cellEl = gridEl.children[idx];
+  if(cellEl){
+    const rect = cellEl.getBoundingClientRect();
+    const stageRect = stageEl.getBoundingClientRect();
+    burstParticles(stageEl, rect.left - stageRect.left + rect.width/2, rect.top - stageRect.top + rect.height/2, 'var(--accent)', 12);
+  }
+  checkMilestone();
+}
+
+function hideAllOverlays(){
+  buildPicker.classList.add('hidden');
+  manageOverlay.classList.add('hidden');
+  overOverlay.classList.add('hidden');
+}
+
+function checkMilestone(){
+  const pop = totalPop();
+  if(city.milestoneIdx === undefined) city.milestoneIdx = 0;
+  if(city.milestoneIdx < MILESTONES.length && pop >= MILESTONES[city.milestoneIdx]){
+    const reached = MILESTONES[city.milestoneIdx];
+    city.milestoneIdx++;
+    saveCity();
+    document.getElementById('finalScore').textContent = fmt(reached);
+    document.getElementById('bestText').textContent = 'Population reached ' + fmt(reached) + '! Keep growing your city.';
+    hideAllOverlays();
+    overOverlay.classList.remove('hidden');
+    if(sfxOn) Audio1.sfx.win();
+    burstParticles(stageEl, stageEl.clientWidth/2, stageEl.clientHeight/2, 'var(--gold)', 24);
+  }
+}
+document.getElementById('retryBtn').addEventListener('pointerdown', ()=>{ overOverlay.classList.add('hidden'); });
+
+function updateHud(){
+  const pop = totalPop();
+  coinsStat.textContent = fmt(city.coins);
+  popStat.textContent = fmt(pop);
+  incomeStat.textContent = fmt(totalIncome());
+  if(pop > bestPop){
+    bestPop = pop;
+    saveField('citytap', bestPop);
+    markDirty();
+  }
+  bestStat.textContent = fmt(bestPop);
+}
+
+let lastTick = 0;
+let tickInterval = null;
+function tick(){
+  const now = Date.now();
+  const dt = Math.min(2, (now - lastTick)/1000);
+  lastTick = now;
+  city.coins += totalIncome()*dt;
+  updateHud();
+}
+let saveTimer = null;
+
+function startGame(){
+  hideAllOverlays();
+  running = true;
+  lastTick = Date.now();
+  if(tickInterval) clearInterval(tickInterval);
+  tickInterval = setInterval(tick, 200);
+  if(saveTimer) clearInterval(saveTimer);
+  saveTimer = setInterval(saveCity, 5000);
+  updateHud();
+}
+
+document.getElementById('startBtn').addEventListener('pointerdown', ()=>{
+  Audio1.resume();
+  if(sfxOn) Audio1.sfx.click();
+  startGame();
+});
+
+function init(){
+  city = loadCity();
+  if(city.milestoneIdx === undefined) city.milestoneIdx = 0;
+  const now = Date.now();
+  const elapsedSec = Math.min(6*3600, Math.max(0, (now - (city.lastTs||now))/1000));
+  if(elapsedSec > 5){
+    const earned = totalIncomeStatic(city.plots) * elapsedSec;
+    if(earned > 0){
+      city.coins += earned;
+      welcomeBackText.textContent = 'Welcome back! Your city earned +' + fmt(earned) + ' coins while you were away.';
+    }
+  }
+  city.lastTs = now;
+  renderGrid();
+  updateHud();
+  saveCity();
+}
+function totalIncomeStatic(plots){
+  let s = 0;
+  for(const id of plots){ if(id){ s += typeById(id).income; } }
+  return s;
+}
+
+init();
+</script>
+</body>
+</html>

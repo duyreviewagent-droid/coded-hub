@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-what-simulator", "home": "/coded-hub/", "apps": [{"id": "cp-what-simulator", "pad": {"left": "wasd", "buttons": [["Space", "SPACE"], ["ShiftLeft", "SHIFT", "hold"], ["KeyE", "E"], ["Enter", "OK"], ["Escape", "ESC"]]}}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>What-simulator</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color: #f4f1ea; user-select: none; -webkit-user-select: none;
+    font-family: -apple-system, "SF Pro Rounded", "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  canvas#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+  canvas#gl:active { cursor: grabbing; }
+  #load { position: fixed; inset: 0; display: grid; place-content: center; gap: 14px; text-align: center; background: #0d0d0f; transition: opacity 1s; z-index: 20; }
+  body.ready #load { opacity: 0; pointer-events: none; }
+  #load .bar { width: 220px; height: 3px; background: #222; border-radius: 3px; overflow: hidden; }
+  #loadbar { height: 3px; width: 0; background: #ffd23f; transition: width .2s; }
+  #loadtext { font-size: 13px; letter-spacing: .2em; color: #888; text-transform: uppercase; }
+  #fade { position: fixed; inset: 0; background: #0d0d0f; opacity: 0; pointer-events: none; z-index: 15; transition: opacity .45s; display: grid; place-content: center; font-size: 14px; letter-spacing: .3em; color: #777; text-transform: uppercase; }
+  #fade.on { opacity: 1; }
+
+  /* ---- title ---- */
+  #title { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 5vh; z-index: 5; transition: opacity .6s;
+    background: linear-gradient(180deg, rgba(0,0,0,.35) 0%, rgba(0,0,0,0) 30%, rgba(0,0,0,0) 45%, rgba(0,0,0,.75) 100%); }
+  #title.gone { opacity: 0; pointer-events: none; }
+  #logo { position: absolute; top: 6vh; left: 0; right: 0; text-align: center; }
+  #logo h1 { margin: 0; font-size: clamp(48px, 9vw, 132px); font-weight: 900; letter-spacing: -.02em; line-height: .95; color: #fff;
+    text-shadow: 0 6px 0 #c8202a, 0 10px 30px rgba(0,0,0,.6); transform: rotate(-3deg); display: inline-block; animation: wob 3.2s ease-in-out infinite; }
+  #logo h1 span { color: #ffd23f; display: inline-block; animation: q 1.6s ease-in-out infinite; }
+  @keyframes wob { 50% { transform: rotate(2deg) scale(1.03); } }
+  @keyframes q { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(18deg) translateY(-6px); } }
+  #logo p { margin: 18px 0 0; font-size: 15px; letter-spacing: .25em; text-transform: uppercase; color: #ddd; text-shadow: 0 2px 8px #000; }
+  #maps { display: grid; grid-template-columns: repeat(5, minmax(150px, 210px)); gap: 14px; }
+  .card { background: rgba(18,18,22,.78); border: 2px solid rgba(255,255,255,.12); border-radius: 14px; padding: 16px 14px 14px; cursor: pointer; text-align: left; color: inherit; font: inherit;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); transition: transform .15s, border-color .15s, background .15s; }
+  .card:hover, .card.sel { transform: translateY(-6px) rotate(-1deg); border-color: #ffd23f; background: rgba(30,28,20,.85); }
+  .card .n { font-size: 11px; color: #ffd23f; font-weight: 800; letter-spacing: .2em; }
+  .card h3 { margin: 6px 0 6px; font-size: 20px; font-weight: 800; }
+  .card .s { font-size: 12px; color: #aaa; line-height: 1.35; min-height: 32px; }
+  .card .st { margin-top: 10px; font-size: 13px; color: #ffd23f; letter-spacing: .1em; }
+  .card .st i { font-style: normal; color: #555; }
+  #tkeys { margin-top: 16px; font-size: 12px; color: #aaa; letter-spacing: .08em; text-align: center; line-height: 1.8; text-shadow: 0 1px 6px #000; }
+  kbd { font: inherit; font-weight: 700; color: #fff; border: 1px solid #666; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; margin: 0 1px; background: rgba(0,0,0,.35); }
+
+  /* ---- HUD ---- */
+  .hud { position: fixed; pointer-events: none; opacity: 0; transition: opacity .5s; text-shadow: 0 2px 8px rgba(0,0,0,.8); }
+  body.playing .hud { opacity: 1; }
+  #score { left: 24px; top: 20px; }
+  #score .map { font-size: 13px; letter-spacing: .2em; text-transform: uppercase; color: #ddd; }
+  #score .pts { font-size: 40px; font-weight: 900; color: #fff; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  #score .pts small { font-size: 14px; color: #ffd23f; font-weight: 800; letter-spacing: .15em; margin-left: 6px; }
+  #combo { font-size: 18px; font-weight: 900; color: #ffd23f; opacity: 0; transition: opacity .2s; }
+  #combo.on { opacity: 1; }
+  #tasks { right: 22px; top: 20px; width: 300px; background: rgba(10,10,14,.5); border-radius: 12px; padding: 12px 14px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  #tasks h4 { margin: 0 0 8px; font-size: 11px; letter-spacing: .25em; color: #ffd23f; text-transform: uppercase; display: flex; justify-content: space-between; }
+  #tasks .t { font-size: 13.5px; line-height: 1.35; margin: 6px 0; display: flex; gap: 8px; color: #eee; }
+  #tasks .t b { flex: 0 0 18px; height: 18px; border: 2px solid #777; border-radius: 5px; display: grid; place-content: center; font-size: 12px; }
+  #tasks .t.done { color: #8a8a8a; text-decoration: line-through; }
+  #tasks .t.done b { background: #3ccf6e; border-color: #3ccf6e; color: #fff; }
+  #tasks .t .p { color: #ffd23f; margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; }
+  #help { left: 24px; bottom: 20px; font-size: 12.5px; color: #ddd; line-height: 1.95; }
+  #help.fade { opacity: 0 !important; transition: opacity 2.5s; }
+  #bodyname { right: 24px; bottom: 20px; text-align: right; font-size: 12px; color: #ccc; letter-spacing: .1em; line-height: 1.7; }
+  #bodyname b { font-size: 18px; color: #fff; letter-spacing: .02em; }
+  #saved { right: 24px; bottom: 76px; font-size: 11px; letter-spacing: .35em; color: #ccc; opacity: 0 !important; }
+  #saved.show { animation: flash 2.2s; }
+  @keyframes flash { 15%, 70% { opacity: 1; } }
+  #banner { position: fixed; left: 0; right: 0; top: 20vh; text-align: center; pointer-events: none; z-index: 4; opacity: 0; transition: opacity .35s, transform .35s; transform: scale(.9); }
+  #banner.show { opacity: 1; transform: scale(1); }
+  #banner h2 { margin: 0; font-size: clamp(30px, 4.5vw, 62px); font-weight: 900; color: #fff; text-shadow: 0 4px 0 #c8202a, 0 8px 24px rgba(0,0,0,.6); }
+  #banner p { margin: 8px 0 0; font-size: 15px; letter-spacing: .15em; color: #ffd23f; text-transform: uppercase; text-shadow: 0 2px 8px #000; }
+  #pops, #bubbles { position: fixed; inset: 0; pointer-events: none; z-index: 3; overflow: hidden; }
+  .pop { position: absolute; transform: translate(-50%, -50%); font-weight: 900; font-size: 22px; color: #fff; white-space: nowrap; text-shadow: 0 2px 0 #c8202a, 0 3px 10px rgba(0,0,0,.7); animation: rise 1.3s ease-out forwards; }
+  .pop.big { font-size: 46px; color: #ffd23f; text-shadow: 0 4px 0 #8a1218, 0 6px 16px rgba(0,0,0,.8); animation: boom 1.2s ease-out forwards; }
+  @keyframes rise { 0% { opacity: 0; margin-top: 10px; } 12% { opacity: 1; } 100% { opacity: 0; margin-top: -70px; } }
+  @keyframes boom { 0% { opacity: 0; transform: translate(-50%,-50%) scale(.3) rotate(-12deg); } 18% { opacity: 1; transform: translate(-50%,-50%) scale(1.15) rotate(4deg); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%,-90%) scale(1) rotate(-3deg); } }
+  .bub { position: absolute; transform: translate(-50%, -100%); background: #fff; color: #111; font-size: 14px; font-weight: 700; padding: 7px 11px; border-radius: 12px; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+  .bub:after { content: ''; position: absolute; left: 50%; bottom: -7px; margin-left: -7px; border: 7px solid transparent; border-top-color: #fff; border-bottom: 0; }
+  .bub i { display: block; font-style: normal; font-size: 10px; letter-spacing: .12em; color: #888; text-transform: uppercase; margin-bottom: 1px; }
+
+  /* ---- panels ---- */
+  .overlay { position: fixed; inset: 0; display: none; place-content: center; background: rgba(0,0,0,.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 8; }
+  .overlay.show { display: grid; }
+  .panel { width: 380px; text-align: center; background: rgba(20,20,26,.92); border-radius: 18px; padding: 26px 28px; border: 1px solid rgba(255,255,255,.08); }
+  .panel h2 { margin: 0 0 18px; font-size: 30px; font-weight: 900; }
+  .panel button, #bodyp button { display: block; width: 100%; margin: 8px 0; padding: 12px; background: #2a2a33; border: 0; color: #fff; font: inherit; font-size: 15px; font-weight: 700; border-radius: 10px; cursor: pointer; }
+  .panel button:hover, #bodyp button:hover { background: #3a3a46; }
+  .panel button.main { background: #ffd23f; color: #111; }
+  .panel label { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; color: #bbb; margin: 12px 0; }
+  .panel input[type=range] { width: 170px; accent-color: #ffd23f; }
+  .panel select { background: #111; color: #ddd; border: 1px solid #3c3934; font: inherit; font-size: 13px; padding: 4px 8px; border-radius: 6px; }
+  .panel .keys { margin-top: 14px; font-size: 11.5px; color: #888; line-height: 1.9; }
+  #bodyp { position: fixed; left: 20px; top: 50%; transform: translateY(-50%); width: 320px; background: rgba(20,20,26,.9); border-radius: 18px; padding: 18px 20px; z-index: 7; display: none; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  #bodyp.show { display: block; }
+  #bodyp h2 { margin: 0 0 10px; font-size: 22px; font-weight: 900; }
+  #bodyp .pre { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+  #bodyp .pre button { margin: 0; padding: 8px; font-size: 12.5px; }
+  #bodyp label { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; color: #ccc; margin: 7px 0; gap: 8px; }
+  #bodyp label span { width: 70px; }
+  #bodyp label em { width: 38px; text-align: right; font-style: normal; color: #ffd23f; font-variant-numeric: tabular-nums; }
+  #bodyp input[type=range] { flex: 1; accent-color: #ffd23f; }
+  #bodyp .hint { font-size: 11px; color: #888; margin-top: 8px; text-align: center; }
+  #done { position: fixed; inset: 0; display: none; place-content: center; z-index: 9; background: rgba(0,0,0,.5); }
+  #done.show { display: grid; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="load"><div class="bar"><div id="loadbar"></div></div><div id="loadtext">loading a normal man</div></div>
+<div id="fade"><span id="fadetext"></span></div>
+
+<div id="title">
+  <div id="logo"><h1>What<span>-</span>simulator<span>?</span></h1><p>you are a human. technically.</p></div>
+  <div id="maps"></div>
+  <div id="tkeys">
+    <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move &nbsp; <kbd>Space</kbd> jump &nbsp; <kbd>E</kbd>/click slap &nbsp; <kbd>R</kbd> flop &nbsp; <kbd>Q</kbd> dance &nbsp; <kbd>F</kbd> WHAT? &nbsp; hold <kbd>N</kbd> neck &nbsp; <kbd>H</kbd> honk<br>
+    pick a place &nbsp;·&nbsp; <kbd>1</kbd>–<kbd>5</kbd> or click
+  </div>
+</div>
+
+<div class="hud" id="score"><div class="map" id="mapname"></div><div class="pts"><span id="pts">0</span><small>WHATS</small></div><div id="combo"></div></div>
+<div class="hud" id="tasks"><h4><span>Things to do</span><span id="tcount"></span></h4><div id="tlist"></div></div>
+<div class="hud" id="help">
+  <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move &nbsp;<kbd>Shift</kbd> sprint &nbsp;<kbd>Space</kbd> jump</div>
+  <div><kbd>E</kbd> / click slap &nbsp;<kbd>R</kbd> flop (while running = dive)</div>
+  <div><kbd>Q</kbd> dance &nbsp;<kbd>H</kbd> honk &nbsp;hold <kbd>N</kbd> stretch neck</div>
+  <div><kbd>F</kbd> WHAT? (new body) &nbsp;<kbd>B</kbd> body &nbsp;<kbd>M</kbd> maps &nbsp;<kbd>P</kbd> pause</div>
+  <div>drag to look round &nbsp;·&nbsp; scroll to zoom</div>
+</div>
+<div class="hud" id="bodyname"><div>you are</div><b id="bname">Gary</b></div>
+<div class="hud" id="saved">SAVED</div>
+<div id="banner"><h2 id="bt"></h2><p id="bs"></p></div>
+<div id="pops"></div><div id="bubbles"></div>
+
+<div id="bodyp">
+  <h2>Body</h2>
+  <div class="pre" id="presets"></div>
+  <div id="sliders"></div>
+  <button id="brandom">WHAT? (random) &nbsp;<kbd>F</kbd></button>
+  <div class="hint"><kbd>B</kbd> to close · it changes while you play</div>
+</div>
+
+<div class="overlay" id="pause"><div class="panel">
+  <h2>Paused</h2>
+  <button id="resume" class="main">Resume</button>
+  <button id="pmaps">Maps</button>
+  <button id="pbody">Body</button>
+  <label>Music <input id="vmusic" type="range" min="0" max="1" step="0.05"></label>
+  <label>Sound <input id="vsfx" type="range" min="0" max="1" step="0.05"></label>
+  <label>Quality <select id="vq"><option value="0">Low</option><option value="1">Medium</option><option value="2">High</option><option value="3">Ultra</option></select></label>
+  <button id="totitle">Back to title</button>
+  <div class="keys">WASD move · Shift sprint · Space jump · E / click slap<br>R flop · Q dance · H honk · hold N neck · F WHAT?<br>B body · M maps · V camera behind · P / Esc pause</div>
+</div></div>
+
+<div id="done" class="overlay"><div class="panel">
+  <h2 id="dtitle">Map complete!</h2>
+  <p id="dtext" style="color:#bbb;line-height:1.5"></p>
+  <button id="dnext" class="main">Next map</button>
+  <button id="dstay">Keep messing about</button>
+</div></div>
+
+<script type="importmap">{ "imports": { "three": "./three/three.module.js", "three/addons/": "./three/addons/" } }</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

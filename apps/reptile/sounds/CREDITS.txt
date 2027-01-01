@@ -1,0 +1,11 @@
+Sound recordings used in Reptile-Seek — all CC0 (public domain), from OpenGameArt.org:
+- "Forest Ambience" by TinyWorlds — amb_forest
+- "Ambient Bird Sounds" by isaiah658 — amb_birds
+- "Crickets Ambient Noise (Loopable)" by wolfgang — amb_crickets
+- "Park Ambiences" by Thimras — amb_water, amb_wind
+- "Bird, cricket, frog and mosquito sounds" by AJ — bird_0, bird_1, frog_s
+- "Bird chirping sounds" by syncopika — bird_2
+- "Frog croaks" and "Ribbit frog sounds" by ezduzziteh — croak_*, ribbit_*
+- "40 CC0 water / splash / slime SFX" by rubberduck — splash_*, slurp_*, bubble_0, loop_water
+- "7 eating crunches" — crunch_*
+Music is generated live by the game.

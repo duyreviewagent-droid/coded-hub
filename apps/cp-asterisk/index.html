@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-asterisk", "home": "/coded-hub/", "apps": [{"id": "cp-asterisk", "pad": null}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>*</title>
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="ast" viewBox="-100 -100 200 200">
+      <g stroke-linecap="round" stroke-width="30" fill="none">
+        <path d="M0 -78 C 4 -30, -3 30, 0 78"/>
+        <path d="M-68 -39 C -25 -14, 22 16, 68 39"/>
+        <path d="M-68 39 C -22 13, 26 -17, 68 -39"/>
+      </g>
+    </symbol>
+  </defs>
+</svg>
+
+<!-- ======================= TITLE ======================= -->
+<section id="title" class="screen">
+  <div class="title-card paper">
+    <div class="logo">
+      <svg class="logo-shadow"><use href="#ast"/></svg>
+      <svg class="logo-ink"><use href="#ast"/></svg>
+    </div>
+    <p class="tagline">draw anything &nbsp;·&nbsp; <b>✱</b> shows you a drawing &nbsp;·&nbsp; redraw it from memory</p>
+    <label class="name-row">your name <input id="name" maxlength="14" autocomplete="off" spellcheck="false" placeholder="ARTIST"></label>
+    <button id="solo" class="btn big primary">PLAY SOLO</button>
+    <div class="cpu-row">
+      <span>CPU artists in solo:</span>
+      <div class="chips" id="soloCpus">
+        <button data-n="0">none</button><button data-n="1">1</button><button data-n="3">3</button><button data-n="5">5</button><button data-n="7">7</button>
+      </div>
+    </div>
+    <div class="divider"><span>ONLINE · optional</span></div>
+    <div class="online-row">
+      <button id="quick" class="btn">QUICK PLAY</button>
+      <button id="create" class="btn">CREATE LOBBY</button>
+      <form id="joinForm" class="join"><input id="code" maxlength="4" placeholder="CODE" autocomplete="off" spellcheck="false"><button class="btn">JOIN</button></form>
+    </div>
+    <div id="netStatus" class="net-status"></div>
+    <ol class="how">
+      <li><b>1</b> Draw anything you like.</li>
+      <li><b>2</b> A big <b>✱</b> appears and shows you someone's drawing for a few seconds.</li>
+      <li><b>3</b> It disappears. Redraw it from memory. The closer, the more points.</li>
+      <li><b>4</b> Your redraw is what the next person sees. Watch the chains fall apart at the end.</li>
+    </ol>
+    <div id="stats" class="stats"></div>
+  </div>
+</section>
+
+<!-- ======================= LOBBY ======================= -->
+<section id="lobby" class="screen hidden">
+  <div class="lobby-wrap">
+    <div class="paper lobby-main">
+      <div class="lobby-head">
+        <div><div class="small">LOBBY CODE</div><div id="lobbyCode" class="code-big">----</div></div>
+        <div class="lobby-head-btns"><button id="invite" class="btn small">COPY INVITE</button><button id="leaveLobby" class="btn small ghost">LEAVE</button></div>
+      </div>
+      <ul id="lobbyPlayers" class="players"></ul>
+      <div class="lobby-actions">
+        <button id="addCpu" class="btn small">+ ADD CPU ARTIST</button>
+        <span id="lobbyCount" class="small"></span>
+      </div>
+      <div id="settings" class="settings"></div>
+      <button id="start" class="btn big primary">START</button>
+      <div id="waitHost" class="small center">Waiting for the host to start…</div>
+    </div>
+    <div class="paper chat-box">
+      <div class="small">CHAT</div>
+      <div class="chat-log" id="lobbyChat"></div>
+      <form class="chat-form"><input maxlength="140" placeholder="say something…" autocomplete="off"></form>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= GAME ======================= -->
+<section id="game" class="screen hidden">
+  <header class="topbar">
+    <div class="phase"><div id="phaseTitle">DRAW ANYTHING</div><div id="phaseHint" class="hint"></div></div>
+    <div id="hopDots" class="hop-dots"></div>
+    <div class="timer"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" class="track"/><circle cx="22" cy="22" r="19" id="timerArc" class="arc"/></svg><span id="timerNum">60</span></div>
+  </header>
+  <div class="table">
+    <aside class="tools paper">
+      <div class="swatches" id="swatches"></div>
+      <div class="sizes" id="sizes"></div>
+      <div class="tool-row">
+        <button id="toolEraser" class="tool" title="Eraser (E)">⌫<small>eraser</small></button>
+        <button id="toolUndo" class="tool" title="Undo (⌘Z)">↶<small>undo</small></button>
+        <button id="toolClear" class="tool" title="Clear">✕<small>clear</small></button>
+      </div>
+    </aside>
+    <div class="board">
+      <div class="sheet" id="sheet">
+        <canvas id="pad"></canvas>
+        <canvas id="peek" class="hidden"></canvas>
+        <div id="peekLabel" class="peek-label hidden"></div>
+        <div id="peekBar" class="peek-bar hidden"><i></i></div>
+        <div id="waitBox" class="wait-box hidden">
+          <div id="waitText">Waiting for the others…</div>
+          <button id="keepDrawing" class="btn small ghost">KEEP DRAWING</button>
+        </div>
+        <div id="specBox" class="wait-box hidden"><div>This round already started. You're watching — you'll play next round.</div></div>
+      </div>
+      <div class="board-foot">
+        <button id="idea" class="idea"></button>
+        <button id="done" class="btn primary">DONE ✓</button>
+      </div>
+    </div>
+    <aside class="side paper">
+      <ul id="gamePlayers" class="players mini"></ul>
+      <div class="chat-log" id="gameChat"></div>
+      <form class="chat-form"><input maxlength="140" placeholder="chat…" autocomplete="off"></form>
+      <button id="quitGame" class="btn small ghost">QUIT</button>
+    </aside>
+  </div>
+</section>
+
+<!-- ======================= REVEAL ======================= -->
+<section id="reveal" class="screen hidden">
+  <header class="reveal-head">
+    <h1>the chains</h1>
+    <div class="reveal-btns">
+      <button id="skipReveal" class="btn small ghost">SHOW ALL</button>
+      <button id="again" class="btn primary">PLAY AGAIN</button>
+      <button id="toLobby" class="btn">LOBBY</button>
+      <button id="toMenu" class="btn ghost">MENU</button>
+    </div>
+  </header>
+  <div class="reveal-body">
+    <div id="chains" class="chains"></div>
+    <aside id="standings" class="paper standings"></aside>
+  </div>
+</section>
+
+<!-- ✱ overlay -->
+<div id="starFx" class="star-fx hidden">
+  <svg class="star-big"><use href="#ast"/></svg>
+  <div class="star-text"><div id="starLine1"></div><div id="starLine2"></div></div>
+</div>
+<div id="zoom" class="zoom hidden"><div class="zoom-card paper"><canvas id="zoomCanvas" width="800" height="600"></canvas><div id="zoomCap"></div></div></div>
+
+<div class="sound">
+  <button id="mute" title="Mute (M)">🔊</button>
+  <div class="sound-pop paper">
+    <label>music <input type="range" id="volMusic" min="0" max="1" step="0.05"></label>
+    <label>sounds <input type="range" id="volSfx" min="0" max="1" step="0.05"></label>
+  </div>
+</div>
+<div id="toast" class="toast"></div>
+<div id="saved" class="saved">SAVED</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

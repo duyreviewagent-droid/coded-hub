@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "reptile", "home": "/coded-hub/", "apps": [{"id": "reptile", "pad": {"left": "wasd", "right": "arrows", "buttons": [["Space", "JUMP"], ["ShiftLeft", "RUN", "hold"], ["Enter", "OK"], ["Escape", "MENU"]]}}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reptile-Seek</title>
+<style>
+:root { --ui: 1; --accent: #c8e06a; --warn: #ff4a3a; --panel: rgba(12, 20, 12, .78); --text: #eef3e2; --muted: #a9b79a; --font: "Avenir Next", "Segoe UI", system-ui, sans-serif; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0a120c; color: var(--text); font-family: var(--font); user-select: none; -webkit-user-select: none; }
+body.dys { --font: "Verdana", "Tahoma", sans-serif; letter-spacing: .03em; word-spacing: .1em; }
+canvas#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+.screen { position: fixed; inset: 0; display: none; z-index: 10; }
+.screen.on { display: flex; }
+button, .btn { font: inherit; font-size: calc(17px * var(--ui)); color: var(--text); background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.18); border-radius: 12px; padding: .7em 1.3em; cursor: pointer; transition: background .15s, transform .15s, border-color .15s; }
+button:hover, button:focus-visible { background: rgba(200,224,106,.18); border-color: var(--accent); outline: none; transform: translateY(-1px); }
+button:focus-visible { box-shadow: 0 0 0 3px var(--accent); }
+button.primary { background: linear-gradient(180deg, #a7c94a, #6f9a2a); color: #0d1606; border: none; font-weight: 700; }
+button.primary:hover, button.primary:focus-visible { background: linear-gradient(180deg, #bfe05a, #82b032); }
+h1, h2, h3 { margin: 0; }
+.panel { background: var(--panel); border: 1px solid rgba(255,255,255,.12); border-radius: 18px; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); padding: 26px 30px; box-shadow: 0 20px 60px rgba(0,0,0,.4); }
+body.notrans .panel { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(10,16,10,.97); }
+
+/* loading */
+#load { align-items: center; justify-content: center; flex-direction: column; gap: 18px; background: radial-gradient(circle at 50% 40%, #1d3318, #070d07); z-index: 50; }
+#load .bar { width: min(420px, 70vw); height: 6px; border-radius: 3px; background: rgba(255,255,255,.12); overflow: hidden; }
+#load .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+#load .msg { color: var(--muted); font-size: calc(14px * var(--ui)); }
+#load .err { color: #ff8a7a; max-width: 600px; text-align: center; white-space: pre-wrap; font-size: 13px; }
+
+/* title */
+#title { align-items: center; justify-content: flex-start; padding-left: 7vw; background: linear-gradient(90deg, rgba(4,10,4,.82) 0%, rgba(4,10,4,.4) 45%, transparent 70%); }
+.logo { font-size: calc(64px * var(--ui)); font-weight: 800; letter-spacing: .02em; line-height: 1; text-shadow: 0 4px 30px rgba(0,0,0,.6); }
+.logo span { color: var(--accent); }
+.tag { color: var(--muted); font-size: calc(17px * var(--ui)); margin: 10px 0 34px; max-width: 430px; line-height: 1.45; }
+.menu { display: flex; flex-direction: column; gap: 12px; width: min(330px, 80vw); }
+.menu button { text-align: left; display: flex; justify-content: space-between; align-items: center; }
+.menu button kbd { opacity: .55; font-size: .8em; }
+.foot { position: fixed; bottom: 18px; left: 7vw; color: var(--muted); font-size: calc(12px * var(--ui)); }
+
+/* character select */
+#select { flex-direction: column; justify-content: flex-end; align-items: stretch; pointer-events: none; }
+#select > * { pointer-events: auto; }
+#select .top { position: absolute; top: 0; left: 0; right: 0; text-align: center; padding: 22px 0 40px; background: linear-gradient(180deg, rgba(4,10,4,.75), transparent); }
+#select .top h2 { font-size: calc(30px * var(--ui)); text-shadow: 0 2px 20px rgba(0,0,0,.7); }
+#select .top p { color: var(--muted); margin: 6px 0 0; font-size: calc(14px * var(--ui)); }
+.cards { display: flex; gap: 14px; justify-content: center; padding: 0 20px 18px; flex-wrap: wrap; }
+.card { width: 220px; text-align: left; padding: 14px 16px; border-radius: 16px; background: var(--panel); border: 2px solid transparent; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.card.sel { border-color: var(--accent); background: rgba(40,60,20,.85); }
+.card h3 { font-size: calc(19px * var(--ui)); }
+.card .sub { font-size: calc(11.5px * var(--ui)); color: var(--muted); font-style: italic; margin: 2px 0 6px; }
+.card .size { font-size: calc(12px * var(--ui)); color: var(--accent); font-weight: 700; }
+.card .blurb { font-size: calc(12.5px * var(--ui)); line-height: 1.4; margin: 6px 0; color: #d8e2c8; min-height: 52px; }
+.stat { display: grid; grid-template-columns: 62px 1fr; align-items: center; gap: 6px; font-size: calc(11px * var(--ui)); color: var(--muted); margin: 2px 0; }
+.stat b { display: block; height: 5px; border-radius: 3px; background: rgba(255,255,255,.1); position: relative; overflow: hidden; }
+.stat b i { position: absolute; inset: 0; width: 0; background: var(--accent); border-radius: 3px; }
+.selbar { display: flex; gap: 12px; justify-content: center; align-items: center; padding: 0 0 26px; }
+.selbar input { font: inherit; font-size: calc(16px * var(--ui)); padding: .65em 1em; border-radius: 12px; border: 1px solid rgba(255,255,255,.2); background: rgba(0,0,0,.45); color: var(--text); width: 210px; }
+
+/* settings */
+#settings, #pause, #mp, #help { align-items: center; justify-content: center; background: rgba(0,0,0,.35); z-index: 30; }
+.settings { width: min(760px, 94vw); max-height: 88vh; display: flex; flex-direction: column; }
+.tabs { display: flex; gap: 6px; margin: 14px 0 12px; flex-wrap: wrap; }
+.tabs button { padding: .45em 1em; font-size: calc(14px * var(--ui)); }
+.tabs button.on { background: rgba(200,224,106,.25); border-color: var(--accent); }
+.opts { overflow-y: auto; padding-right: 6px; flex: 1; }
+.opt { display: grid; grid-template-columns: 1fr 260px; align-items: center; gap: 12px; padding: 10px 2px; border-bottom: 1px solid rgba(255,255,255,.07); font-size: calc(15px * var(--ui)); }
+.opt small { display: block; color: var(--muted); font-size: calc(12px * var(--ui)); margin-top: 2px; }
+.opt input[type=range] { width: 100%; accent-color: var(--accent); }
+.opt select { font: inherit; font-size: calc(14px * var(--ui)); background: #1a2616; color: var(--text); border: 1px solid rgba(255,255,255,.2); border-radius: 8px; padding: .35em .6em; }
+.opt .tog { justify-self: end; width: 52px; height: 28px; border-radius: 14px; padding: 0; position: relative; background: rgba(255,255,255,.12); }
+.opt .tog::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #ddd; transition: left .15s; }
+.opt .tog.on { background: var(--accent); } .opt .tog.on::after { left: 27px; background: #0d1606; }
+.opt .val { color: var(--muted); font-size: calc(12px * var(--ui)); text-align: right; }
+.row { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+
+/* HUD */
+#hud { pointer-events: none; z-index: 5; display: none; }
+#hud.on { display: block; }
+.hud-tl { position: fixed; top: 16px; left: 18px; display: flex; flex-direction: column; gap: 8px; }
+.chip { background: rgba(8,14,8,.62); border: 1px solid rgba(255,255,255,.12); border-radius: 12px; padding: 8px 12px; font-size: calc(14px * var(--ui)); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+body.hc .chip, body.hc .cap, body.hc .hint { background: #000; border: 2px solid #fff; color: #fff; }
+.score { font-size: calc(22px * var(--ui)); font-weight: 800; }
+.score small { font-size: .55em; color: var(--muted); font-weight: 600; margin-left: 4px; }
+.hp { width: 190px; }
+.hp b { display: block; height: 8px; border-radius: 4px; background: rgba(255,255,255,.15); overflow: hidden; margin-top: 5px; }
+.hp b i { display: block; height: 100%; background: linear-gradient(90deg, #8fd14f, #c8e06a); transition: width .2s; }
+.hp.low b i { background: linear-gradient(90deg, #ff4a3a, #ff8a4a); }
+.hud-tc { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); text-align: center; }
+.hud-tc .chip { font-size: calc(15px * var(--ui)); }
+.hud-tc .chip.warn { border-color: var(--warn); color: #ffd6d0; }
+#minimap { position: fixed; top: 14px; right: 14px; width: calc(170px * var(--ui)); height: calc(170px * var(--ui)); border-radius: 50%; border: 2px solid rgba(255,255,255,.25); background: rgba(8,14,8,.55); }
+.hint { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); font-size: calc(12.5px * var(--ui)); color: #d8e2c8; background: rgba(8,14,8,.5); padding: 6px 12px; border-radius: 10px; white-space: nowrap; }
+.hint b { color: var(--accent); }
+#caps { position: fixed; bottom: 70px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column-reverse; align-items: center; gap: 6px; }
+.cap { background: rgba(0,0,0,.72); color: #fff; padding: 5px 12px; border-radius: 8px; font-size: calc(var(--capsize, 16px) * var(--ui)); display: flex; align-items: center; gap: 8px; transition: opacity .4s; }
+.cap .ar { display: inline-block; font-weight: 800; color: var(--accent); }
+#toasts { position: fixed; top: 80px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.toast { background: rgba(10,18,10,.8); border: 1px solid var(--accent); color: var(--text); padding: 8px 16px; border-radius: 12px; font-size: calc(15px * var(--ui)); transition: opacity .5s, transform .5s; }
+#vignette { position: fixed; inset: 0; pointer-events: none; box-shadow: inset 0 0 180px 40px rgba(255,30,20,.0); transition: box-shadow .3s; z-index: 4; }
+#sense { position: fixed; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; z-index: 6; display: none; }
+#sense i { position: absolute; left: -16px; top: -16px; width: 32px; height: 32px; border-radius: 50%; border: 3px solid var(--accent); box-shadow: 0 0 12px var(--accent); animation: pulse 1s infinite; }
+#sense.off i { border-style: dashed; }
+#sense span { position: absolute; left: -40px; top: 20px; width: 80px; text-align: center; font-size: 12px; font-weight: 700; color: var(--accent); text-shadow: 0 1px 4px #000; }
+@keyframes pulse { 50% { transform: scale(1.25); opacity: .6; } }
+body.rm #sense i { animation: none; }
+#cross { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: rgba(255,255,255,.6); pointer-events: none; display: none; z-index: 6; }
+#fps { position: fixed; bottom: 6px; right: 10px; font: 11px monospace; color: #9f9; z-index: 9; display: none; }
+#tags { position: fixed; inset: 0; pointer-events: none; z-index: 4; }
+.ntag { position: absolute; transform: translate(-50%, -100%); font-size: calc(13px * var(--ui)); font-weight: 700; color: #fff; text-shadow: 0 1px 4px #000; white-space: nowrap; background: rgba(0,0,0,.35); padding: 2px 8px; border-radius: 8px; }
+#board { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); min-width: 380px; display: none; z-index: 20; }
+#board.on { display: block; }
+#board table { width: 100%; border-collapse: collapse; font-size: calc(15px * var(--ui)); }
+#board td { padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,.08); }
+#chat { position: fixed; left: 16px; bottom: 54px; width: 340px; display: none; flex-direction: column; gap: 4px; pointer-events: auto; z-index: 8; }
+#chat.on { display: flex; }
+#chat .log { display: flex; flex-direction: column; gap: 3px; font-size: calc(13px * var(--ui)); text-shadow: 0 1px 3px #000; max-height: 180px; overflow: hidden; }
+#chat input { font: inherit; font-size: calc(14px * var(--ui)); padding: 7px 10px; border-radius: 8px; border: 1px solid var(--accent); background: rgba(0,0,0,.7); color: #fff; display: none; }
+#chat.typing input { display: block; }
+#death { align-items: center; justify-content: center; flex-direction: column; gap: 14px; background: radial-gradient(circle, rgba(60,0,0,.35), rgba(0,0,0,.75)); z-index: 25; text-align: center; }
+#death h2 { font-size: calc(40px * var(--ui)); }
+.code { font-size: calc(36px * var(--ui)); font-weight: 800; letter-spacing: .2em; color: var(--accent); }
+.mpgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 14px; }
+.mpgrid input { font: inherit; font-size: calc(20px * var(--ui)); text-transform: uppercase; letter-spacing: .2em; padding: .5em .7em; border-radius: 10px; border: 1px solid rgba(255,255,255,.25); background: rgba(0,0,0,.4); color: var(--text); width: 100%; margin-bottom: 10px; }
+.muted { color: var(--muted); font-size: calc(13px * var(--ui)); line-height: 1.5; }
+.keys { display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; font-size: calc(14px * var(--ui)); margin-top: 12px; }
+.keys kbd { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); border-radius: 6px; padding: 1px 7px; font-family: inherit; font-weight: 700; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>
+<script type="importmap">{ "imports": { "three": "./three/three.module.js", "three/addons/": "./three/addons/" } }</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="sr-live" class="sr" aria-live="polite"></div>
+
+<div id="load" class="screen on" role="status"><div class="logo">Reptile<span>-Seek</span></div><div class="bar"><i></i></div><div class="msg">Growing the rainforest…</div><div class="err"></div></div>
+
+<div id="title" class="screen">
+  <div>
+    <div class="logo">Reptile<span>-Seek</span></div>
+    <div class="tag">Be a lizard, a frog, a chameleon or a Komodo dragon — at real size — and seek food in a living rainforest before the red boundary closes in.</div>
+    <div class="menu" role="menu">
+      <button class="primary" data-go="play">Play <kbd>Enter</kbd></button>
+      <button data-go="mp">Multiplayer</button>
+      <button data-go="settings">Settings</button>
+      <button data-go="access">Accessibility</button>
+      <button data-go="help">How to play</button>
+    </div>
+  </div>
+  <div class="foot">Nature recordings: CC0 from OpenGameArt.org · music made live by the game</div>
+</div>
+
+<div id="select" class="screen">
+  <div class="top"><h2>Pick your reptile</h2><p>← → to choose · drag to turn · Enter to start · shown at real size</p></div>
+  <div class="cards" id="cards" role="listbox" aria-label="Characters"></div>
+  <div class="selbar"><button data-go="back">Back</button><input id="pname" maxlength="18" placeholder="Your name" aria-label="Your name"><button class="primary" id="startBtn">Start</button></div>
+</div>
+
+<div id="settings" class="screen"><div class="panel settings" role="dialog" aria-label="Settings">
+  <h2 id="setTitle">Settings</h2>
+  <div class="tabs" id="setTabs"></div>
+  <div class="opts" id="setOpts"></div>
+  <div class="row"><button id="setReset">Reset to defaults</button><button class="primary" id="setDone">Done</button></div>
+</div></div>
+
+<div id="help" class="screen"><div class="panel" style="width:min(640px,94vw)">
+  <h2>How to play</h2>
+  <p class="muted">You are a real-size reptile in a rainforest. Find food — insects for everyone, eggs in nests for the Komodo dragon (worth 3). Bugs flee if you rush at them: sneak up slowly. Stay inside the red box — it shrinks 8% every 2 minutes, and outside it you lose health.</p>
+  <div class="keys">
+    <kbd>W A S D</kbd><span>Walk (relative to the camera)</span>
+    <kbd>← → ↑ ↓</kbd><span>Look around (or drag with the mouse)</span>
+    <kbd>Shift</kbd><span>Run · <kbd>Alt</kbd> sneak</span>
+    <kbd>Space</kbd><span>Jump (the frog hops when it walks)</span>
+    <kbd>E</kbd> / click<span>Eat: tongue or bite — aims at the closest food in front</span>
+    <kbd>Q</kbd><span>Sense: show where the nearest food is</span>
+    <kbd>R</kbd><span>Special: dewlap display · croak · hiss · (chameleon) change colour</span>
+    <kbd>C</kbd><span>Chameleon: change colour</span>
+    <kbd>V</kbd><span>Switch camera: behind / close / eye view</span>
+    <kbd>Scroll</kbd><span>Zoom</span>
+    <kbd>T</kbd> · <kbd>Tab</kbd><span>Chat · scores (multiplayer)</span>
+    <kbd>Esc</kbd><span>Pause, settings</span>
+  </div>
+  <div class="row"><button class="primary" data-go="back">Got it</button></div>
+</div></div>
+
+<div id="mp" class="screen"><div class="panel" style="width:min(640px,94vw)">
+  <h2>Multiplayer</h2>
+  <p class="muted" id="mpNote">Play with friends over the internet — no server needed. One player hosts and shares the 5-letter code.</p>
+  <div class="mpgrid">
+    <div><h3 style="margin-bottom:8px">Host a game</h3><p class="muted">You pick your reptile next, then get a code to share.</p><button class="primary" id="mpHost">Host</button></div>
+    <div><h3 style="margin-bottom:8px">Join a game</h3><input id="mpCode" maxlength="5" placeholder="CODE" aria-label="Room code"><button class="primary" id="mpJoin">Join</button></div>
+  </div>
+  <p class="muted" id="mpStatus" aria-live="polite"></p>
+  <div class="row"><button data-go="back">Back</button></div>
+</div></div>
+
+<div id="pause" class="screen"><div class="panel" style="width:min(380px,92vw)">
+  <h2>Paused</h2><p class="muted" id="pauseInfo"></p>
+  <div class="menu" style="width:100%;margin-top:12px">
+    <button class="primary" id="resume">Resume</button>
+    <button data-go="settings">Settings</button>
+    <button data-go="access">Accessibility</button>
+    <button data-go="help">How to play</button>
+    <button id="toSelect">Change reptile</button>
+    <button id="toTitle">Quit to title</button>
+  </div>
+</div></div>
+
+<div id="death" class="screen"><h2>The boundary caught you</h2><p class="muted" id="deathInfo"></p><button class="primary" id="respawn">Respawn inside the box</button></div>
+
+<div id="hud">
+  <div class="hud-tl">
+    <div class="chip score" id="score">0<small>food</small></div>
+    <div class="chip hp" id="hp">Health<b><i style="width:100%"></i></b></div>
+    <div class="chip" id="species"></div>
+  </div>
+  <div class="hud-tc"><div class="chip" id="boxinfo"></div></div>
+  <canvas id="minimap" width="340" height="340" aria-hidden="true"></canvas>
+  <div class="hint" id="hint"></div>
+  <div id="caps" aria-live="polite"></div>
+  <div id="toasts"></div>
+</div>
+<div id="vignette"></div>
+<div id="sense"><i></i><span></span></div>
+<div id="cross"></div>
+<div id="tags"></div>
+<div id="board" class="panel"><h3 style="margin-bottom:8px">Scores</h3><table id="boardT"></table></div>
+<div id="chat"><div class="log" id="chatLog"></div><input id="chatIn" maxlength="140" placeholder="Say something… (Enter to send, Esc to cancel)"></div>
+<div id="fps"></div>
+
+<script>
+// show loading errors instead of a blank screen
+window.addEventListener('error', e => { const el = document.querySelector('#load .err'); if (el) el.textContent += (e.message || e) + '\n'; });
+window.addEventListener('unhandledrejection', e => { const el = document.querySelector('#load .err'); if (el) el.textContent += 'Error: ' + (e.reason && e.reason.message || e.reason) + '\n'; });
+</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

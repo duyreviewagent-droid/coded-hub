@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-impossiblepuzzles", "home": "/coded-hub/", "apps": [{"id": "cp-impossiblepuzzles", "pad": null}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Impossible Puzzles</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: #08080f; overflow: hidden; font-family: 'Georgia', serif; cursor: grab; }
+body.dragging { cursor: grabbing; }
+canvas { display: block; }
+#ui { position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:26px 40px;pointer-events:none;z-index:10; }
+#level-display { font-size:10px;letter-spacing:5px;text-transform:uppercase;color:rgba(180,160,255,.6); }
+#level-num { font-size:20px;display:block;margin-top:3px;color:rgba(210,190,255,.9);letter-spacing:2px; }
+#title-block { text-align:center; }
+#title { font-size:13px;letter-spacing:8px;text-transform:uppercase;color:rgba(180,160,255,.55); }
+#subtitle { font-size:10px;letter-spacing:3px;color:rgba(150,130,220,.35);margin-top:4px; }
+#hint-block { text-align:right; }
+#hint { font-size:10px;letter-spacing:3px;color:rgba(180,160,255,.4);text-transform:uppercase; }
+#connection-pct { font-size:20px;display:block;margin-top:3px;color:rgba(210,190,255,.9);letter-spacing:2px;text-align:right; }
+#message { position:fixed;bottom:86px;left:50%;transform:translateX(-50%);font-size:10px;letter-spacing:5px;text-transform:uppercase;color:rgba(200,180,255,.45);pointer-events:none;z-index:10;transition:opacity 1.8s;white-space:nowrap; }
+#saved-flash { position:fixed;bottom:18px;right:34px;font-size:9px;letter-spacing:4px;text-transform:uppercase;color:rgba(140,220,140,.75);opacity:0;transition:opacity 1.6s;pointer-events:none;z-index:20; }
+#progress-bar { position:fixed;bottom:0;left:0;right:0;height:2px;background:rgba(255,255,255,.04);z-index:10; }
+#progress-fill { height:100%;background:linear-gradient(90deg,#5533bb,#9977ee);transition:width .9s ease;width:0%; }
+#dots { position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:5px;align-items:center;z-index:10; }
+.dot { width:3px;height:3px;border-radius:50%;background:rgba(255,255,255,.1);transition:all .4s; }
+.dot.done { background:rgba(160,120,255,.65); }
+.dot.current { background:rgba(255,255,255,.85);width:5px;height:5px; }
+#overlay { position:fixed;inset:0;background:rgba(8,8,15,.97);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:100;transition:opacity 1.3s; }
+#overlay-title { font-size:50px;letter-spacing:14px;text-transform:uppercase;color:rgba(195,170,255,.95);margin-bottom:14px;font-weight:normal; }
+#overlay-sub { font-size:10px;letter-spacing:5px;color:rgba(255,255,255,.22);margin-bottom:65px; }
+#start-btn { border:1px solid rgba(170,145,255,.32);background:transparent;color:rgba(170,145,255,.7);padding:15px 50px;font-size:10px;letter-spacing:7px;text-transform:uppercase;cursor:pointer;font-family:'Georgia',serif;transition:all .4s; }
+#start-btn:hover { background:rgba(140,110,255,.1);border-color:rgba(170,145,255,.65);color:rgba(205,180,255,.9); }
+#flash { position:fixed;inset:0;pointer-events:none;z-index:50;background:rgba(150,100,255,0);transition:background .35s; }
+</style>
+</head>
+<body>
+<div id="ui">
+  <div id="level-display">Level<span id="level-num">01</span></div>
+  <div id="title-block"><div id="title">Impossible Puzzles</div><div id="subtitle">100 Levels · Impossible Geometry</div></div>
+  <div id="hint-block"><div id="hint">Connection</div><span id="connection-pct">0%</span></div>
+</div>
+<div id="message">Drag to rotate · Find the impossible angle</div>
+<div id="saved-flash">Saved</div>
+<div id="dots"></div>
+<div id="progress-bar"><div id="progress-fill"></div></div>
+<div id="flash"></div>
+<div id="overlay">
+  <div id="overlay-title">Impossible</div>
+  <div id="overlay-sub">100 Puzzles · Impossible Geometry · Piano Meditation</div>
+  <button id="start-btn">Begin Journey</button>
+</div>
+
+<script type="importmap">{"imports":{"three":"./_vendor/three@0.162.0/build/three.module.js","three/addons/":"./_vendor/three@0.162.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass }     from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass }     from 'three/addons/postprocessing/OutputPass.js';
+
+// ── AUDIO ─────────────────────────────────────────────────────────────────────
+let AC=null,MG=null;
+function initAudio(){
+  AC=new(window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.gain.value=0.33;
+  const rb=AC.createBuffer(2,AC.sampleRate*4,AC.sampleRate);
+  for(let c=0;c<2;c++){const d=rb.getChannelData(c);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2.5);}
+  const rv=AC.createConvolver();rv.buffer=rb;const rg=AC.createGain();rg.gain.value=0.5;
+  MG.connect(rg);rg.connect(rv);rv.connect(AC.destination);MG.connect(AC.destination);
+  scheduleMusic();
+}
+const PN=[130.81,146.83,164.81,196,220,261.63,293.66,329.63,392,440,523.25,587.33,659.25,784,880];
+function piano(f,t,dur,vol=0.15){
+  if(!AC)return;const o=AC.createOscillator(),o2=AC.createOscillator(),g=AC.createGain();
+  o.type='triangle';o.frequency.value=f;o2.type='sine';o2.frequency.value=f*2.003;
+  const g2=AC.createGain();g2.gain.value=0.1;o2.connect(g2);g2.connect(g);o.connect(g);g.connect(MG);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+0.012);
+  g.gain.setTargetAtTime(vol*0.5,t+0.07,0.11);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.start(t);o.stop(t+dur);o2.start(t);o2.stop(t+dur);
+}
+function scheduleMusic(){
+  if(!AC)return;const now=AC.currentTime,beat=2.3,root=PN[Math.floor(Math.random()*8)];
+  const ch=[root,root*1.25,root*1.5,root*2],steps=4+Math.floor(Math.random()*5);
+  for(let i=0;i<steps;i++)piano(ch[Math.floor(Math.random()*ch.length)],now+i*beat*(0.44+Math.random()*0.2),beat*1.3,0.09+Math.random()*0.09);
+  if(Math.random()<0.6)piano(root*0.5,now,beat*4,0.06);
+  if(Math.random()<0.4)piano(PN[10+Math.floor(Math.random()*5)],now+beat*(1+Math.random()*2),beat*0.8,0.04);
+  setTimeout(scheduleMusic,(steps*beat*0.48+beat*1.4)*820);
+}
+function sfx(t){
+  if(!AC)return;const n=AC.currentTime;
+  if(t==='connect')[440,523,659,784].forEach((f,i)=>piano(f,n+i*0.09,1.1,0.12));
+  if(t==='complete')[523,659,784,1047,1319].forEach((f,i)=>piano(f,n+i*0.07,2.0,0.16));
+  if(t==='disconnect')piano(200,n,0.3,0.05);
+}
+
+// ── RENDERER ──────────────────────────────────────────────────────────────────
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;
+document.body.appendChild(renderer.domElement);
+
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x08080f);scene.fog=new THREE.FogExp2(0x08080f,0.036);
+const CAM_POS=new THREE.Vector3(5.5,4.5,6.5);
+const camera=new THREE.PerspectiveCamera(46,innerWidth/innerHeight,0.1,200);
+camera.position.copy(CAM_POS);camera.lookAt(0,0,0);
+
+// The critical vector: direction FROM origin TOWARD camera.
+// When a shape's local "depth axis" points this direction, the impossible illusion is visible.
+const CAM_DIR=CAM_POS.clone().normalize(); // ≈ (0.571, 0.467, 0.675)
+
+scene.add(new THREE.AmbientLight(0x1a1030,0.55));
+const sun=new THREE.DirectionalLight(0xe8e0ff,2.4);sun.position.set(6,10,6);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-0.001;
+Object.assign(sun.shadow.camera,{near:0.5,far:60,left:-10,right:10,top:10,bottom:-10});scene.add(sun);
+const fill=new THREE.DirectionalLight(0x7733cc,0.5);fill.position.set(-6,-3,-5);scene.add(fill);
+const rim=new THREE.PointLight(0x4466ff,1.1,30);rim.position.set(-5,3,-5);scene.add(rim);
+
+const composer=new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene,camera));
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.45,0.5,0.78));
+composer.addPass(new OutputPass());
+
+// Stars
+(function(){const n=3000,pos=new Float32Array(n*3),col=new Float32Array(n*3);
+for(let i=0;i<n;i++){const r=65+Math.random()*40,t=Math.random()*Math.PI*2,p=Math.acos(2*Math.random()-1);
+pos[i*3]=r*Math.sin(p)*Math.cos(t);pos[i*3+1]=r*Math.sin(p)*Math.sin(t);pos[i*3+2]=r*Math.cos(p);
+const b=0.4+Math.random()*0.6;col[i*3]=b*(0.8+Math.random()*0.2);col[i*3+1]=b*(0.8+Math.random()*0.2);col[i*3+2]=b;}
+const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));
+scene.add(new THREE.Points(g,new THREE.PointsMaterial({size:0.07,vertexColors:true,transparent:true,opacity:0.75})));})();
+
+// ── SCENE OBJECTS ─────────────────────────────────────────────────────────────
+const shapeGroup=new THREE.Group();scene.add(shapeGroup);
+
+const ballMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.04,metalness:0.2,emissive:0x8888ff,emissiveIntensity:0.1});
+const ball=new THREE.Mesh(new THREE.SphereGeometry(0.155,64,64),ballMat);ball.castShadow=true;scene.add(ball);
+ball.add(new THREE.Mesh(new THREE.SphereGeometry(0.22,16,16),new THREE.MeshBasicMaterial({color:0x6677ff,transparent:true,opacity:0.07,side:THREE.BackSide})));
+
+const goalGrp=new THREE.Group();scene.add(goalGrp);
+const goalMat=new THREE.MeshStandardMaterial({color:0xffd060,roughness:0.07,metalness:0.95,emissive:0xffaa00,emissiveIntensity:0.3});
+const goalCrystal=new THREE.Mesh(new THREE.OctahedronGeometry(0.21),goalMat);goalGrp.add(goalCrystal);
+goalGrp.add(new THREE.Mesh(new THREE.SphereGeometry(0.3,16,16),new THREE.MeshBasicMaterial({color:0xffcc44,transparent:true,opacity:0.1,side:THREE.BackSide})));
+const goalRingMat=new THREE.MeshBasicMaterial({color:0xffcc44,transparent:true,opacity:0.6});
+goalGrp.add(new THREE.Mesh(new THREE.TorusGeometry(0.32,0.02,8,32),goalRingMat));
+
+const startGrp=new THREE.Group();scene.add(startGrp);
+startGrp.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.17),new THREE.MeshStandardMaterial({color:0x66aaff,roughness:0.07,metalness:0.9,emissive:0x2244ff,emissiveIntensity:0.4})));
+startGrp.add(new THREE.Mesh(new THREE.SphereGeometry(0.26,16,16),new THREE.MeshBasicMaterial({color:0x44aaff,transparent:true,opacity:0.09,side:THREE.BackSide})));
+
+const PCNT=60;
+const pGeo=new THREE.BufferGeometry();
+const pPos=new Float32Array(PCNT*3),pVel=new Float32Array(PCNT*3),pLife=new Float32Array(PCNT);
+pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));
+const pMat=new THREE.PointsMaterial({color:0xffcc44,size:0.13,transparent:true,opacity:0});
+scene.add(new THREE.Points(pGeo,pMat));let pActive=false;
+
+// ── GEOMETRY HELPERS ──────────────────────────────────────────────────────────
+
+// Arm that extends FULLY from A to B (reaches corner centres — corners cover overlap).
+// depthOffset shifts the arm along CAM_DIR to create the impossible depth layers.
+function addArm(group, A, B, T, depthOffset, mat) {
+  const dir=B.clone().sub(A).normalize();
+  const len=A.distanceTo(B);           // full distance — no gap at ends
+  if(len<0.01) return;
+  const center=A.clone().add(B).multiplyScalar(0.5).add(CAM_DIR.clone().multiplyScalar(depthOffset));
+  const m=new THREE.Mesh(new THREE.BoxGeometry(len,T,T),mat.clone());
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(1,0,0),dir);
+  m.position.copy(center);m.castShadow=m.receiveShadow=true;group.add(m);
+}
+
+// Impossible corner: a solid box whose long axis is the CAM_DIR (view direction).
+// From the magic angle only its square face is visible → looks like a solid corner.
+// From other angles it reveals itself as a pillar bridging two depth levels.
+// Cross-section is T+0.18 so it fully covers and overlaps the arm ends — no gaps.
+function addImpossibleCorner(group, V, depthA, depthB, T, mat) {
+  const d0=Math.min(depthA,depthB), d1=Math.max(depthA,depthB);
+  const span=d1-d0+T*1.6;             // extra span to swallow both arm ends
+  const crossT=T+0.18;                // wider than arms — caps arm ends cleanly
+  const center=V.clone().add(CAM_DIR.clone().multiplyScalar((d0+d1)*0.5));
+  const m=new THREE.Mesh(new THREE.BoxGeometry(crossT,crossT,span),mat.clone());
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),CAM_DIR);
+  m.position.copy(center);m.castShadow=m.receiveShadow=true;group.add(m);
+}
+
+// Add glowing track tube along a spline (added to shapeGroup so it rotates with shape)
+function addTrack(group,spline,col=0x9966ff){
+  group.add(new THREE.Mesh(new THREE.TubeGeometry(spline,80,0.034,8,false),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.5})));
+  group.add(new THREE.Mesh(new THREE.TubeGeometry(spline,80,0.011,6,false),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.3})));
+}
+
+// ── SHAPE BUILDERS ────────────────────────────────────────────────────────────
+// All shapes built so that at shapeGroup.rotation=(0,0,0) they appear as proper
+// impossible objects — the depth gaps between arms point exactly toward the camera.
+
+// Screen-space basis for the view from CAM_POS
+const SCR_RIGHT=new THREE.Vector3().crossVectors(CAM_DIR,new THREE.Vector3(0,1,0)).normalize();
+const SCR_UP=new THREE.Vector3().crossVectors(SCR_RIGHT,CAM_DIR).normalize();
+
+// ─── 1. PENROSE TRIANGLE ─────────────────────────────────────────────────────
+// Three arms at different depths; corners are impossible joints hidden from camera.
+function buildPenroseTriangle(group,variant){
+  const T=0.44, D=0.42;
+  const COLORS=[0xc4b0ec,0xaac8de,0xdcbcbc,0xb0d8b8,0xd8ccaa,0xd4c0fc,0xbad8ee,0xecdccc,0xc0e8c8,0xe8dcba,
+                0xb4a0dc,0x9ab8ce,0xcbacac,0xa0c8a8,0xc8bc9a,0xe4d0fc,0xcae8fe,0xfcecdc,0xd0f8d8,0xf8ecca];
+  const mat=()=>new THREE.MeshStandardMaterial({color:COLORS[variant%20],roughness:0.14,metalness:0.28,envMapIntensity:1.2});
+
+  // Equilateral triangle vertices on the plane perpendicular to CAM_DIR
+  const R=1.85+(variant%5)*0.05;
+  const VA=SCR_UP.clone().multiplyScalar(R);                                                          // top
+  const VB=SCR_RIGHT.clone().multiplyScalar(R*0.866).add(SCR_UP.clone().multiplyScalar(-R*0.5));     // bottom-right
+  const VC=SCR_RIGHT.clone().multiplyScalar(-R*0.866).add(SCR_UP.clone().multiplyScalar(-R*0.5));    // bottom-left
+
+  // Arms: A→B at depth 0, B→C at depth +D, C→A at depth -D
+  addArm(group,VA,VB,T, 0, mat());
+  addArm(group,VB,VC,T,+D, mat());
+  addArm(group,VC,VA,T,-D, mat());
+
+  // Impossible corners (the core of the illusion)
+  addImpossibleCorner(group,VA,-D, 0,T,mat()); // Junction of C→A and A→B
+  addImpossibleCorner(group,VB, 0,+D,T,mat()); // Junction of A→B and B→C
+  addImpossibleCorner(group,VC,+D,-D,T,mat()); // Junction of B→C and C→A (2D gap)
+
+  // Path along "top" face (SCR_UP offset)
+  const off=SCR_UP.clone().multiplyScalar(T*0.5+0.07);
+  const pathPoints=[
+    VA.clone().add(CAM_DIR.clone().multiplyScalar(-D)).add(off),
+    VB.clone().add(CAM_DIR.clone().multiplyScalar( 0)).add(off),
+    VC.clone().add(CAM_DIR.clone().multiplyScalar(+D)).add(off),
+    VA.clone().add(CAM_DIR.clone().multiplyScalar(-D)).add(off),
+  ];
+  return {pathPoints};
+}
+
+// ─── 2. IMPOSSIBLE CUBE ──────────────────────────────────────────────────────
+// Standard wireframe cube, but 4 corners have impossible depth joints so two
+// faces appear to be simultaneously in front of each other.
+function buildImpossibleCube(group,variant){
+  const T=0.26,H=2.4;
+  const COLORS=[0xb0c8e8,0xd5c2e8,0xc5e5b5,0xe5d5b0,0xd8b8c8,0xa0b8d8,0xc5b2d8,0xb5d5a5,0xd5c5a0,0xc8a8b8,
+                0xc0d8f8,0xe5d2f8,0xd5f5c5,0xf5e5c0,0xe8c8d8,0x90a8c8,0xb5a2c8,0xa5c595,0xc5b590,0xb898a8];
+  const mat=()=>new THREE.MeshStandardMaterial({color:COLORS[variant%20],roughness:0.15,metalness:0.30,envMapIntensity:1.1});
+  const h=H/2;
+
+  // 8 cube corners — front 4 at depth -D, back 4 at depth +D (along CAM_DIR)
+  const D=0.22;
+  const f=CAM_DIR.clone().multiplyScalar(-D); // front offset
+  const b=CAM_DIR.clone().multiplyScalar(+D); // back offset
+
+  // Local corner positions (on plane perpendicular to CAM_DIR, then offset by depth)
+  const R2=SCR_RIGHT.clone(), U2=SCR_UP.clone();
+  const corners=[
+    R2.clone().multiplyScalar(-h).add(U2.clone().multiplyScalar( h)).add(f), // 0 TL front
+    R2.clone().multiplyScalar( h).add(U2.clone().multiplyScalar( h)).add(f), // 1 TR front
+    R2.clone().multiplyScalar( h).add(U2.clone().multiplyScalar(-h)).add(f), // 2 BR front
+    R2.clone().multiplyScalar(-h).add(U2.clone().multiplyScalar(-h)).add(f), // 3 BL front
+    R2.clone().multiplyScalar(-h).add(U2.clone().multiplyScalar( h)).add(b), // 4 TL back
+    R2.clone().multiplyScalar( h).add(U2.clone().multiplyScalar( h)).add(b), // 5 TR back
+    R2.clone().multiplyScalar( h).add(U2.clone().multiplyScalar(-h)).add(b), // 6 BR back
+    R2.clone().multiplyScalar(-h).add(U2.clone().multiplyScalar(-h)).add(b), // 7 BL back
+  ];
+
+  // 12 cube edges — full length (corners overlap ends)
+  const EDGES=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+  EDGES.forEach(([a,b2])=>addArm(group,corners[a],corners[b2],T,0,mat()));
+
+  // Corner cubes drawn after edges so they cap the arm ends (T+0.14 → fully covers)
+  corners.forEach(c=>{
+    const m=new THREE.Mesh(new THREE.BoxGeometry(T+0.14,T+0.14,T+0.14),mat());
+    m.position.copy(c);m.castShadow=m.receiveShadow=true;group.add(m);
+  });
+
+  // Impossible joints at TL and BR (where front/back appear to cross impossibly)
+  addImpossibleCorner(group,R2.clone().multiplyScalar(-h).add(U2.clone().multiplyScalar( h)),-D,+D,T,mat());
+  addImpossibleCorner(group,R2.clone().multiplyScalar( h).add(U2.clone().multiplyScalar(-h)),-D,+D,T,mat());
+
+  const off=SCR_UP.clone().multiplyScalar(T*0.5+0.06);
+  const pathPoints=[
+    corners[0].clone().add(off),corners[1].clone().add(off),
+    corners[5].clone().add(off),corners[4].clone().add(off),
+    corners[0].clone().add(off),
+  ];
+  return {pathPoints};
+}
+
+// ─── 3. PENROSE STAIRCASE ─────────────────────────────────────────────────────
+// Circular staircase. The closing step bridges back to start height using a
+// depth-hidden impossible joint — visible from wrong angles, invisible from magic angle.
+function buildStaircase(group,variant){
+  const COLORS=[0xd0c0e8,0xbcd4d0,0xe0d0b8,0xbcc8e0,0xe0bcc8,0xc0b0d8,0xacc4c0,0xd0c0a8,0xacccd0,0xd0acb8,
+                0xe0d0f8,0xcce4e0,0xf0e0c8,0xccdce0,0xf0ccd8,0xb0a0c8,0x9cb4c0,0xc0b098,0x9cbcc0,0xc09ca8];
+  const mat=()=>new THREE.MeshStandardMaterial({color:COLORS[variant%20],roughness:0.18,metalness:0.22});
+  const STEPS=16,R=2.1,SW=0.88,SD=0.50,SH=0.22;
+  const rise=2.4,riseStep=rise/STEPS;
+  const pathPoints=[];
+
+  for(let i=0;i<STEPS;i++){
+    const t=i/STEPS, angle=t*Math.PI*2, y=t*rise-rise/2;
+    const cx=Math.cos(angle)*R, cz=Math.sin(angle)*R;
+
+    // Tread
+    const trd=new THREE.Mesh(new THREE.BoxGeometry(SW*(2*Math.PI*R/STEPS)*0.90,SH,SD),mat());
+    trd.position.set(cx,y,cz);trd.rotation.y=-angle;trd.castShadow=trd.receiveShadow=true;group.add(trd);
+
+    // Riser
+    const rsr=new THREE.Mesh(new THREE.BoxGeometry(SW*(2*Math.PI*R/STEPS)*0.90,riseStep*0.80,0.06),mat());
+    rsr.position.set(cx+Math.sin(angle)*(SD+0.06)*0.5, y-riseStep*0.5, cz-Math.cos(angle)*(SD+0.06)*0.5);
+    rsr.rotation.y=-angle;rsr.castShadow=rsr.receiveShadow=true;group.add(rsr);
+
+    // Inner post (every other step)
+    if(i%2===0){
+      const ph=y+rise/2;
+      const post=new THREE.Mesh(new THREE.BoxGeometry(0.07,ph,0.07),mat());
+      post.position.set(cx*0.42,ph/2-rise/2,cz*0.42);post.castShadow=true;group.add(post);
+    }
+    pathPoints.push(new THREE.Vector3(cx,y+SH/2+0.08,cz));
+  }
+
+  // Continuous outer handrail ring — makes all steps read as one solid connected object
+  const railR=R+SD*0.5+0.10, railT=0.09;
+  const railPts=[];
+  for(let i=0;i<=STEPS;i++){
+    const t=i/STEPS, angle=t*Math.PI*2;
+    const y=(i<STEPS)?(i/STEPS)*rise-rise/2 : pathPoints[0].y;
+    railPts.push(new THREE.Vector3(Math.cos(angle)*railR, y+SH/2+railT, Math.sin(angle)*railR));
+  }
+  const railSpline=new THREE.CatmullRomCurve3(railPts,false,'catmullrom',0.3);
+  const railGeo=new THREE.TubeGeometry(railSpline,STEPS*6,railT,8,false);
+  const railM=new THREE.Mesh(railGeo,mat());railM.castShadow=true;group.add(railM);
+
+  // Impossible depth connector hidden along CAM_DIR (bridges the height seam)
+  const last=pathPoints[STEPS-1];
+  const conn=new THREE.Mesh(new THREE.BoxGeometry(0.09,0.09,rise*1.08),mat());
+  conn.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),CAM_DIR);
+  conn.position.copy(last.clone().add(pathPoints[0]).multiplyScalar(0.5));
+  conn.castShadow=true;group.add(conn);
+
+  pathPoints.push(pathPoints[0].clone());
+  return {pathPoints};
+}
+
+// ─── 4. MÖBIUS RING ──────────────────────────────────────────────────────────
+// A real Möbius strip — one-sided surface with one edge. The ball rolls along
+// the single continuous edge. After one full loop it's on the "other side."
+function buildMobiusRing(group,variant){
+  const COLORS=[0xc0b8d8,0xb8d4c8,0xd8c4b8,0xc0c8e0,0xd8c8b0,0xb0a8c8,0xa8c4b8,0xc8b4a8,0xb0b8d0,0xc8b8a0,
+                0xd0c8e8,0xc8e4d8,0xe8d4c8,0xd0d8f0,0xe8d8c0,0xa0a0b8,0x98b4a8,0xb8a498,0xa0a8c0,0xb8a890];
+  const baseMat=new THREE.MeshStandardMaterial({color:COLORS[variant%20],roughness:0.13,metalness:0.32,envMapIntensity:1.1});
+  const SEGS=56, R=2.0, W=0.56, THICK=0.22;
+  // Each segment is slightly longer than arc-length so segments overlap → no gaps
+  const segLen=(R*2*Math.PI/SEGS)*1.18;
+  const pathPoints=[];
+
+  for(let i=0;i<=SEGS;i++){
+    const t=i/SEGS, angle=t*Math.PI*2, twist=t*Math.PI;
+    const cx=Math.cos(angle)*R, cz=Math.sin(angle)*R, cy=Math.sin(angle*2)*0.30;
+
+    if(i<SEGS){
+      const seg=new THREE.Mesh(new THREE.BoxGeometry(W,THICK,segLen),baseMat.clone());
+      seg.position.set(cx,cy,cz);
+      // Tangent along the ring
+      const na=((i+0.5)/SEGS)*Math.PI*2;
+      const nx=Math.cos(na)*R, nz=Math.sin(na)*R, ny=Math.sin(na*2)*0.30;
+      const tangent=new THREE.Vector3(nx-cx,ny-cy,nz-cz).normalize();
+      seg.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),tangent);
+      seg.rotateOnWorldAxis(tangent,twist);
+      seg.castShadow=seg.receiveShadow=true;
+      group.add(seg);
+    }
+
+    // Path: trace the single continuous Möbius edge
+    const cosT=Math.cos(twist), sinT=Math.sin(twist);
+    const radial=new THREE.Vector3(-Math.sin(angle),0,Math.cos(angle));
+    const up2=new THREE.Vector3(0,1,0);
+    const edgeDir=radial.clone().multiplyScalar(cosT).add(up2.clone().multiplyScalar(sinT));
+    pathPoints.push(new THREE.Vector3(cx,cy,cz).addScaledVector(edgeDir,W*0.5+THICK*0.5+0.06));
+  }
+  return {pathPoints};
+}
+
+// ─── 5. IMPOSSIBLE ARCH ──────────────────────────────────────────────────────
+// Two pillars at different depths connected by a beam.
+// From magic angle: looks like a normal arch.
+// From other angles: the beam visibly can't connect both pillars.
+function buildArch(group,variant){
+  const COLORS=[0xd0c0e8,0xb8d4c8,0xe8d0b8,0xb8c8e8,0xd8e0b8,0xc0b0d8,0xa8c4b8,0xd8c0a8,0xa8b8d8,0xc8d0a8,
+                0xe0d0f8,0xc8e4d8,0xf8e0c8,0xc8d8f8,0xe8f0c8,0xb0a0c8,0x98b4a8,0xc8b098,0x98a8c8,0xb8c098];
+  const T=0.42;
+  const mat=()=>new THREE.MeshStandardMaterial({color:COLORS[variant%20],roughness:0.17,metalness:0.26,envMapIntensity:1});
+
+  // Left pillar: on the left in screen space, at depth -D (closer to camera)
+  const D=0.35;
+  const LX=-1.75, RX=1.75;
+  const topY=1.55, botY=-1.55;
+
+  // Pillar positions in screen space, offset by depth
+  const LTop=SCR_RIGHT.clone().multiplyScalar(LX).add(SCR_UP.clone().multiplyScalar(topY)).add(CAM_DIR.clone().multiplyScalar(-D));
+  const LBot=SCR_RIGHT.clone().multiplyScalar(LX).add(SCR_UP.clone().multiplyScalar(botY)).add(CAM_DIR.clone().multiplyScalar(-D));
+  const RTop=SCR_RIGHT.clone().multiplyScalar(RX).add(SCR_UP.clone().multiplyScalar(topY)).add(CAM_DIR.clone().multiplyScalar(+D));
+  const RBot=SCR_RIGHT.clone().multiplyScalar(RX).add(SCR_UP.clone().multiplyScalar(botY)).add(CAM_DIR.clone().multiplyScalar(+D));
+  // Beam center point (on the plane perpendicular to CAM_DIR, at depth 0)
+  const BL=SCR_RIGHT.clone().multiplyScalar(LX).add(SCR_UP.clone().multiplyScalar(topY));
+  const BR=SCR_RIGHT.clone().multiplyScalar(RX).add(SCR_UP.clone().multiplyScalar(topY));
+
+  // Pillars (each at their respective depth)
+  addArm(group,LBot,LTop,T,0,mat());
+  addArm(group,RBot,RTop,T,0,mat());
+
+  // Top beam on screen plane (depth=0); visually connects to both pillars
+  addArm(group,BL,BR,T,0,mat());
+
+  // Impossible joints at pillar tops — bridge depth -D ↔ 0 and +D ↔ 0
+  addImpossibleCorner(group,SCR_RIGHT.clone().multiplyScalar(LX).add(SCR_UP.clone().multiplyScalar(topY)),-D,0,T,mat());
+  addImpossibleCorner(group,SCR_RIGHT.clone().multiplyScalar(RX).add(SCR_UP.clone().multiplyScalar(topY)),0,+D,T,mat());
+
+  // Corner caps
+  [LTop,LBot,RTop,RBot].forEach(p=>{
+    const m=new THREE.Mesh(new THREE.BoxGeometry(T,T,T),mat());m.position.copy(p);group.add(m);
+  });
+
+  // Decorative details on pillars
+  for(let i=0;i<4;i++){
+    const gy=new THREE.Mesh(new THREE.BoxGeometry(T*0.35,0.022,T*0.35),new THREE.MeshBasicMaterial({color:0x8866ff,transparent:true,opacity:0.3}));
+    gy.position.copy(LBot.clone().lerp(LTop,0.2+i*0.18));group.add(gy);
+    const gy2=gy.clone();gy2.position.copy(RBot.clone().lerp(RTop,0.2+i*0.18));group.add(gy2);
+  }
+
+  const off=SCR_UP.clone().multiplyScalar(T*0.5+0.07);
+  const pathPoints=[
+    LBot.clone().add(off),LTop.clone().add(off),
+    BL.clone().add(off),BR.clone().add(off),
+    RTop.clone().add(off),RBot.clone().add(off),
+  ];
+  return {pathPoints};
+}
+
+// ── LEVELS ────────────────────────────────────────────────────────────────────
+// Magic angle for ALL shapes is (rotX≈-0.487, rotY≈0.704) — that's when local
+// CAM_DIR axis aligns with world CAM_DIR, making impossible joints invisible.
+// Each level starts at a different angular offset from this magic angle.
+// Tolerance shrinks from 0.32 to 0.08 over 100 levels.
+
+const MAGIC_ROT_X=-0.487, MAGIC_ROT_Y=0.704;
+
+const BUILDERS=[buildPenroseTriangle,buildImpossibleCube,buildStaircase,buildMobiusRing,buildArch];
+
+const LEVELS=Array.from({length:100},(_,i)=>{
+  const bIdx=Math.floor(i/20), variant=i%20, prog=i/99;
+  // Deterministic start angle (golden-angle spread around magic angle)
+  const phi=i*2.399; // golden ratio * 2π ≈ 2.399
+  const dist=0.55+prog*2.2;
+  return {
+    id:i+1, builder:BUILDERS[bIdx], variant,
+    targetRotX:MAGIC_ROT_X, targetRotY:MAGIC_ROT_Y,
+    startRotX:MAGIC_ROT_X+Math.cos(phi)*dist,
+    startRotY:MAGIC_ROT_Y+Math.sin(phi)*dist,
+    tolerance:0.32-prog*0.24,
+    difficulty:prog,
+  };
+});
+
+// ── SAVE / LOAD ───────────────────────────────────────────────────────────────
+const solved=new Array(100).fill(false);let savedLevel=0;
+(function loadSave(){try{const d=JSON.parse(localStorage.getItem('ip_v2'));if(d){d.solved?.forEach((v,i)=>solved[i]=!!v);savedLevel=Math.min(d.level||0,99);}}catch(e){}})();
+function saveProgress(){
+  try{localStorage.setItem('ip_v2',JSON.stringify({level:currentIdx,solved}));}catch(e){}
+  const el=document.getElementById('saved-flash');el.style.opacity='1';setTimeout(()=>el.style.opacity='0',2000);
+}
+setInterval(saveProgress,60000);
+
+// ── GAME STATE ────────────────────────────────────────────────────────────────
+let currentIdx=0,pathSpline=null,ballProg=0,ballSpd=0,isSolved=false;
+let rotX=0,rotY=0,tRotX=0,tRotY=0,isConn=false,connPct=0,prevConn=false;
+
+function getWorldPt(t){
+  if(!pathSpline)return new THREE.Vector3();
+  return pathSpline.getPoint(THREE.MathUtils.clamp(t,0,1)).applyMatrix4(shapeGroup.matrixWorld);
+}
+
+// ── LOAD LEVEL ────────────────────────────────────────────────────────────────
+function loadLevel(idx){
+  if(idx>=100){showMsg('All 100 Impossible Puzzles Solved · Extraordinary',0);return;}
+  currentIdx=idx;isSolved=false;ballProg=0;ballSpd=0;isConn=false;connPct=0;prevConn=false;
+  const lvl=LEVELS[idx];
+  while(shapeGroup.children.length)shapeGroup.remove(shapeGroup.children[0]);
+  const{pathPoints}=lvl.builder(shapeGroup,lvl.variant);
+  pathSpline=new THREE.CatmullRomCurve3(pathPoints,false,'catmullrom',0.5);
+  addTrack(shapeGroup,pathSpline);
+  tRotX=lvl.startRotX;tRotY=lvl.startRotY;rotX=tRotX;rotY=tRotY;
+  shapeGroup.rotation.set(rotX,rotY,0);shapeGroup.updateMatrixWorld(true);
+  ball.position.copy(getWorldPt(0));goalGrp.position.copy(getWorldPt(1));startGrp.position.copy(getWorldPt(0));
+  document.getElementById('level-num').textContent=String(idx+1).padStart(2,'0');
+  document.getElementById('connection-pct').textContent='0%';
+  document.getElementById('progress-fill').style.width=(idx/99*100)+'%';
+  const el=document.getElementById('dots');el.innerHTML='';
+  const show=25,offset=Math.max(0,Math.min(idx-12,75));
+  for(let i=offset;i<offset+show;i++){const d=document.createElement('div');d.className='dot'+(solved[i]?' done':'')+(i===idx?' current':'');el.appendChild(d);}
+  showMsg(['Drag to rotate · Align the impossible shape','The path defies reason · Trust what you see','Only one angle reveals the truth'][Math.min(2,Math.floor(lvl.difficulty*3))],4500);
+}
+
+function triggerSolve(){
+  if(isSolved)return;isSolved=true;solved[currentIdx]=true;sfx('complete');
+  const fl=document.getElementById('flash');fl.style.background='rgba(140,90,255,0.2)';setTimeout(()=>fl.style.background='rgba(140,90,255,0)',500);
+  const gp=getWorldPt(1);
+  for(let i=0;i<PCNT;i++){pPos[i*3]=gp.x;pPos[i*3+1]=gp.y;pPos[i*3+2]=gp.z;pVel[i*3]=(Math.random()-0.5)*0.14;pVel[i*3+1]=(Math.random()-0.5)*0.14+0.06;pVel[i*3+2]=(Math.random()-0.5)*0.14;pLife[i]=1;}
+  pGeo.attributes.position.needsUpdate=true;pMat.opacity=0.9;pActive=true;
+  showMsg('Connected · Level '+(currentIdx+1)+' Complete',0);
+  saveProgress();setTimeout(()=>loadLevel(currentIdx+1),2300);
+}
+
+function showMsg(t,d=3500){const el=document.getElementById('message');el.textContent=t;el.style.opacity='1';if(d>0)setTimeout(()=>el.style.opacity='0',d);}
+
+// ── INPUT ─────────────────────────────────────────────────────────────────────
+let drag=false,lx=0,ly=0;
+renderer.domElement.addEventListener('mousedown',e=>{drag=true;lx=e.clientX;ly=e.clientY;document.body.classList.add('dragging');});
+window.addEventListener('mousemove',e=>{if(!drag||isSolved)return;tRotY+=(e.clientX-lx)*0.013;tRotX+=(e.clientY-ly)*0.013;lx=e.clientX;ly=e.clientY;});
+window.addEventListener('mouseup',()=>{drag=false;document.body.classList.remove('dragging');});
+let tc=null;
+renderer.domElement.addEventListener('touchstart',e=>{tc={x:e.touches[0].clientX,y:e.touches[0].clientY};},{passive:true});
+renderer.domElement.addEventListener('touchmove',e=>{if(!tc||isSolved)return;e.preventDefault();tRotY+=(e.touches[0].clientX-tc.x)*0.015;tRotX+=(e.touches[0].clientY-tc.y)*0.015;tc={x:e.touches[0].clientX,y:e.touches[0].clientY};},{passive:false});
+renderer.domElement.addEventListener('touchend',()=>tc=null,{passive:true});
+
+// ── ANIMATION ─────────────────────────────────────────────────────────────────
+let time=0,lastT=performance.now();
+
+function animate(){
+  requestAnimationFrame(animate);
+  const now=performance.now(),dt=Math.min((now-lastT)/1000,0.05);lastT=now;time+=dt;
+
+  rotX+=(tRotX-rotX)*0.12;rotY+=(tRotY-rotY)*0.12;
+  shapeGroup.rotation.x=rotX;shapeGroup.rotation.y=rotY;
+  shapeGroup.position.y=Math.sin(time*0.36)*0.065;
+  shapeGroup.updateMatrixWorld(true);
+
+  // Connection: how close to magic angle
+  const lvl=LEVELS[currentIdx];
+  const dx=rotX-lvl.targetRotX, dy=rotY-lvl.targetRotY;
+  const dist=Math.sqrt(dx*dx+dy*dy);
+  isConn=dist<lvl.tolerance;
+  const rawPct=Math.max(0,1-dist/(lvl.tolerance*3.5));
+  if(isConn&&!prevConn&&!isSolved)sfx('connect');
+  if(!isConn&&prevConn&&!isSolved)sfx('disconnect');
+  prevConn=isConn;
+  connPct+=(rawPct-connPct)*0.08;
+  document.getElementById('connection-pct').textContent=Math.round(connPct*100)+'%';
+
+  // Ball physics
+  if(!isSolved&&pathSpline){
+    const eps=0.006;
+    const w0=getWorldPt(Math.max(0,ballProg-eps)),w1=getWorldPt(Math.min(1,ballProg+eps));
+    const dir=w1.clone().sub(w0).normalize();
+    const BIAS=isConn?0.30:-0.18;
+    ballSpd+=(-dir.y*1.2+BIAS)*dt;ballSpd*=0.932;ballSpd=Math.max(-0.55,Math.min(0.55,ballSpd));
+    ballProg=Math.max(0,Math.min(1,ballProg+ballSpd*dt));
+    if(ballProg<=0.001)ballSpd=0;
+    if(ballProg>=0.998&&!isSolved)triggerSolve();
+    ball.position.copy(getWorldPt(ballProg));
+    const ax=dir.clone().cross(new THREE.Vector3(0,1,0)).normalize();
+    if(ax.lengthSq()>0.01)ball.rotateOnWorldAxis(ax,ballSpd*8*dt);
+  }
+
+  goalGrp.position.copy(getWorldPt(1));startGrp.position.copy(getWorldPt(0));
+  goalGrp.rotation.y=time*1.1;goalGrp.rotation.x=Math.sin(time*0.68)*0.3;
+  startGrp.rotation.y=-time*0.9;
+  goalCrystal.material.emissiveIntensity=0.28+Math.sin(time*2.4)*0.1;
+  goalRingMat.opacity=0.45+connPct*0.35+Math.sin(time*3)*0.08;
+  ballMat.emissiveIntensity=0.08+connPct*0.2+Math.sin(time*2.8)*0.02;
+
+  if(pActive){let alive=false;
+    for(let i=0;i<PCNT;i++){if(pLife[i]>0){pLife[i]-=dt*0.65;alive=true;pPos[i*3]+=pVel[i*3];pPos[i*3+1]+=pVel[i*3+1]-0.006;pPos[i*3+2]+=pVel[i*3+2];}}
+    pGeo.attributes.position.needsUpdate=true;pMat.opacity=Math.max(0,pLife[0]*0.88);if(!alive)pActive=false;
+  }
+
+  camera.position.x=CAM_POS.x+Math.sin(time*0.09)*0.22;
+  camera.position.y=CAM_POS.y+Math.cos(time*0.12)*0.15;
+  camera.lookAt(0,shapeGroup.position.y,0);
+  rim.color.setHSL((time*0.04)%1,0.55,0.5);
+  composer.render();
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);});
+document.getElementById('start-btn').addEventListener('click',()=>{
+  initAudio();const ov=document.getElementById('overlay');ov.style.opacity='0';ov.style.pointerEvents='none';setTimeout(()=>ov.style.display='none',1300);
+});
+loadLevel(savedLevel);animate();
+</script>
+</body>
+</html>

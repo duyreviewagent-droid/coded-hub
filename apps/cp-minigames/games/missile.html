@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-minigames", "home": "/coded-hub/", "apps": [{"id": "cp-minigames", "pad": {"left": "arrows", "buttons": [["Space", "SPACE"], ["ShiftLeft", "SHIFT", "hold"], ["Enter", "OK"]]}}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Missile Defense</title>
+<style>
+:root{
+  --bg-1:#070912; --bg-2:#0d1224;
+  --panel:rgba(255,255,255,0.05); --panel-border:rgba(255,255,255,0.09);
+  --text:#eef1ff; --sub:#8b93b8;
+  --accent:#5ee7ff; --accent2:#c084fc;
+  --good:#4ade80; --bad:#f87171; --gold:#fbbf24;
+  --shadow:0 10px 30px rgba(0,0,0,0.45);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  margin:0; font-family:'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  background:
+    radial-gradient(circle at 15% 0%, #1a2350 0%, transparent 45%),
+    radial-gradient(circle at 85% 100%, #2a1548 0%, transparent 45%),
+    linear-gradient(180deg, var(--bg-1), var(--bg-2));
+  color:var(--text); overflow:hidden; height:100vh; display:flex; flex-direction:column; user-select:none;
+}
+#app{ display:flex; flex-direction:column; height:100%; max-width:900px; margin:0 auto; width:100%; position:relative; }
+#topbar{ display:flex; align-items:center; gap:10px; padding:12px 14px; background:linear-gradient(180deg, rgba(255,255,255,0.04), transparent); border-bottom:1px solid var(--panel-border); flex-shrink:0; position:relative; z-index:20; }
+#titleText{ font-size:15px; font-weight:800; letter-spacing:3px; margin:0; flex:1; text-align:center; background:linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.iconBtn{ background:var(--panel); border:1px solid var(--panel-border); color:var(--text); width:36px;height:36px; border-radius:10px; font-size:16px; display:flex;align-items:center;justify-content:center; cursor:pointer; text-decoration:none; flex-shrink:0; transition:transform .12s ease; }
+.iconBtn:active{ transform:scale(0.9); }
+.iconBtn.muted{ opacity:0.4; }
+#saveFlash{ position:absolute; top:52px; right:14px; background:rgba(74,222,128,0.15); border:1px solid rgba(74,222,128,0.4); color:var(--good); font-size:11px; font-weight:700; letter-spacing:1px; padding:4px 10px; border-radius:20px; opacity:0; pointer-events:none; transform:translateY(-6px); transition:opacity .3s ease, transform .3s ease; z-index:30; }
+#saveFlash.show{ opacity:1; transform:translateY(0); }
+main{ flex:1; position:relative; padding:16px; overflow-y:auto; display:flex; flex-direction:column; min-height:0; }
+.hud{ display:flex; justify-content:space-between; align-items:center; padding:4px 4px 14px; font-size:13px; color:var(--sub); flex-wrap:wrap; gap:8px; }
+.hud .stat{ background:var(--panel); border:1px solid var(--panel-border); padding:6px 12px; border-radius:10px; }
+.hud .stat b{ color:var(--text); font-size:15px; }
+.stage{ flex:1; position:relative; border-radius:20px; border:1px solid var(--panel-border); background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.15)); overflow:hidden; box-shadow:inset 0 0 40px rgba(0,0,0,0.3); min-height:280px; }
+.overlay{ position:absolute; inset:0; background:rgba(6,8,18,0.72); backdrop-filter:blur(4px); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; padding:20px; z-index:15; }
+.overlay.hidden{ display:none; }
+.overlay h2{ margin:0; font-size:22px; }
+.overlay p{ margin:0; color:var(--sub); font-size:13px; max-width:340px; }
+.overlay .bigScore{ font-size:40px; font-weight:800; color:var(--gold); margin:4px 0; text-shadow:0 0 20px rgba(251,191,36,0.4); }
+.btn{ background:linear-gradient(135deg, var(--accent), var(--accent2)); color:#0a0e1c; border:none; font-weight:800; font-size:14px; padding:12px 26px; border-radius:14px; cursor:pointer; box-shadow:0 6px 18px rgba(94,231,255,0.25); transition:transform .12s ease; letter-spacing:.4px; }
+.btn:active{ transform:scale(0.95); }
+.btn.secondary{ background:var(--panel); color:var(--text); border:1px solid var(--panel-border); box-shadow:none; }
+.particle{ position:absolute; width:6px; height:6px; border-radius:50%; pointer-events:none; }
+::-webkit-scrollbar{ width:0; height:0; }
+  /* MOBILE-HARDENING */
+  input, textarea, select { font-size:16px; }
+  button, a, .btn, .iconBtn { touch-action: manipulation; }
+  #topbar { padding-top: calc(12px + env(safe-area-inset-top)); }
+  #app { padding-bottom: env(safe-area-inset-bottom); }
+  @media (max-width:480px){
+    .overlay h2{ font-size:19px; }
+    .overlay .bigScore{ font-size:32px; }
+    .btn{ padding:13px 22px; font-size:14px; }
+  }
+
+input, textarea, select { font-size:16px; }
+button, a, .btn, .iconBtn { touch-action: manipulation; }
+#topbar { padding-top: calc(12px + env(safe-area-inset-top)); }
+#app { padding-bottom: env(safe-area-inset-bottom); }
+@media (max-width:480px){
+  .overlay h2{ font-size:19px; }
+  .overlay .bigScore{ font-size:32px; }
+  .btn{ padding:13px 22px; font-size:14px; }
+}
+
+/* Game-specific */
+#gameCanvas{ position:absolute; inset:0; width:100%; height:100%; touch-action:none; display:block; }
+.hud .stat.cities b.warn{ color:var(--bad); }
+#waveFlash{ position:absolute; top:14px; left:50%; transform:translate(-50%, -10px); background:rgba(94,231,255,0.12); border:1px solid rgba(94,231,255,0.35); color:var(--accent); font-size:13px; font-weight:800; letter-spacing:2px; padding:6px 16px; border-radius:20px; opacity:0; pointer-events:none; transition:opacity .35s ease, transform .35s ease; z-index:12;}
+#waveFlash.show{ opacity:1; transform:translate(-50%, 0); }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <a class="iconBtn" href="../index.html" aria-label="Back to Minigames">←</a>
+    <h1 id="titleText">MISSILE DEFENSE</h1>
+    <button id="musicBtn" class="iconBtn" aria-label="Toggle music">🎵</button>
+    <button id="sfxBtn" class="iconBtn" aria-label="Toggle sound effects">🔊</button>
+    <div id="saveFlash">SAVED</div>
+  </header>
+  <main>
+    <div class="hud">
+      <div class="stat">Score: <b id="scoreStat">0</b></div>
+      <div class="stat">Wave: <b id="waveStat">1</b></div>
+      <div class="stat cities">Cities: <b id="citiesStat">6/6</b></div>
+    </div>
+    <div class="stage" id="stage">
+      <canvas id="gameCanvas"></canvas>
+      <div id="waveFlash">WAVE 1</div>
+      <div class="overlay" id="startOverlay">
+        <h2>🛰️ Missile Defense</h2>
+        <p>Tap/click anywhere to fire a defense missile from your launcher. Destroy incoming enemy missiles before they hit your cities. Lose all cities and it's game over.</p>
+        <p id="bestTextStart">Best: 0</p>
+        <button class="btn" id="startBtn">Start</button>
+      </div>
+      <div class="overlay hidden" id="overOverlay">
+        <h2>Game Over</h2>
+        <div class="bigScore" id="finalScore">0</div>
+        <p id="bestText">Best: 0</p>
+        <button class="btn" id="retryBtn">Play Again</button>
+        <a class="btn secondary" href="../index.html">Home</a>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+/* ================= AUDIO ENGINE ================= */
+const Audio1 = (function(){
+  let ctx = null, master, musicGain, sfxGain;
+  let musicMuted = false, sfxMuted = false;
+  let musicVol = 0.3, sfxVol = 0.6;
+  let musicPlaying = false;
+  let schedulerTimer = null;
+  let nextStepTime = 0, stepCounter = 0;
+  const stepDur = 60 / 100 / 4; // 100bpm 16th notes
+
+  const chords = [
+    { root: 220.00, notes: [220.00, 261.63, 329.63] }, // Am
+    { root: 174.61, notes: [174.61, 220.00, 261.63] }, // F
+    { root: 261.63, notes: [261.63, 329.63, 392.00] }, // C
+    { root: 196.00, notes: [196.00, 246.94, 293.66] }, // G
+  ];
+
+  function ensure(){
+    if(ctx) return;
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain(); master.gain.value = 1; master.connect(ctx.destination);
+    musicGain = ctx.createGain(); musicGain.gain.value = musicMuted ? 0 : musicVol; musicGain.connect(master);
+    sfxGain = ctx.createGain(); sfxGain.gain.value = sfxMuted ? 0 : sfxVol; sfxGain.connect(master);
+  }
+  function resume(){ ensure(); if(ctx.state === 'suspended') ctx.resume(); }
+
+  function playTone(when, freq, dur, type, vol, gainNode, slideTo){
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, when);
+    if(slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), when + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0005, vol), when + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    osc.connect(g); g.connect(gainNode);
+    osc.start(when); osc.stop(when + dur + 0.03);
+  }
+  function playNoise(when, dur, vol, gainNode){
+    const bufferSize = Math.floor(ctx.sampleRate * dur);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for(let i=0;i<bufferSize;i++){ data[i] = (Math.random()*2-1) * (1 - i/bufferSize); }
+    const src = ctx.createBufferSource(); src.buffer = buffer;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, when);
+    g.gain.exponentialRampToValueAtTime(0.0005, when + dur);
+    src.connect(g); g.connect(gainNode);
+    src.start(when);
+  }
+  function tone(opts){
+    ensure();
+    const when = ctx.currentTime + (opts.start || 0);
+    playTone(when, opts.freq, opts.dur !== undefined ? opts.dur : 0.15, opts.type || 'sine', opts.vol !== undefined ? opts.vol : 0.4, sfxGain, opts.slideTo);
+  }
+  function noise(opts){
+    ensure();
+    const when = ctx.currentTime + (opts.start || 0);
+    playNoise(when, opts.dur !== undefined ? opts.dur : 0.2, opts.vol !== undefined ? opts.vol : 0.4, sfxGain);
+  }
+
+  const sfx = {
+    click(){ tone({freq:700, dur:0.05, type:'square', vol:0.22}); },
+    select(){ tone({freq:340, dur:0.06, type:'sine', vol:0.22}); },
+    success(){ [523.25,659.25,783.99].forEach((f,i)=>tone({freq:f, start:i*0.08, dur:0.15, type:'triangle', vol:0.28})); },
+    fail(){ tone({freq:220, slideTo:80, dur:0.25, type:'sawtooth', vol:0.28}); },
+    win(){ [523.25,659.25,783.99,1046.5].forEach((f,i)=>tone({freq:f, start:i*0.1, dur:0.2, type:'triangle', vol:0.32})); },
+    gameOver(){ [392,329.63,261.63,196].forEach((f,i)=>tone({freq:f, start:i*0.12, dur:0.18, type:'sawtooth', vol:0.28})); },
+    countdownGo(){ tone({freq:880, dur:0.2, type:'square', vol:0.32}); },
+    launch(){ tone({freq:220, slideTo:660, dur:0.18, type:'square', vol:0.16}); },
+    explode(){ noise({dur:0.32, vol:0.35}); tone({freq:180, slideTo:60, dur:0.3, type:'sine', vol:0.18}); },
+    cityLost(){ noise({dur:0.5, vol:0.4}); tone({freq:160, slideTo:40, dur:0.45, type:'sawtooth', vol:0.24}); },
+    waveStart(){ tone({freq:440, dur:0.12, type:'triangle', vol:0.26}); tone({freq:554.37, start:0.1, dur:0.14, type:'triangle', vol:0.26}); tone({freq:659.25, start:0.2, dur:0.2, type:'triangle', vol:0.3}); },
+  };
+
+  function scheduleStep(idx, when){
+    const barIndex = Math.floor(idx/16) % chords.length;
+    const chord = chords[barIndex];
+    const pos = idx % 16;
+    if(pos === 0) chord.notes.forEach(f => playTone(when, f, stepDur*15.2, 'sine', 0.05, musicGain));
+    if(pos === 0 || pos === 8) playTone(when, chord.root/2, stepDur*3.4, 'triangle', 0.11, musicGain);
+    if(pos % 2 === 0){
+      const arpIdx = (pos/2) % chord.notes.length;
+      playTone(when, chord.notes[arpIdx]*2, stepDur*0.85, 'triangle', 0.07, musicGain);
+    }
+  }
+  function schedulerTick(){
+    while(nextStepTime < ctx.currentTime + 0.2){
+      scheduleStep(stepCounter, nextStepTime);
+      nextStepTime += stepDur;
+      stepCounter++;
+    }
+  }
+  function startMusic(){
+    ensure(); resume();
+    if(musicPlaying) return;
+    musicPlaying = true;
+    stepCounter = 0;
+    nextStepTime = ctx.currentTime + 0.1;
+    schedulerTick();
+    schedulerTimer = setInterval(schedulerTick, 50);
+  }
+  function stopMusic(){ musicPlaying = false; if(schedulerTimer){ clearInterval(schedulerTimer); schedulerTimer = null; } }
+  function setMusicMuted(m){ musicMuted = m; if(musicGain) musicGain.gain.value = m ? 0 : musicVol; }
+  function setSfxMuted(m){ sfxMuted = m; if(sfxGain) sfxGain.gain.value = m ? 0 : sfxVol; }
+
+  return { ensure, resume, sfx, startMusic, stopMusic, setMusicMuted, setSfxMuted };
+})();
+
+let musicOn = true, sfxOn = true;
+document.getElementById('musicBtn').addEventListener('click', ()=>{
+  Audio1.resume();
+  musicOn = !musicOn;
+  Audio1.setMusicMuted(!musicOn);
+  document.getElementById('musicBtn').classList.toggle('muted', !musicOn);
+  document.getElementById('musicBtn').textContent = musicOn ? '🎵' : '🔇';
+});
+document.getElementById('sfxBtn').addEventListener('click', ()=>{
+  Audio1.resume();
+  sfxOn = !sfxOn;
+  Audio1.setSfxMuted(!sfxOn);
+  document.getElementById('sfxBtn').classList.toggle('muted', !sfxOn);
+  if(sfxOn) Audio1.sfx.click();
+});
+let musicStarted = false;
+function kickstartAudio(){
+  if(musicStarted) return;
+  musicStarted = true;
+  Audio1.resume();
+  Audio1.startMusic();
+  window.removeEventListener('pointerdown', kickstartAudio);
+  window.removeEventListener('keydown', kickstartAudio);
+}
+window.addEventListener('pointerdown', kickstartAudio, {once:true});
+window.addEventListener('keydown', kickstartAudio, {once:true});
+
+/* ================= SAVE ENGINE ================= */
+const SAVE_KEY = 'minigames-save-v1';
+function loadAll(){ try{ return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; }catch(e){ return {}; } }
+function saveField(field, value){
+  const all = loadAll();
+  all[field] = value;
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(all)); }catch(e){}
+}
+let dirty = false;
+function markDirty(){ dirty = true; }
+function flashSaved(){
+  const el = document.getElementById('saveFlash');
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), 1400);
+}
+setInterval(()=>{ if(dirty){ dirty = false; flashSaved(); } }, 30000);
+
+/* ================= PARTICLE HELPER ================= */
+function burstParticles(container, x, y, color, count){
+  count = count || 10;
+  for(let i=0;i<count;i++){
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = x+'px'; p.style.top = y+'px';
+    p.style.background = color; p.style.boxShadow = '0 0 6px '+color;
+    container.appendChild(p);
+    const angle = Math.random()*Math.PI*2;
+    const dist = 30 + Math.random()*50;
+    const dx = Math.cos(angle)*dist, dy = Math.sin(angle)*dist;
+    const dur = 400 + Math.random()*300;
+    p.animate([
+      { transform:'translate(0,0) scale(1)', opacity:1 },
+      { transform:`translate(${dx}px, ${dy}px) scale(0)`, opacity:0 }
+    ], { duration:dur, easing:'cubic-bezier(.2,.7,.3,1)' });
+    setTimeout(()=>p.remove(), dur+50);
+  }
+}
+
+/* ================= GAME ================= */
+const canvas = document.getElementById('gameCanvas');
+const ctx2d = canvas.getContext('2d');
+const stage = document.getElementById('stage');
+const scoreStat = document.getElementById('scoreStat');
+const waveStat = document.getElementById('waveStat');
+const citiesStat = document.getElementById('citiesStat');
+const startOverlay = document.getElementById('startOverlay');
+const overOverlay = document.getElementById('overOverlay');
+const startBtn = document.getElementById('startBtn');
+const retryBtn = document.getElementById('retryBtn');
+const finalScoreEl = document.getElementById('finalScore');
+const bestTextEl = document.getElementById('bestText');
+const bestTextStartEl = document.getElementById('bestTextStart');
+const waveFlashEl = document.getElementById('waveFlash');
+
+let best = loadAll()['missile'] || 0;
+bestTextStartEl.textContent = 'Best: ' + best;
+bestTextEl.textContent = 'Best: ' + best;
+
+let W = 0, H = 0, DPR = 1;
+function resizeCanvas(){
+  const rect = stage.getBoundingClientRect();
+  DPR = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+  W = rect.width; H = rect.height;
+  canvas.width = Math.round(W * DPR);
+  canvas.height = Math.round(H * DPR);
+  ctx2d.setTransform(DPR, 0, 0, DPR, 0, 0);
+  layoutCities();
+}
+window.addEventListener('resize', resizeCanvas);
+if(window.ResizeObserver){
+  const ro = new ResizeObserver(()=>resizeCanvas());
+  ro.observe(stage);
+}
+
+const NUM_CITIES = 6;
+let cities = []; // {x, alive}
+const GROUND_H_RATIO = 0.09;
+
+function groundY(){ return H - H*GROUND_H_RATIO; }
+function launcherPos(){ return { x: W/2, y: groundY() - 4 }; }
+
+function layoutCities(){
+  cities = [];
+  const margin = W * 0.08;
+  const usable = W - margin*2;
+  for(let i=0;i<NUM_CITIES;i++){
+    // leave a central gap for the launcher
+    let t = i / (NUM_CITIES - 1);
+    let x = margin + t * usable;
+    cities.push({ x, alive: true, w: Math.min(46, usable / (NUM_CITIES+2)) });
+  }
+}
+
+let running = false;
+let rafId = null;
+let score = 0;
+let wave = 1;
+let citiesRemaining = NUM_CITIES;
+
+let playerMissiles = []; // {x0,y0,x1,y1,t,dur,exploded, blastR, blastState, blastT}
+let enemyMissiles = []; // {x0,y0,x1,y1,t,dur,targetCityIdx,exploded}
+let groundBlasts = []; // small ground explosions (visual only, non-destructive)
+let waveSpawned = 0;
+let waveTarget = 0;
+let spawnTimer = 0;
+let spawnInterval = 1.2;
+let waveTransitionTimer = 0;
+let lastTime = 0;
+const MAX_PLAYER_MISSILES = 4;
+
+const PLAYER_SPEED = 900; // px/sec
+const BLAST_MAX_R = 46;
+const BLAST_HOLD = 0.15;
+const BLAST_GROW = 0.18;
+const BLAST_FADE = 0.35;
+
+function resetGame(){
+  score = 0; wave = 1; citiesRemaining = NUM_CITIES;
+  playerMissiles = []; enemyMissiles = []; groundBlasts = [];
+  layoutCities();
+  cities.forEach(c => c.alive = true);
+  citiesRemaining = NUM_CITIES;
+  updateHud();
+  startWave();
+}
+
+function updateHud(){
+  scoreStat.textContent = score;
+  waveStat.textContent = wave;
+  citiesStat.textContent = citiesRemaining + '/' + NUM_CITIES;
+  citiesStat.classList.toggle('warn', citiesRemaining <= 2);
+}
+
+function showWaveFlash(){
+  waveFlashEl.textContent = 'WAVE ' + wave;
+  waveFlashEl.classList.add('show');
+  setTimeout(()=>waveFlashEl.classList.remove('show'), 1200);
+}
+
+function startWave(){
+  waveSpawned = 0;
+  waveTarget = 3 + Math.floor(wave * 1.6);
+  spawnInterval = Math.max(0.35, 1.3 - wave*0.08);
+  spawnTimer = 0.3;
+  showWaveFlash();
+  if(sfxOn) Audio1.sfx.waveStart();
+  updateHud();
+}
+
+function speedForWave(){
+  return 60 + wave * 14 + Math.random()*20;
+}
+
+function spawnEnemyMissile(){
+  const aliveCities = cities.filter(c => c.alive);
+  let targetX;
+  if(aliveCities.length > 0 && Math.random() < 0.85){
+    const c = aliveCities[Math.floor(Math.random()*aliveCities.length)];
+    targetX = c.x + (Math.random()*20-10);
+  } else {
+    targetX = Math.random()*W;
+  }
+  const x0 = Math.random()*W;
+  const y0 = 0;
+  const y1 = groundY();
+  const dx = targetX - x0, dy = y1 - y0;
+  const dist = Math.sqrt(dx*dx+dy*dy);
+  const speed = speedForWave();
+  const dur = dist / speed;
+  enemyMissiles.push({
+    x0, y0, x1: targetX, y1, t:0, dur, exploded:false, trail:[]
+  });
+}
+
+function firePlayerMissile(tx, ty){
+  const flying = playerMissiles.filter(m => !m.exploded);
+  if(flying.length >= MAX_PLAYER_MISSILES) return;
+  const launch = launcherPos();
+  ty = Math.min(ty, groundY());
+  const dx = tx - launch.x, dy = ty - launch.y;
+  const dist = Math.sqrt(dx*dx+dy*dy);
+  const dur = Math.max(0.08, dist / PLAYER_SPEED);
+  playerMissiles.push({
+    x0: launch.x, y0: launch.y, x1: tx, y1: ty, t:0, dur, exploded:false,
+    blastState:'growing', blastT:0, blastR:0, trail:[]
+  });
+  if(sfxOn) Audio1.sfx.launch();
+}
+
+function pointerToCanvasCoords(e){
+  const rect = canvas.getBoundingClientRect();
+  return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+}
+
+canvas.addEventListener('pointerdown', (e)=>{
+  if(!running) return;
+  Audio1.resume();
+  const p = pointerToCanvasCoords(e);
+  firePlayerMissile(p.x, p.y);
+});
+
+function distSq(x1,y1,x2,y2){ const dx=x2-x1, dy=y2-y1; return dx*dx+dy*dy; }
+
+function destroyCityAt(x){
+  for(const c of cities){
+    if(c.alive && Math.abs(c.x - x) < c.w*0.9){
+      c.alive = false;
+      citiesRemaining = Math.max(0, citiesRemaining - 1);
+      if(sfxOn) Audio1.sfx.cityLost();
+      const rect = stage.getBoundingClientRect();
+      burstParticles(stage, c.x, groundY(), '#f87171', 14);
+      updateHud();
+      if(citiesRemaining <= 0){
+        endGame();
+      }
+      return true;
+    }
+  }
+  return false;
+}
+
+function endGame(){
+  running = false;
+  Audio1.stopMusic();
+  if(sfxOn) Audio1.sfx.gameOver();
+  finalScoreEl.textContent = score;
+  if(score > best){
+    best = score;
+    saveField('missile', best);
+    markDirty();
+  }
+  bestTextEl.textContent = 'Best: ' + best;
+  overOverlay.classList.remove('hidden');
+  if(rafId) cancelAnimationFrame(rafId);
+  rafId = null;
+}
+
+function addScore(n){
+  score += n;
+  updateHud();
+}
+
+function step(dt){
+  // spawn enemy missiles
+  if(waveSpawned < waveTarget){
+    spawnTimer -= dt;
+    if(spawnTimer <= 0){
+      spawnEnemyMissile();
+      waveSpawned++;
+      spawnTimer = spawnInterval;
+    }
+  } else if(enemyMissiles.length === 0){
+    // wave complete, start next after short delay
+    waveTransitionTimer -= dt;
+    if(waveTransitionTimer <= 0){
+      wave++;
+      startWave();
+      waveTransitionTimer = 1.5;
+    }
+  }
+  if(waveTransitionTimer === undefined) waveTransitionTimer = 1.5;
+
+  // update player missiles
+  for(const m of playerMissiles){
+    if(m.exploded){
+      if(m.blastState === 'growing'){
+        m.blastT += dt;
+        m.blastR = BLAST_MAX_R * Math.min(1, m.blastT / BLAST_GROW);
+        if(m.blastT >= BLAST_GROW){ m.blastState = 'hold'; m.blastT = 0; }
+      } else if(m.blastState === 'hold'){
+        m.blastT += dt;
+        if(m.blastT >= BLAST_HOLD){ m.blastState = 'fading'; m.blastT = 0; }
+      } else if(m.blastState === 'fading'){
+        m.blastT += dt;
+        m.blastR = BLAST_MAX_R * (1 - Math.min(1, m.blastT/BLAST_FADE)*0.3);
+        if(m.blastT >= BLAST_FADE){ m.blastState = 'done'; }
+      }
+      continue;
+    }
+    m.t += dt;
+    if(m.t >= m.dur){
+      m.t = m.dur;
+      m.exploded = true;
+      m.blastState = 'growing'; m.blastT = 0; m.blastR = 0;
+      if(sfxOn) Audio1.sfx.explode();
+    }
+  }
+  playerMissiles = playerMissiles.filter(m => !(m.exploded && m.blastState === 'done'));
+
+  // check enemy missile vs active blasts
+  for(const m of playerMissiles){
+    if(!m.exploded || m.blastState === 'done') continue;
+    if(m.blastState === 'growing' || m.blastState === 'hold' || (m.blastState==='fading' && m.blastT < BLAST_FADE*0.6)){
+      for(const em of enemyMissiles){
+        if(em.exploded) continue;
+        const ex = em.x0 + (em.x1-em.x0)*(em.t/em.dur);
+        const ey = em.y0 + (em.y1-em.y0)*(em.t/em.dur);
+        if(distSq(ex,ey,m.x1,m.y1) <= m.blastR*m.blastR){
+          em.exploded = true;
+          em.destroyedInAir = true;
+          addScore(15 + wave*2);
+          burstParticles(stage, ex, ey, '#5ee7ff', 10);
+        }
+      }
+    }
+  }
+
+  // update enemy missiles
+  for(const em of enemyMissiles){
+    if(em.exploded) continue;
+    em.t += dt;
+    if(em.t >= em.dur){
+      em.t = em.dur;
+      em.exploded = true;
+      const gx = em.x1, gy = em.y1;
+      groundBlasts.push({ x:gx, y:gy, t:0, dur:0.4 });
+      if(sfxOn) Audio1.sfx.explode();
+      destroyCityAt(gx);
+    }
+  }
+  enemyMissiles = enemyMissiles.filter(em => !em.exploded);
+
+  // update ground blasts
+  for(const gb of groundBlasts){ gb.t += dt; }
+  groundBlasts = groundBlasts.filter(gb => gb.t < gb.dur);
+}
+
+function drawBackground(){
+  const g = ctx2d.createLinearGradient(0,0,0,H);
+  g.addColorStop(0, '#050714');
+  g.addColorStop(0.6, '#0a0e22');
+  g.addColorStop(1, '#141238');
+  ctx2d.fillStyle = g;
+  ctx2d.fillRect(0,0,W,H);
+
+  // stars
+  ctx2d.save();
+  ctx2d.fillStyle = 'rgba(255,255,255,0.5)';
+  for(let i=0;i<starField.length;i++){
+    const s = starField[i];
+    ctx2d.globalAlpha = s.a;
+    ctx2d.fillRect(s.x*W, s.y*(groundY()), s.r, s.r);
+  }
+  ctx2d.restore();
+
+  // ground
+  const gy = groundY();
+  const gg = ctx2d.createLinearGradient(0,gy,0,H);
+  gg.addColorStop(0, '#241830');
+  gg.addColorStop(1, '#120b1c');
+  ctx2d.fillStyle = gg;
+  ctx2d.fillRect(0, gy, W, H-gy);
+  ctx2d.strokeStyle = 'rgba(192,132,252,0.25)';
+  ctx2d.lineWidth = 2;
+  ctx2d.beginPath();
+  ctx2d.moveTo(0, gy);
+  ctx2d.lineTo(W, gy);
+  ctx2d.stroke();
+}
+
+let starField = [];
+function initStars(){
+  starField = [];
+  for(let i=0;i<60;i++){
+    starField.push({ x: Math.random(), y: Math.random()*0.8, r: Math.random()*1.5+0.5, a: Math.random()*0.6+0.2 });
+  }
+}
+initStars();
+
+function drawLauncher(){
+  const p = launcherPos();
+  ctx2d.save();
+  ctx2d.fillStyle = '#3b4270';
+  ctx2d.beginPath();
+  ctx2d.moveTo(p.x-18, groundY());
+  ctx2d.lineTo(p.x-8, groundY()-26);
+  ctx2d.lineTo(p.x+8, groundY()-26);
+  ctx2d.lineTo(p.x+18, groundY());
+  ctx2d.closePath();
+  ctx2d.fill();
+  ctx2d.fillStyle = '#5ee7ff';
+  ctx2d.shadowColor = '#5ee7ff';
+  ctx2d.shadowBlur = 12;
+  ctx2d.beginPath();
+  ctx2d.arc(p.x, groundY()-26, 5, 0, Math.PI*2);
+  ctx2d.fill();
+  ctx2d.restore();
+}
+
+function drawCity(c){
+  const gy = groundY();
+  ctx2d.save();
+  if(c.alive){
+    const baseColor = '#c084fc';
+    ctx2d.shadowColor = baseColor;
+    ctx2d.shadowBlur = 8;
+    const blocks = 3;
+    const bw = c.w/blocks;
+    for(let i=0;i<blocks;i++){
+      const bh = 14 + (i%2===0? 10: 20) + (i*3);
+      const bx = c.x - c.w/2 + i*bw;
+      const grad = ctx2d.createLinearGradient(0, gy-bh, 0, gy);
+      grad.addColorStop(0, '#e9d5ff');
+      grad.addColorStop(1, '#7c3aed');
+      ctx2d.fillStyle = grad;
+      ctx2d.fillRect(bx, gy-bh, bw*0.85, bh);
+      // window lights
+      ctx2d.fillStyle = 'rgba(255,255,255,0.55)';
+      for(let wY = gy-bh+4; wY < gy-3; wY += 7){
+        ctx2d.fillRect(bx+bw*0.85*0.25, wY, 2, 2);
+        ctx2d.fillRect(bx+bw*0.85*0.6, wY, 2, 2);
+      }
+    }
+  } else {
+    ctx2d.shadowBlur = 0;
+    ctx2d.fillStyle = '#2b2436';
+    const blocks = 3;
+    const bw = c.w/blocks;
+    for(let i=0;i<blocks;i++){
+      const bh = 4 + Math.random()*4;
+      const bx = c.x - c.w/2 + i*bw;
+      ctx2d.fillRect(bx, gy-bh, bw*0.85, bh);
+    }
+  }
+  ctx2d.restore();
+}
+
+function drawTrail(x0,y0,x1,y1,progress,color){
+  ctx2d.save();
+  ctx2d.strokeStyle = color;
+  ctx2d.shadowColor = color;
+  ctx2d.shadowBlur = 10;
+  ctx2d.lineWidth = 2.4;
+  ctx2d.lineCap = 'round';
+  ctx2d.beginPath();
+  ctx2d.moveTo(x0,y0);
+  ctx2d.lineTo(x0 + (x1-x0)*progress, y0 + (y1-y0)*progress);
+  ctx2d.stroke();
+  ctx2d.restore();
+}
+
+function drawPlayerMissiles(){
+  for(const m of playerMissiles){
+    if(!m.exploded){
+      const progress = m.t / m.dur;
+      drawTrail(m.x0,m.y0,m.x1,m.y1,progress,'#5ee7ff');
+      const hx = m.x0+(m.x1-m.x0)*progress, hy = m.y0+(m.y1-m.y0)*progress;
+      ctx2d.save();
+      ctx2d.fillStyle = '#fff';
+      ctx2d.shadowColor = '#5ee7ff';
+      ctx2d.shadowBlur = 14;
+      ctx2d.beginPath();
+      ctx2d.arc(hx,hy,3.4,0,Math.PI*2);
+      ctx2d.fill();
+      ctx2d.restore();
+    } else if(m.blastState !== 'done') {
+      const alpha = m.blastState === 'fading' ? Math.max(0, 1 - m.blastT/BLAST_FADE) : 1;
+      ctx2d.save();
+      ctx2d.globalAlpha = alpha;
+      const grad = ctx2d.createRadialGradient(m.x1,m.y1,0,m.x1,m.y1,Math.max(1,m.blastR));
+      grad.addColorStop(0, 'rgba(255,255,255,0.95)');
+      grad.addColorStop(0.4, 'rgba(94,231,255,0.75)');
+      grad.addColorStop(1, 'rgba(94,231,255,0)');
+      ctx2d.fillStyle = grad;
+      ctx2d.beginPath();
+      ctx2d.arc(m.x1, m.y1, Math.max(1,m.blastR), 0, Math.PI*2);
+      ctx2d.fill();
+      ctx2d.restore();
+    }
+  }
+}
+
+function drawEnemyMissiles(){
+  for(const em of enemyMissiles){
+    const progress = em.t / em.dur;
+    drawTrail(em.x0,em.y0,em.x1,em.y1,progress,'#f87171');
+    const hx = em.x0+(em.x1-em.x0)*progress, hy = em.y0+(em.y1-em.y0)*progress;
+    ctx2d.save();
+    ctx2d.fillStyle = '#fff';
+    ctx2d.shadowColor = '#f87171';
+    ctx2d.shadowBlur = 12;
+    ctx2d.beginPath();
+    ctx2d.arc(hx,hy,3,0,Math.PI*2);
+    ctx2d.fill();
+    ctx2d.restore();
+  }
+}
+
+function drawGroundBlasts(){
+  for(const gb of groundBlasts){
+    const p = gb.t / gb.dur;
+    const r = 10 + p*22;
+    const alpha = 1-p;
+    ctx2d.save();
+    ctx2d.globalAlpha = alpha;
+    const grad = ctx2d.createRadialGradient(gb.x,gb.y,0,gb.x,gb.y,r);
+    grad.addColorStop(0, 'rgba(255,220,150,0.9)');
+    grad.addColorStop(0.5, 'rgba(248,113,113,0.6)');
+    grad.addColorStop(1, 'rgba(248,113,113,0)');
+    ctx2d.fillStyle = grad;
+    ctx2d.beginPath();
+    ctx2d.arc(gb.x, gb.y, r, 0, Math.PI*2);
+    ctx2d.fill();
+    ctx2d.restore();
+  }
+}
+
+function render(){
+  ctx2d.clearRect(0,0,W,H);
+  drawBackground();
+  cities.forEach(drawCity);
+  drawLauncher();
+  drawGroundBlasts();
+  drawEnemyMissiles();
+  drawPlayerMissiles();
+}
+
+function loop(ts){
+  if(!running) return;
+  if(!lastTime) lastTime = ts;
+  let dt = (ts - lastTime) / 1000;
+  lastTime = ts;
+  dt = Math.min(dt, 0.05);
+  step(dt);
+  render();
+  rafId = requestAnimationFrame(loop);
+}
+
+function startGame(){
+  resizeCanvas();
+  resetGame();
+  running = true;
+  lastTime = 0;
+  waveTransitionTimer = 1.5;
+  startOverlay.classList.add('hidden');
+  overOverlay.classList.add('hidden');
+  if(rafId) cancelAnimationFrame(rafId);
+  rafId = requestAnimationFrame(loop);
+}
+
+startBtn.addEventListener('click', ()=>{
+  Audio1.resume();
+  if(sfxOn) Audio1.sfx.click();
+  startGame();
+});
+retryBtn.addEventListener('click', ()=>{
+  Audio1.resume();
+  if(sfxOn) Audio1.sfx.click();
+  startGame();
+  if(musicOn) Audio1.startMusic();
+});
+
+// initial layout
+resizeCanvas();
+render();
+</script>
+</body>
+</html>

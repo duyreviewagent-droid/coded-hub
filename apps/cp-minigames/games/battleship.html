@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-minigames", "home": "/coded-hub/", "apps": [{"id": "cp-minigames", "pad": {"left": "arrows", "buttons": [["Space", "SPACE"], ["ShiftLeft", "SHIFT", "hold"], ["Enter", "OK"]]}}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Battleship</title>
+<style>
+:root{
+  --bg-1:#070912; --bg-2:#0d1224;
+  --panel:rgba(255,255,255,0.05); --panel-border:rgba(255,255,255,0.09);
+  --text:#eef1ff; --sub:#8b93b8;
+  --accent:#5ee7ff; --accent2:#c084fc;
+  --good:#4ade80; --bad:#f87171; --gold:#fbbf24;
+  --shadow:0 10px 30px rgba(0,0,0,0.45);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  margin:0; font-family:'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  background:
+    radial-gradient(circle at 15% 0%, #1a2350 0%, transparent 45%),
+    radial-gradient(circle at 85% 100%, #2a1548 0%, transparent 45%),
+    linear-gradient(180deg, var(--bg-1), var(--bg-2));
+  color:var(--text); overflow:hidden; height:100vh; display:flex; flex-direction:column; user-select:none;
+}
+#app{ display:flex; flex-direction:column; height:100%; max-width:900px; margin:0 auto; width:100%; position:relative; }
+#topbar{ display:flex; align-items:center; gap:10px; padding:12px 14px; background:linear-gradient(180deg, rgba(255,255,255,0.04), transparent); border-bottom:1px solid var(--panel-border); flex-shrink:0; position:relative; z-index:20; }
+#titleText{ font-size:15px; font-weight:800; letter-spacing:3px; margin:0; flex:1; text-align:center; background:linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.iconBtn{ background:var(--panel); border:1px solid var(--panel-border); color:var(--text); width:36px;height:36px; border-radius:10px; font-size:16px; display:flex;align-items:center;justify-content:center; cursor:pointer; text-decoration:none; flex-shrink:0; transition:transform .12s ease; }
+.iconBtn:active{ transform:scale(0.9); }
+.iconBtn.muted{ opacity:0.4; }
+#saveFlash{ position:absolute; top:52px; right:14px; background:rgba(74,222,128,0.15); border:1px solid rgba(74,222,128,0.4); color:var(--good); font-size:11px; font-weight:700; letter-spacing:1px; padding:4px 10px; border-radius:20px; opacity:0; pointer-events:none; transform:translateY(-6px); transition:opacity .3s ease, transform .3s ease; z-index:30; }
+#saveFlash.show{ opacity:1; transform:translateY(0); }
+main{ flex:1; position:relative; padding:16px; overflow-y:auto; display:flex; flex-direction:column; min-height:0; }
+.hud{ display:flex; justify-content:space-between; align-items:center; padding:4px 4px 14px; font-size:13px; color:var(--sub); flex-wrap:wrap; gap:8px; }
+.hud .stat{ background:var(--panel); border:1px solid var(--panel-border); padding:6px 12px; border-radius:10px; }
+.hud .stat b{ color:var(--text); font-size:15px; }
+.stage{ flex:1; position:relative; border-radius:20px; border:1px solid var(--panel-border); background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.15)); overflow:hidden; box-shadow:inset 0 0 40px rgba(0,0,0,0.3); min-height:280px; }
+.overlay{ position:absolute; inset:0; background:rgba(6,8,18,0.72); backdrop-filter:blur(4px); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; padding:20px; z-index:15; }
+.overlay.hidden{ display:none; }
+.overlay h2{ margin:0; font-size:22px; }
+.overlay p{ margin:0; color:var(--sub); font-size:13px; max-width:340px; }
+.overlay .bigScore{ font-size:40px; font-weight:800; color:var(--gold); margin:4px 0; text-shadow:0 0 20px rgba(251,191,36,0.4); }
+.btn{ background:linear-gradient(135deg, var(--accent), var(--accent2)); color:#0a0e1c; border:none; font-weight:800; font-size:14px; padding:12px 26px; border-radius:14px; cursor:pointer; box-shadow:0 6px 18px rgba(94,231,255,0.25); transition:transform .12s ease; letter-spacing:.4px; }
+.btn:active{ transform:scale(0.95); }
+.btn.secondary{ background:var(--panel); color:var(--text); border:1px solid var(--panel-border); box-shadow:none; }
+.particle{ position:absolute; width:6px; height:6px; border-radius:50%; pointer-events:none; }
+::-webkit-scrollbar{ width:0; height:0; }
+  /* MOBILE-HARDENING */
+  input, textarea, select { font-size:16px; }
+  button, a, .btn, .iconBtn { touch-action: manipulation; }
+  #topbar { padding-top: calc(12px + env(safe-area-inset-top)); }
+  #app { padding-bottom: env(safe-area-inset-bottom); }
+  @media (max-width:480px){
+    .overlay h2{ font-size:19px; }
+    .overlay .bigScore{ font-size:32px; }
+    .btn{ padding:13px 22px; font-size:14px; }
+  }
+
+
+/* mobile hardening */
+input, textarea, select { font-size:16px; }
+button, a, .btn, .iconBtn { touch-action: manipulation; }
+#topbar { padding-top: calc(12px + env(safe-area-inset-top)); }
+#app { padding-bottom: env(safe-area-inset-bottom); }
+@media (max-width:480px){
+  .overlay h2{ font-size:19px; }
+  .overlay .bigScore{ font-size:32px; }
+  .btn{ padding:13px 22px; font-size:14px; }
+}
+
+/* ---- game-specific CSS ---- */
+.stage{ padding:14px 10px; display:flex; align-items:flex-start; justify-content:center; }
+.boardsWrap{ display:flex; flex-wrap:wrap; gap:16px; justify-content:center; align-items:flex-start; width:100%; }
+.boardBox{ flex:1 1 260px; max-width:340px; display:flex; flex-direction:column; align-items:center; gap:8px; min-width:220px; }
+.boardLabel{ font-size:12px; font-weight:700; letter-spacing:1.5px; color:var(--sub); text-transform:uppercase; display:flex; align-items:center; gap:6px; }
+.boardLabel .dot{ width:8px; height:8px; border-radius:50%; }
+.boardLabel.you .dot{ background:var(--accent); }
+.boardLabel.enemy .dot{ background:var(--bad); }
+.board{
+  display:grid; grid-template-columns:repeat(8,1fr); grid-template-rows:repeat(8,1fr);
+  gap:3px; width:100%; aspect-ratio:1/1; background:rgba(255,255,255,0.03);
+  border:1px solid var(--panel-border); border-radius:10px; padding:4px; box-sizing:border-box;
+  position:relative;
+}
+.cell{
+  position:relative; border-radius:4px; background:rgba(255,255,255,0.05);
+  display:flex; align-items:center; justify-content:center;
+  touch-action:manipulation; overflow:hidden; font-size:1em;
+}
+.cell.targetable{ cursor:pointer; }
+.cell.targetable:active{ background:rgba(255,255,255,0.14); }
+.cell.ship{ background:rgba(94,231,255,0.26); border:1px solid rgba(94,231,255,0.45); }
+.cell.miss{ background:rgba(94,231,255,0.10); }
+.cell.miss::after{ content:'💧'; font-size:55%; opacity:0.85; }
+.cell.hit{ background:rgba(248,113,113,0.4); }
+.cell.hit::after{ content:'🔥'; font-size:58%; }
+.cell.sunk{ background:rgba(70,72,86,0.6) !important; border-color:rgba(160,160,170,0.4) !important; }
+.cell.sunk::after{ content:'☠️'; font-size:55%; }
+.cell.shake{ animation:cellShake .32s ease; }
+@keyframes cellShake{
+  10%,90%{ transform:translateX(-1px); }
+  20%,80%{ transform:translateX(2px); }
+  30%,50%,70%{ transform:translateX(-3px); }
+  40%,60%{ transform:translateX(3px); }
+}
+.turnBadge{ font-size:13px; padding:5px 12px; border-radius:20px; background:var(--panel); border:1px solid var(--panel-border); color:var(--sub); margin-bottom:6px; }
+.turnBadge.you{ color:var(--accent); border-color:rgba(94,231,255,0.4); }
+.turnBadge.enemy{ color:var(--bad); border-color:rgba(248,113,113,0.4); }
+@media (max-width:700px){
+  .boardsWrap{ flex-direction:column; align-items:center; }
+  .boardBox{ max-width:380px; width:100%; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <a class="iconBtn" href="../index.html" aria-label="Back to Minigames">←</a>
+    <h1 id="titleText">🚢 BATTLESHIP</h1>
+    <button id="musicBtn" class="iconBtn" aria-label="Toggle music">🎵</button>
+    <button id="sfxBtn" class="iconBtn" aria-label="Toggle sound effects">🔊</button>
+    <div id="saveFlash">SAVED</div>
+  </header>
+  <main>
+    <div class="hud">
+      <div class="stat">Turn: <b id="turnStat">—</b></div>
+      <div class="stat">Win streak: <b id="streakStat">0</b></div>
+      <div class="stat">You: <b id="youShipsStat">5</b> ships left</div>
+      <div class="stat">Enemy: <b id="enemyShipsStat">5</b> ships left</div>
+    </div>
+    <div class="stage">
+      <div class="boardsWrap">
+        <div class="boardBox">
+          <div class="boardLabel you"><span class="dot"></span>Your Fleet</div>
+          <div class="board" id="playerBoardEl"></div>
+        </div>
+        <div class="boardBox">
+          <div class="boardLabel enemy"><span class="dot"></span>Enemy Waters</div>
+          <div class="board" id="enemyBoardEl"></div>
+        </div>
+      </div>
+      <div class="overlay" id="startOverlay">
+        <h2>🚢 Battleship</h2>
+        <p>Sink the enemy fleet before they sink yours! Tap a cell on Enemy Waters to fire. A hit means you go again; a miss passes the turn to the enemy. Sink all 5 enemy ships to win.</p>
+        <button class="btn" id="startBtn">Start</button>
+      </div>
+      <div class="overlay hidden" id="overOverlay">
+        <h2 id="overTitle">Victory!</h2>
+        <div class="bigScore" id="finalScore">0</div>
+        <p id="bestText">Best streak: 0</p>
+        <button class="btn" id="retryBtn">Play Again</button>
+        <a class="btn secondary" href="../index.html">Home</a>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+/* ================= Shared Audio Engine ================= */
+const Audio1 = (function(){
+  let ctx = null, master, musicGain, sfxGain;
+  let musicMuted = false, sfxMuted = false;
+  let musicVol = 0.3, sfxVol = 0.6;
+  let musicPlaying = false;
+  let schedulerTimer = null;
+  let nextStepTime = 0, stepCounter = 0;
+  const stepDur = 60 / 100 / 4; // 100bpm 16th notes
+
+  const chords = [
+    { root: 220.00, notes: [220.00, 261.63, 329.63] }, // Am
+    { root: 174.61, notes: [174.61, 220.00, 261.63] }, // F
+    { root: 261.63, notes: [261.63, 329.63, 392.00] }, // C
+    { root: 196.00, notes: [196.00, 246.94, 293.66] }, // G
+  ];
+
+  function ensure(){
+    if(ctx) return;
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain(); master.gain.value = 1; master.connect(ctx.destination);
+    musicGain = ctx.createGain(); musicGain.gain.value = musicMuted ? 0 : musicVol; musicGain.connect(master);
+    sfxGain = ctx.createGain(); sfxGain.gain.value = sfxMuted ? 0 : sfxVol; sfxGain.connect(master);
+  }
+  function resume(){ ensure(); if(ctx.state === 'suspended') ctx.resume(); }
+
+  function playTone(when, freq, dur, type, vol, gainNode, slideTo){
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, when);
+    if(slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), when + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0005, vol), when + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    osc.connect(g); g.connect(gainNode);
+    osc.start(when); osc.stop(when + dur + 0.03);
+  }
+  function playNoise(when, dur, vol, gainNode){
+    const bufferSize = Math.floor(ctx.sampleRate * dur);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for(let i=0;i<bufferSize;i++){ data[i] = (Math.random()*2-1) * (1 - i/bufferSize); }
+    const src = ctx.createBufferSource(); src.buffer = buffer;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, when);
+    g.gain.exponentialRampToValueAtTime(0.0005, when + dur);
+    src.connect(g); g.connect(gainNode);
+    src.start(when);
+  }
+  function tone(opts){
+    ensure();
+    const when = ctx.currentTime + (opts.start || 0);
+    playTone(when, opts.freq, opts.dur !== undefined ? opts.dur : 0.15, opts.type || 'sine', opts.vol !== undefined ? opts.vol : 0.4, sfxGain, opts.slideTo);
+  }
+  function noise(opts){
+    ensure();
+    const when = ctx.currentTime + (opts.start || 0);
+    playNoise(when, opts.dur !== undefined ? opts.dur : 0.2, opts.vol !== undefined ? opts.vol : 0.4, sfxGain);
+  }
+
+  const sfx = {
+    click(){ tone({freq:700, dur:0.05, type:'square', vol:0.22}); },
+    select(){ tone({freq:340, dur:0.06, type:'sine', vol:0.22}); },
+    success(){ [523.25,659.25,783.99].forEach((f,i)=>tone({freq:f, start:i*0.08, dur:0.15, type:'triangle', vol:0.28})); },
+    fail(){ tone({freq:220, slideTo:80, dur:0.25, type:'sawtooth', vol:0.28}); },
+    win(){ [523.25,659.25,783.99,1046.5].forEach((f,i)=>tone({freq:f, start:i*0.1, dur:0.2, type:'triangle', vol:0.32})); },
+    gameOver(){ [392,329.63,261.63,196].forEach((f,i)=>tone({freq:f, start:i*0.12, dur:0.18, type:'sawtooth', vol:0.28})); },
+    countdownGo(){ tone({freq:880, dur:0.2, type:'square', vol:0.32}); },
+    // Battleship-specific SFX
+    hit(){
+      noise({dur:0.16, vol:0.42});
+      tone({freq:100, dur:0.22, type:'sine', vol:0.5, slideTo:38});
+    },
+    miss(){
+      tone({freq:640, dur:0.07, type:'sine', vol:0.18});
+      tone({freq:320, start:0.05, dur:0.16, type:'sine', vol:0.14, slideTo:140});
+    },
+    sunk(){
+      [392,523.25,659.25,783.99].forEach((f,i)=>tone({freq:f, start:i*0.09, dur:0.18, type:'triangle', vol:0.3}));
+    },
+  };
+
+  function scheduleStep(idx, when){
+    const barIndex = Math.floor(idx/16) % chords.length;
+    const chord = chords[barIndex];
+    const pos = idx % 16;
+    if(pos === 0) chord.notes.forEach(f => playTone(when, f, stepDur*15.2, 'sine', 0.05, musicGain));
+    if(pos === 0 || pos === 8) playTone(when, chord.root/2, stepDur*3.4, 'triangle', 0.11, musicGain);
+    if(pos % 2 === 0){
+      const arpIdx = (pos/2) % chord.notes.length;
+      playTone(when, chord.notes[arpIdx]*2, stepDur*0.85, 'triangle', 0.07, musicGain);
+    }
+  }
+  function schedulerTick(){
+    while(nextStepTime < ctx.currentTime + 0.2){
+      scheduleStep(stepCounter, nextStepTime);
+      nextStepTime += stepDur;
+      stepCounter++;
+    }
+  }
+  function startMusic(){
+    ensure(); resume();
+    if(musicPlaying) return;
+    musicPlaying = true;
+    stepCounter = 0;
+    nextStepTime = ctx.currentTime + 0.1;
+    schedulerTick();
+    schedulerTimer = setInterval(schedulerTick, 50);
+  }
+  function stopMusic(){ musicPlaying = false; if(schedulerTimer){ clearInterval(schedulerTimer); schedulerTimer = null; } }
+  function setMusicMuted(m){ musicMuted = m; if(musicGain) musicGain.gain.value = m ? 0 : musicVol; }
+  function setSfxMuted(m){ sfxMuted = m; if(sfxGain) sfxGain.gain.value = m ? 0 : sfxVol; }
+
+  return { ensure, resume, sfx, startMusic, stopMusic, setMusicMuted, setSfxMuted };
+})();
+
+let musicOn = true, sfxOn = true;
+document.getElementById('musicBtn').addEventListener('click', ()=>{
+  Audio1.resume();
+  musicOn = !musicOn;
+  Audio1.setMusicMuted(!musicOn);
+  document.getElementById('musicBtn').classList.toggle('muted', !musicOn);
+  document.getElementById('musicBtn').textContent = musicOn ? '🎵' : '🔇';
+});
+document.getElementById('sfxBtn').addEventListener('click', ()=>{
+  Audio1.resume();
+  sfxOn = !sfxOn;
+  Audio1.setSfxMuted(!sfxOn);
+  document.getElementById('sfxBtn').classList.toggle('muted', !sfxOn);
+  if(sfxOn) Audio1.sfx.click();
+});
+let musicStarted = false;
+function kickstartAudio(){
+  if(musicStarted) return;
+  musicStarted = true;
+  Audio1.resume();
+  Audio1.startMusic();
+  window.removeEventListener('pointerdown', kickstartAudio);
+  window.removeEventListener('keydown', kickstartAudio);
+}
+window.addEventListener('pointerdown', kickstartAudio, {once:true});
+window.addEventListener('keydown', kickstartAudio, {once:true});
+
+/* ================= Shared Save Engine ================= */
+const SAVE_KEY = 'minigames-save-v1';
+function loadAll(){ try{ return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; }catch(e){ return {}; } }
+function saveField(field, value){
+  const all = loadAll();
+  all[field] = value;
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(all)); }catch(e){}
+}
+let dirty = false;
+function markDirty(){ dirty = true; }
+function flashSaved(){
+  const el = document.getElementById('saveFlash');
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), 1400);
+}
+setInterval(()=>{ if(dirty){ dirty = false; flashSaved(); } }, 30000);
+
+/* ================= Particle helper ================= */
+function burstParticles(container, x, y, color, count){
+  count = count || 10;
+  for(let i=0;i<count;i++){
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = x+'px'; p.style.top = y+'px';
+    p.style.background = color; p.style.boxShadow = '0 0 6px '+color;
+    container.appendChild(p);
+    const angle = Math.random()*Math.PI*2;
+    const dist = 30 + Math.random()*50;
+    const dx = Math.cos(angle)*dist, dy = Math.sin(angle)*dist;
+    const dur = 400 + Math.random()*300;
+    p.animate([
+      { transform:'translate(0,0) scale(1)', opacity:1 },
+      { transform:`translate(${dx}px, ${dy}px) scale(0)`, opacity:0 }
+    ], { duration:dur, easing:'cubic-bezier(.2,.7,.3,1)' });
+    setTimeout(()=>p.remove(), dur+50);
+  }
+}
+
+/* ================= Battleship game ================= */
+const SHIP_DEFS = [
+  {name:'Carrier', size:5},
+  {name:'Battleship', size:4},
+  {name:'Cruiser', size:3},
+  {name:'Submarine', size:3},
+  {name:'Destroyer', size:2},
+];
+
+const playerBoardEl = document.getElementById('playerBoardEl');
+const enemyBoardEl = document.getElementById('enemyBoardEl');
+const turnStat = document.getElementById('turnStat');
+const streakStat = document.getElementById('streakStat');
+const youShipsStat = document.getElementById('youShipsStat');
+const enemyShipsStat = document.getElementById('enemyShipsStat');
+const startOverlay = document.getElementById('startOverlay');
+const overOverlay = document.getElementById('overOverlay');
+const overTitle = document.getElementById('overTitle');
+const finalScoreEl = document.getElementById('finalScore');
+const bestTextEl = document.getElementById('bestText');
+const startBtn = document.getElementById('startBtn');
+const retryBtn = document.getElementById('retryBtn');
+
+let playerBoard, aiBoard;
+let turn = 'player';
+let gameOver = false;
+let winStreak = 0;
+let bestStreak = 0;
+let aiTimeout = null;
+
+// AI hunting state
+let aiFirstHit = null;
+let aiHitDir = null;
+let aiHuntStack = [];
+
+function makeBoard(){
+  return {
+    grid: Array.from({length:8}, ()=>Array(8).fill(null)),
+    shots: Array.from({length:8}, ()=>Array(8).fill(null)),
+    ships: [],
+  };
+}
+
+function inBounds(r,c){ return r>=0 && r<8 && c>=0 && c<8; }
+
+function placeFleet(board){
+  let idCounter = 1;
+  SHIP_DEFS.forEach(def=>{
+    let placed = false;
+    let attempts = 0;
+    while(!placed && attempts < 500){
+      attempts++;
+      const horizontal = Math.random() < 0.5;
+      const size = def.size;
+      const r = Math.floor(Math.random() * (horizontal ? 8 : (8 - size + 1)));
+      const c = Math.floor(Math.random() * (horizontal ? (8 - size + 1) : 8));
+      const cells = [];
+      let ok = true;
+      for(let i=0;i<size;i++){
+        const rr = horizontal ? r : r + i;
+        const cc = horizontal ? c + i : c;
+        if(!inBounds(rr,cc) || board.grid[rr][cc] !== null){ ok = false; break; }
+        cells.push([rr,cc]);
+      }
+      if(ok){
+        const id = idCounter++;
+        cells.forEach(([rr,cc]) => { board.grid[rr][cc] = id; });
+        board.ships.push({ id, name: def.name, size, cells, hitCount:0, sunk:false });
+        placed = true;
+      }
+    }
+  });
+}
+
+function getCell(boardEl, r, c){ return boardEl.children[r*8 + c]; }
+
+function buildBoardDOM(boardEl, interactive){
+  boardEl.innerHTML = '';
+  for(let r=0;r<8;r++){
+    for(let c=0;c<8;c++){
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.dataset.r = r; cell.dataset.c = c;
+      if(interactive){
+        cell.classList.add('targetable');
+        cell.addEventListener('click', ()=>onEnemyCellClick(r,c));
+      }
+      boardEl.appendChild(cell);
+    }
+  }
+}
+
+function cellCenter(boardEl, r, c){
+  const cell = getCell(boardEl, r, c);
+  return { x: cell.offsetLeft + cell.offsetWidth/2, y: cell.offsetTop + cell.offsetHeight/2 };
+}
+
+function fireAt(board, r, c){
+  const shipId = board.grid[r][c];
+  const hit = shipId !== null;
+  board.shots[r][c] = hit ? 'hit' : 'miss';
+  let sunkShip = null;
+  if(hit){
+    const ship = board.ships.find(s => s.id === shipId);
+    ship.hitCount++;
+    if(ship.hitCount === ship.size){ ship.sunk = true; sunkShip = ship; }
+  }
+  return { hit, sunk: !!sunkShip, ship: sunkShip };
+}
+
+function markShipSunk(boardEl, ship){
+  ship.cells.forEach(([r,c]) => {
+    const cell = getCell(boardEl, r, c);
+    cell.classList.add('ship', 'sunk');
+  });
+}
+
+function updateHud(){
+  if(gameOver){
+    turnStat.textContent = '—';
+  } else {
+    turnStat.textContent = turn === 'player' ? 'Your shot' : 'Enemy...';
+  }
+  streakStat.textContent = winStreak;
+  youShipsStat.textContent = playerBoard.ships.filter(s=>!s.sunk).length;
+  enemyShipsStat.textContent = aiBoard.ships.filter(s=>!s.sunk).length;
+}
+
+function resetAiState(){
+  aiFirstHit = null;
+  aiHitDir = null;
+  aiHuntStack = [];
+}
+
+function pushCandidate(r, c, shotsGrid){
+  if(!inBounds(r,c)) return;
+  if(shotsGrid[r][c] !== null) return;
+  if(aiHuntStack.some(cell => cell.r === r && cell.c === c)) return;
+  aiHuntStack.push({r,c});
+}
+
+function aiChooseCell(){
+  const shotsGrid = playerBoard.shots;
+  if(aiHuntStack.length){
+    let candidate;
+    do {
+      candidate = aiHuntStack.pop();
+    } while(candidate && shotsGrid[candidate.r][candidate.c] !== null && aiHuntStack.length);
+    if(candidate && shotsGrid[candidate.r][candidate.c] === null) return candidate;
+  }
+  // hunt mode: random unfired cell
+  let r,c, tries = 0;
+  do {
+    r = Math.floor(Math.random()*8);
+    c = Math.floor(Math.random()*8);
+    tries++;
+  } while(shotsGrid[r][c] !== null && tries < 500);
+  return { r, c };
+}
+
+function onAiShotResult(r, c, result){
+  if(result.sunk){
+    resetAiState();
+    return;
+  }
+  if(result.hit){
+    if(aiFirstHit === null){
+      aiFirstHit = { r, c };
+      pushCandidate(r-1, c, playerBoard.shots);
+      pushCandidate(r+1, c, playerBoard.shots);
+      pushCandidate(r, c-1, playerBoard.shots);
+      pushCandidate(r, c+1, playerBoard.shots);
+    } else if(!aiHitDir){
+      aiHitDir = { dr: Math.sign(r - aiFirstHit.r), dc: Math.sign(c - aiFirstHit.c) };
+      aiHuntStack = [];
+      pushCandidate(aiFirstHit.r - aiHitDir.dr, aiFirstHit.c - aiHitDir.dc, playerBoard.shots);
+      pushCandidate(r + aiHitDir.dr, c + aiHitDir.dc, playerBoard.shots);
+    } else {
+      pushCandidate(r + aiHitDir.dr, c + aiHitDir.dc, playerBoard.shots);
+    }
+  }
+}
+
+function updatePlayerCellVisual(r, c, result){
+  const cell = getCell(playerBoardEl, r, c);
+  cell.classList.add(result.hit ? 'hit' : 'miss');
+  if(result.hit){
+    cell.classList.add('shake');
+    setTimeout(()=>cell.classList.remove('shake'), 320);
+    const pos = cellCenter(playerBoardEl, r, c);
+    burstParticles(playerBoardEl, pos.x, pos.y, '#f87171', 12);
+  } else {
+    const pos = cellCenter(playerBoardEl, r, c);
+    burstParticles(playerBoardEl, pos.x, pos.y, '#5ee7ff', 6);
+  }
+  if(result.sunk){
+    markShipSunk(playerBoardEl, result.ship);
+  }
+}
+
+function updateEnemyCellVisual(r, c, result){
+  const cell = getCell(enemyBoardEl, r, c);
+  cell.classList.add(result.hit ? 'hit' : 'miss');
+  const pos = cellCenter(enemyBoardEl, r, c);
+  if(result.hit){
+    cell.classList.add('shake');
+    setTimeout(()=>cell.classList.remove('shake'), 320);
+    burstParticles(enemyBoardEl, pos.x, pos.y, '#f87171', 12);
+  } else {
+    burstParticles(enemyBoardEl, pos.x, pos.y, '#5ee7ff', 6);
+  }
+  if(result.sunk){
+    markShipSunk(enemyBoardEl, result.ship);
+    const pos2 = cellCenter(enemyBoardEl, r, c);
+    burstParticles(enemyBoardEl, pos2.x, pos2.y, '#fbbf24', 16);
+  }
+}
+
+function onEnemyCellClick(r, c){
+  if(gameOver || turn !== 'player') return;
+  if(aiBoard.shots[r][c] !== null) return;
+  Audio1.resume();
+  const result = fireAt(aiBoard, r, c);
+  updateEnemyCellVisual(r, c, result);
+  if(result.hit){
+    Audio1.sfx.hit();
+    if(result.sunk) Audio1.sfx.sunk();
+    updateHud();
+    if(checkWin()) return;
+    // hit: player goes again
+  } else {
+    Audio1.sfx.miss();
+    turn = 'ai';
+    updateHud();
+    scheduleAiTurn();
+  }
+}
+
+function scheduleAiTurn(){
+  if(gameOver) return;
+  clearTimeout(aiTimeout);
+  aiTimeout = setTimeout(aiTurn, 500 + Math.random()*400);
+}
+
+function aiTurn(){
+  if(gameOver) return;
+  const { r, c } = aiChooseCell();
+  const result = fireAt(playerBoard, r, c);
+  updatePlayerCellVisual(r, c, result);
+  onAiShotResult(r, c, result);
+  if(result.hit){
+    Audio1.sfx.hit();
+    if(result.sunk) Audio1.sfx.sunk();
+    updateHud();
+    if(checkLose()) return;
+    scheduleAiTurn(); // AI goes again on hit
+  } else {
+    Audio1.sfx.miss();
+    turn = 'player';
+    updateHud();
+  }
+}
+
+function checkWin(){
+  if(aiBoard.ships.every(s => s.sunk)){
+    endGame(true);
+    return true;
+  }
+  return false;
+}
+function checkLose(){
+  if(playerBoard.ships.every(s => s.sunk)){
+    endGame(false);
+    return true;
+  }
+  return false;
+}
+
+function endGame(playerWon){
+  gameOver = true;
+  clearTimeout(aiTimeout);
+  if(playerWon){
+    winStreak++;
+    Audio1.sfx.win();
+  } else {
+    winStreak = 0;
+    Audio1.sfx.gameOver();
+  }
+  if(winStreak > bestStreak) bestStreak = winStreak;
+  saveField('battleship', winStreak);
+  saveField('battleship_best', bestStreak);
+  markDirty();
+  updateHud();
+  overTitle.textContent = playerWon ? 'Victory!' : 'Defeat';
+  finalScoreEl.textContent = winStreak;
+  bestTextEl.textContent = 'Best streak: ' + bestStreak;
+  overOverlay.classList.remove('hidden');
+}
+
+function startGame(){
+  clearTimeout(aiTimeout);
+  playerBoard = makeBoard();
+  aiBoard = makeBoard();
+  placeFleet(playerBoard);
+  placeFleet(aiBoard);
+  turn = 'player';
+  gameOver = false;
+  resetAiState();
+  buildBoardDOM(playerBoardEl, false);
+  buildBoardDOM(enemyBoardEl, true);
+  playerBoard.ships.forEach(ship => {
+    ship.cells.forEach(([r,c]) => {
+      getCell(playerBoardEl, r, c).classList.add('ship');
+    });
+  });
+  updateHud();
+  overOverlay.classList.add('hidden');
+}
+
+// init streak/best from storage
+(function initScores(){
+  const saved = loadAll();
+  winStreak = typeof saved.battleship === 'number' ? saved.battleship : 0;
+  bestStreak = typeof saved.battleship_best === 'number' ? saved.battleship_best : winStreak;
+})();
+
+startBtn.addEventListener('click', ()=>{
+  Audio1.resume();
+  Audio1.sfx.click();
+  startOverlay.classList.add('hidden');
+  startGame();
+});
+retryBtn.addEventListener('click', ()=>{
+  Audio1.resume();
+  Audio1.sfx.click();
+  startGame();
+});
+
+// build initial (hidden) boards so layout doesn't jump, show placeholder streak
+streakStat.textContent = winStreak;
+buildBoardDOM(playerBoardEl, false);
+buildBoardDOM(enemyBoardEl, true);
+</script>
+</body>
+</html>

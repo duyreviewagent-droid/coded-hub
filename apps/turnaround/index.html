@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "turnaround", "home": "/coded-hub/", "apps": [{"id": "turnaround", "pad": null}]};</script><script src="/coded-hub/kit.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Turn... Around</title>
+<style>
+@font-face{font-family:"Special Elite";src:url(fonts/SpecialElite.woff2)}@font-face{font-family:"Bebas Neue";src:url(fonts/BebasNeue.woff2)}@font-face{font-family:"Oswald";src:url(fonts/Oswald.woff2)}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#000;overflow:hidden;color:#cbc3b2;font-family:Oswald,Arial,sans-serif;user-select:none;-webkit-user-select:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}.hide{display:none!important}
+.screen{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;justify-content:center;padding:0 7vw}
+#title{background:linear-gradient(90deg,rgba(0,0,0,.86) 0,rgba(0,0,0,.45) 45%,rgba(0,0,0,0) 75%)}
+h1{font-family:"Special Elite",monospace;font-weight:400;font-size:clamp(48px,7.6vw,118px);line-height:.98;margin:0 0 34px;color:#d5ccb9}
+#title h1 span{display:block}#title h1 span+span{transform:scaleX(-1);transform-origin:left;margin-left:4.05em;color:#8e120c}
+.menu{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+button{font:28px/1.2 "Special Elite",monospace;color:#b9b09d;background:none;border:0;padding:7px 0;cursor:pointer;text-align:left}button:hover,button:focus-visible{color:#e2352a;outline:none}
+.diffs button{display:grid;grid-template-columns:9.2em auto;align-items:baseline;gap:2px 18px}.diffs small{font:16px Oswald;color:#968d7c}.diffs em{grid-column:2;font:13px Oswald;color:#6f6759}
+.panel{max-width:620px}.panel h2{font:400 36px "Special Elite";margin:0 0 14px;color:#d5ccb9}.panel p{font-size:18px;line-height:1.5;margin:0 0 11px;color:#aaa190}.panel b{color:#e8dfcc;font-weight:500}
+.row{display:flex;justify-content:space-between;align-items:center;gap:24px;font-size:18px;margin:10px 0;max-width:460px}.row input{width:210px;accent-color:#8e120c}.row select{font:16px Oswald;background:#14110e;color:#cbc3b2;border:1px solid #4a4338;padding:4px 8px}
+#hud{position:fixed;inset:0;z-index:10;pointer-events:none}
+#slots{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);display:flex;gap:6px}
+.slot{position:relative;width:46px;height:58px;background:rgba(188,174,140,.13);border-bottom:2px solid rgba(200,188,160,.35);font:36px/64px "Special Elite";text-align:center;color:#e6dcc4}.slot i{position:absolute;left:4px;top:2px;font:12px Oswald;color:#a3998a}.slot.got{background:rgba(188,174,140,.24)}.slot.red{border-color:#b3231a;color:#ff5a48;pointer-events:auto;cursor:pointer}.slot.pop{animation:pop .7s}@keyframes pop{0%{transform:scale(1.6);color:#ff4a38}}
+#tasks{position:absolute;left:20px;top:18px;font-size:15px;line-height:1.35;color:rgba(214,205,186,.72);max-width:330px;text-shadow:0 1px 3px #000}#tasks div{margin-bottom:5px}#tasks .ok{opacity:.35;text-decoration:line-through}
+#keys{position:absolute;right:20px;top:18px;font-size:14px;line-height:1.5;color:rgba(214,205,186,.5);text-align:right}
+#inv{position:absolute;left:20px;bottom:26px;display:flex;gap:8px}#inv span{font:22px "Special Elite";color:#e0c98a;text-shadow:0 1px 4px #000}
+#msg{position:absolute;left:50%;bottom:152px;transform:translateX(-50%);font:26px/1.3 "Special Elite";color:#ddd3bd;text-shadow:0 2px 8px #000;text-align:center;opacity:0;transition:opacity .8s;width:min(760px,84vw)}
+#prompt{position:absolute;left:50%;bottom:108px;transform:translateX(-50%);font-size:20px;color:#efe7d5;text-shadow:0 1px 5px #000;white-space:nowrap;pointer-events:auto;cursor:pointer}#prompt b{display:inline-block;border:1px solid #a59c8a;border-radius:4px;padding:0 9px;margin-right:9px;font-weight:400}
+#padhelp{position:absolute;left:50%;bottom:98px;transform:translateX(-50%);font-size:16px;color:#b5ac9a;text-shadow:0 1px 4px #000}
+#edge{position:fixed;inset:0;z-index:9;pointer-events:none;opacity:0;transition:opacity .13s;box-shadow:inset 0 0 22vmin 4vmin rgba(70,0,0,.85)}
+#black,#white{position:fixed;inset:0;z-index:15;pointer-events:none;opacity:0;background:#000}#white{background:#f4f3ec}
+#dead{background:#000}#dead h1{color:#8e120c}#win{background:#f4f3ec;color:#2a2620}#win h1{color:#2a2620}#win button{color:#4b443a}#win button:hover{color:#8e120c}.stat{font-size:19px;margin:0 0 26px}
+#pause{background:rgba(0,0,0,.78)}#loading{background:#000;font:22px "Special Elite";color:#7a7264;align-items:center;z-index:30}
+@media(max-width:760px){.slot{width:32px;height:46px;font-size:26px;line-height:52px}#keys{display:none}#tasks{font-size:12px;max-width:52vw}}
+@media(max-height:640px){#title h1{font-size:52px;margin-bottom:14px}button{font-size:22px;padding:4px 0}.panel p{font-size:15px;margin-bottom:6px}}
+.bar{display:block;height:4px;background:rgba(200,188,160,.18)}.bar i{display:block;height:100%;width:0;background:#c9bd9f}.low .bar i,.bar.low i{background:#c22a1c}#stam{position:absolute;left:50%;bottom:14px;width:220px;margin-left:-110px;opacity:0;transition:opacity .4s}#noise{position:absolute;right:20px;bottom:28px;width:120px;font-size:13px;color:rgba(214,205,186,.6)}#noise.low{color:#e2493a}#noise .bar{margin-top:4px}
+.hidden #tasks,.hidden #keys,.hidden #slots{opacity:.12}
+.tb{display:none}.hub #tasks{top:46px}
+body.touch{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+.touch #hud{--l:calc(18px + env(safe-area-inset-left));--r:calc(18px + env(safe-area-inset-right));--b:calc(18px + env(safe-area-inset-bottom));--t:calc(12px + env(safe-area-inset-top))}
+.touch .tb{display:flex;position:absolute;align-items:center;justify-content:center;text-align:center;pointer-events:auto;touch-action:none;font:20px/1.15 "Special Elite",monospace;color:#e6dcc4;background:rgba(20,16,12,.5);border:1px solid rgba(200,188,160,.4);border-radius:10px;padding:4px 6px 0}
+.touch .tb.on,.touch .tb:active{background:rgba(142,18,12,.6);color:#fff}
+#tfwd,#tback{left:var(--l);width:128px;height:78px}#tfwd{bottom:calc(var(--b) + 90px)}#tback{bottom:var(--b)}
+#tturn{right:var(--r);bottom:var(--b);width:140px;height:120px;border-color:rgba(179,35,26,.8)!important}#tturn .f{display:none}.back #tturn .f{display:inline}.back #tturn .a{display:none}
+#trun{right:var(--r);bottom:calc(var(--b) + 130px);width:140px;height:50px}#tpause{right:var(--r);top:var(--t);width:84px;height:44px;font-size:17px!important}#hud #tleave{display:none}
+.touch #stam{bottom:calc(var(--b) - 10px)}.touch #noise{right:calc(var(--r) + 98px);top:var(--t);bottom:auto;width:96px}.zoomed #trun,.zoomed #tfwd,.zoomed #tback,.zoomed #tturn{display:none!important}.touch #hud.zoomed #tleave{display:flex;right:var(--r);bottom:var(--b);width:140px;height:78px}
+.touch #keys{display:none}.touch #tasks{left:var(--l);top:calc(var(--t) + 34px)}.touch #inv{left:calc(var(--l) + 142px);bottom:var(--b)}
+.touch #slots{bottom:var(--b)}.touch #prompt{bottom:calc(var(--b) + 76px);padding:12px 18px;background:rgba(20,16,12,.6);border:1px solid rgba(200,188,160,.45);border-radius:10px;white-space:normal;text-align:center;width:max-content;max-width:min(420px,50vw)}.touch #prompt:empty{display:none}.touch #msg{bottom:calc(var(--b) + 146px)}
+.touch .slot.red{min-width:40px}.touch .screen{padding-left:max(7vw,env(safe-area-inset-left));padding-right:max(7vw,env(safe-area-inset-right));overflow-y:auto;justify-content:safe center;touch-action:pan-y}.touch button{padding:11px 0}
+.touch .zoomed #tasks{display:none}.how-t{display:none}.touch .how-t{display:block}.touch .how-k{display:none}
+@media(max-height:500px){.touch #tasks{font-size:12px;line-height:1.25;max-width:40vw}.touch #tasks div{margin-bottom:2px}.touch .slot{width:32px;height:44px;font-size:24px;line-height:50px}.touch #slots{gap:4px}#tfwd,#tback{width:112px;height:64px}#tfwd{bottom:calc(var(--b) + 72px)}#tturn{width:124px;height:104px}#trun{width:124px;height:44px;bottom:calc(var(--b) + 112px)}.touch #msg{font-size:20px;bottom:calc(var(--b) + 128px)}.touch #prompt{bottom:calc(var(--b) + 60px);padding:8px 14px;font-size:17px;max-width:46vw}.touch .tb{font-size:17px}
+.touch h1{font-size:44px;margin-bottom:12px}.touch button{padding:7px 0;font-size:21px}.diffs small{font-size:14px}.diffs em{display:none}.touch .panel{max-width:none}.touch .panel h2{font-size:26px;margin-bottom:6px}.row{margin:4px 0}}
+@media(max-aspect-ratio:1/1){.touch #slots{bottom:calc(var(--b) + 184px)}.touch #prompt{bottom:calc(var(--b) + 256px);max-width:84vw}.touch #msg{bottom:calc(var(--b) + 330px)}.touch #inv{bottom:calc(var(--b) + 250px);left:var(--l)}.touch #tasks{max-width:62vw}.touch #hud.zoomed #slots{bottom:calc(var(--b) + 96px)}}
+@media(max-width:480px){.touch .slot{width:30px}.touch #slots{gap:4px}.diffs button{grid-template-columns:1fr}.diffs em{grid-column:1}.touch #title h1 span+span{margin-left:4.05em}.touch h1{font-size:44px}}
+</style>
+<script async src="three/es-module-shims.js"></script><script type="importmap">{"imports":{"three":"./three/three.module.js","three/addons/":"./three/addons/"}}</script></head>
+<body><canvas id="c"></canvas><div id="edge"></div><div id="black"></div><div id="white"></div>
+<div id="hud" class="hide"><div id="tasks"></div><div id="keys">Hold W: walk to the exit<br>Hold S: walk backwards<br>Shift: run<br>Tap S: turn around<br>Tap W: face the exit<br>Mouse: aim torch &nbsp; E: use &nbsp; Esc: pause</div><div id="msg"></div><div id="prompt"></div><div id="padhelp" class="hide"></div><div id="inv"></div><div id="slots"></div><div id="stam" class="bar"><i></i></div><div id="noise" class="hide"><span>Your noise</span><b class="bar"><i></i></b></div>
+ <div class="tb" id="tfwd">To the exit</div><div class="tb" id="tback">Away</div><div class="tb" id="tturn"><span class="a">Turn<br>around</span><span class="f">Face<br>the exit</span></div><div class="tb" id="trun">Run</div><div class="tb" id="tleave">Step back</div><div class="tb" id="tpause">Pause</div></div>
+<div id="loading" class="screen">Loading</div>
+<div id="title" class="screen hide"><h1><span>Turn...</span><span>Around</span></h1>
+ <div class="menu" id="mainmenu"><button data-go="diffmenu">Play</button><button data-go="how">How to play</button><button data-go="settings">Settings</button></div>
+ <div class="menu diffs hide" id="diffmenu">
+  <button data-diff="easy">Easy<small>3 digit code. It is slow to notice you.</small><em data-best="easy"></em></button>
+  <button data-diff="normal">Normal<small>5 digit code. A mirror, and something dropped behind you.</small><em data-best="normal"></em></button>
+  <button data-diff="hard">Hard<small>8 digit code. Long, dark, and the power is out.</small><em data-best="hard"></em></button>
+  <button data-diff="nightmare">Nightmare<small>10 digit code. You get about two seconds to look.</small><em data-best="nightmare"></em></button>
+  <button data-go="mainmenu">Back</button></div>
+ <div class="panel hide" id="how"><h2>How to play</h2>
+  <p>Find every number in the hallway, then type the code into the door at the far end.</p>
+  <p class="how-t"><b>Hold “To the exit”</b> to walk to the door. <b>Hold “Away”</b> to walk the other way. If you are facing the exit, you back up without looking.</p>
+  <p class="how-t"><b>Tap “Turn around”</b> to look behind you, and tap it again to face the exit. Drag to aim your torch. Tap things to use them. <b>Run</b> is fast, but loud, and you get tired.</p>
+  <p class="how-k"><b>Hold W or ↑</b> to walk to the exit. <b>Hold S or ↓</b> to walk backwards without looking.</p>
+  <p class="how-k"><b>Tap S or ↓</b> to turn around. <b>Tap W or ↑</b> to face the exit again. <b>E</b> or click to use things. The mouse aims your torch. Hold <b>Shift</b> to run: it is loud, and you get tired.</p>
+  <p>It is always behind you. It kills you <b>while you are looking back</b>. Very rarely, it does not wait. Some numbers and keys can only be seen that way, so look fast and turn away again.</p>
+  <p>Breathing, a heartbeat, red edges and flickering lamps mean it is <b>right behind you. Do not turn.</b> Wait until it leaves, or <b>hide in a wardrobe</b> and let it walk past. Do not stay in there too long.</p>
+  <p>If you allow the microphone, <b>it can hear you</b>. Be loud and it comes sooner. Your sound is never recorded or sent anywhere.</p><button data-go="mainmenu">Back</button></div>
+ <div class="panel hide" id="settings"><h2>Settings</h2>
+  <label class="row">Volume<input type="range" min="0" max="1" step=".05" data-set="master"></label><label class="row">Music<input type="range" min="0" max="1" step=".05" data-set="music"></label><label class="row">Sound effects<input type="range" min="0" max="1.4" step=".05" data-set="sfx"></label><label class="row">Brightness<input type="range" min=".6" max="2" step=".05" data-set="bright"></label>
+  <label class="row">Microphone<select data-set="mic"><option value="1">On: it can hear you</option><option value="0">Off</option></select></label>
+  <label class="row">Graphics<select data-set="gfx"><option value="0">Fast</option><option value="1">Medium</option><option value="2">High</option><option value="3">Ultra</option></select></label><button data-go="mainmenu">Back</button></div></div>
+<div id="pause" class="screen hide"><h1>Paused</h1><div class="menu"><button data-go="resume">Keep going</button><button data-go="retry">Start over</button><button data-go="title">Quit to title</button></div></div>
+<div id="dead" class="screen hide"><h1>You turned around.</h1><p class="stat" id="deadstat"></p><div class="menu"><button data-go="retry">Try again</button><button data-go="title">Quit to title</button></div></div>
+<div id="win" class="screen hide"><h1>You never<br>looked back.</h1><p class="stat" id="winstat"></p><div class="menu"><button data-go="retry">Play again</button><button data-go="title">Quit to title</button></div></div>
+<script type="module" src="js/main.js"></script></body></html>

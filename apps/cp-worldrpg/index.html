@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-worldrpg", "home": "/coded-hub/", "apps": [{"id": "cp-worldrpg", "pad": null}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>World Conquest RPG</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- TITLE SCREEN -->
+<div id="screen-title" class="screen active">
+  <div class="title-bg"></div>
+  <div class="title-content">
+    <div class="game-logo">🌍 WORLD CONQUEST RPG</div>
+    <div class="game-sub">Walk. Fight. Level Up. Conquer.</div>
+    <button class="btn-main" id="btn-continue" style="display:none;margin-bottom:0.75rem">▶ CONTINUE</button>
+    <button class="btn-main" id="btn-start">🌍 NEW GAME</button>
+    <div id="save-info" style="display:none;font-size:0.7rem;color:var(--muted);margin-top:0.75rem"></div>
+  </div>
+</div>
+
+
+<!-- COUNTRY SELECT SCREEN (first launch) -->
+<div id="screen-country" class="screen hidden">
+  <div class="overlay-panel country-panel">
+    <h2>🌍 Choose Your Country</h2>
+    <p class="muted">Stats based on real-world data — Start with 0.001% of Earth, conquer it all!</p>
+    <input type="text" id="country-search-screen" class="country-search" placeholder="🔍 Search country...">
+    <div class="country-layout">
+      <div class="country-grid" id="country-grid-screen"></div>
+      <div class="country-preview" id="country-preview-screen">
+        <div class="preview-placeholder">← Select a country to see stats</div>
+      </div>
+    </div>
+    <button class="btn-main" id="btn-confirm-country-screen" disabled>▶ START CONQUEST</button>
+  </div>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="screen-game" class="screen hidden">
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- HUD: top-left -->
+  <div id="hud-tl">
+    <div class="hud-row"><span id="hud-level">LV 1</span><span id="hud-area-tag">Land • Practice</span></div>
+    <div class="bar-row"><span>XP</span><div class="bar xp-bar"><div id="xp-fill"></div></div><span id="xp-text">0/100</span></div>
+    <div class="bar-row"><span>HP</span><div class="bar hp-bar"><div id="hp-fill"></div></div><span id="hp-text">10/10</span></div>
+    <div class="hud-coins">💰 <span id="coin-text">1,000</span></div>
+  </div>
+
+  <!-- HUD: top-right -->
+  <div id="hud-tr">
+    <div id="earth-pct-display">🌍 Earth: <span id="earth-pct-text">0.001%</span></div>
+    <div id="land-pct-display">🗺️ Area: <span id="land-pct-text">0%</span></div>
+    <div id="kill-streak" class="hidden">🔥 <span id="streak-text">0</span></div>
+  </div>
+
+  <!-- Ability hotbar -->
+  <div id="hotbar">
+    <div class="hotkey-hint desktop-only">Q W E R T</div>
+    <div id="hotbar-slots"></div>
+  </div>
+
+  <!-- Game action buttons -->
+  <div id="game-btns">
+    <button class="gbtn" id="btn-worldmap">🗺️<br><small>World</small></button>
+    <button class="gbtn" id="btn-shop">🛒<br><small>Shop</small></button>
+    <button class="gbtn" id="btn-cabin">🏠<br><small>Cabin</small></button>
+    <button class="gbtn" id="btn-home" title="Return Home">🏡<br><small>Home</small></button>
+    <button class="gbtn" id="btn-country">🏳️<br><small>Country</small></button>
+  </div>
+
+  <!-- Mobile move hint -->
+  <div id="move-hint">Tap to move</div>
+</div>
+
+<!-- WORLD MAP OVERLAY -->
+<div id="overlay-worldmap" class="overlay hidden">
+  <div class="overlay-panel">
+    <h2>🗺️ World Map</h2>
+    <p class="muted">Choose an area and map type to enter</p>
+    <div class="area-grid" id="area-grid"></div>
+    <button class="btn-close" id="close-worldmap">✕ Close</button>
+  </div>
+</div>
+
+<!-- SHOP OVERLAY -->
+<div id="overlay-shop" class="overlay hidden">
+  <div class="overlay-panel shop-panel">
+    <div class="shop-header">
+      <h2>🛒 Shop</h2>
+      <span class="shop-coins">💰 <span id="shop-coin-display">0</span></span>
+      <button class="btn-close" id="close-shop">✕</button>
+    </div>
+    <div class="shop-tabs">
+      <button class="stab active" data-tab="weapons">⚔️ Weapons</button>
+      <button class="stab" data-tab="armor">🛡️ Armor</button>
+      <button class="stab" data-tab="abilities">✨ Abilities</button>
+      <button class="stab" data-tab="cabin">🏠 Cabin</button>
+      <button class="stab" data-tab="potions">💊 Potions</button>
+    </div>
+    <div id="shop-items" class="shop-items"></div>
+  </div>
+</div>
+
+<!-- CABIN EDITOR OVERLAY -->
+<div id="overlay-cabin" class="overlay hidden">
+  <div class="overlay-panel cabin-panel">
+    <h2>🏠 Cabin Editor</h2>
+    <div class="cabin-layout">
+      <div class="cabin-palette" id="cabin-palette"></div>
+      <div class="cabin-grid-wrap">
+        <div class="cabin-grid" id="cabin-grid"></div>
+      </div>
+      <div class="cabin-info" id="cabin-info">Select a tile to place it</div>
+    </div>
+    <button class="btn-close" id="close-cabin">✕ Save & Close</button>
+  </div>
+</div>
+
+<!-- COUNTRY CHANGE OVERLAY (in-game) -->
+<div id="overlay-country" class="overlay hidden">
+  <div class="overlay-panel country-panel">
+    <h2>🏳️ Change Country</h2>
+    <p class="muted">Keeps your level, XP, coins, and abilities — recomputes your stats</p>
+    <input type="text" id="country-search-overlay" class="country-search" placeholder="🔍 Search country...">
+    <div class="country-layout">
+      <div class="country-grid" id="country-grid-overlay"></div>
+      <div class="country-preview" id="country-preview-overlay">
+        <div class="preview-placeholder">← Select a country to see stats</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:0.75rem;margin-top:1rem;">
+      <button class="btn-main" id="btn-confirm-country-overlay" disabled>🔄 CHANGE COUNTRY</button>
+      <button class="btn-close" id="close-country">✕ Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- LEVEL UP MODAL -->
+<div id="modal-levelup" class="modal hidden">
+  <div class="modal-box">
+    <div class="levelup-flash">⬆️ LEVEL UP!</div>
+    <div id="levelup-content"></div>
+    <button class="btn-main" id="btn-levelup-ok">Continue</button>
+  </div>
+</div>
+
+<!-- DEATH SCREEN -->
+<div id="screen-death" class="screen hidden">
+  <div class="death-content">
+    <div class="death-title">💀 YOU DIED</div>
+    <div id="death-info"></div>
+    <div id="earth-loss-notice" class="earth-loss"></div>
+    <button class="btn-main" id="btn-respawn">🏡 Respawn at Home</button>
+    <button class="btn-secondary" id="btn-respawn-shop">💰 Use Coins to Revive</button>
+  </div>
+</div>
+
+<!-- VICTORY SCREEN -->
+<div id="screen-victory" class="screen hidden">
+  <div class="victory-content">
+    <div class="victory-title">🌍 EARTH CONQUERED!</div>
+    <div class="victory-sub">You control 100% of the planet!</div>
+    <div id="victory-stats"></div>
+    <button class="btn-main" id="btn-victory-continue">▶ Keep Playing</button>
+  </div>
+</div>
+
+<script src="contriesranking/countries.js"></script>
+<script src="data.js"></script>
+<script src="world.js"></script>
+<script src="player.js"></script>
+<script src="enemies.js"></script>
+<script src="engine.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

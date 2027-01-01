@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-hiders-seekers", "home": "/coded-hub/", "apps": [{"id": "cp-hiders-seekers", "pad": null}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Hiders &amp; Seekers</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="app">
+
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- LANDING -->
+  <section id="screen-landing" class="screen active">
+    <div class="landing-card">
+      <h1>🌳 Hiders <span class="amp">&amp;</span> Seekers 🔦</h1>
+      <p class="subtitle">Camouflage as arena objects. Dodge the seeker's shots. Whoever's left hiding wins.</p>
+
+      <label>Your name</label>
+      <input id="input-name" maxlength="20" placeholder="Enter your name" autocomplete="off">
+
+      <div class="landing-actions">
+        <label>Play offline against computer players</label>
+        <div class="solo-row">
+          <button id="btn-solo" class="btn-primary">🤖 Play vs CPU</button>
+          <select id="select-cpus" title="Number of CPU players">
+            <option value="1">1 CPU</option><option value="2">2 CPUs</option><option value="3" selected>3 CPUs</option>
+            <option value="4">4 CPUs</option><option value="5">5 CPUs</option><option value="6">6 CPUs</option><option value="7">7 CPUs</option>
+          </select>
+        </div>
+        <div class="or-divider"><span>or</span></div>
+        <label>Play online with friends</label>
+        <button id="btn-create" class="btn-secondary">🆕 Create Room</button>
+        <div class="or-divider"><span>or</span></div>
+        <label>Room code</label>
+        <input id="input-code" maxlength="4" placeholder="e.g. AB12" autocomplete="off" style="text-transform:uppercase">
+        <button id="btn-join" class="btn-secondary">🔑 Join Room</button>
+      </div>
+      <p id="landing-error" class="error-text"></p>
+      <label class="sound-toggle-row"><input id="chk-sound" type="checkbox" checked> 🔊 Music &amp; sound effects</label>
+
+      <div class="howto">
+        <h3>How to play</h3>
+        <ul>
+          <li>🙈 <strong>Hiders</strong> (1–7): run around the arena and press <kbd>C</kbd> (or the 📷 button) near an object to disguise as it.</li>
+          <li>🔦 <strong>Seeker</strong> (1): waits blindfolded while hiders hide, then hunts — click/tap anywhere to fire a limited number of shots.</li>
+          <li>🎯 A correct shot turns that hider into a seeker too — no bullet lost. A miss costs a bullet.</li>
+          <li>🏆 Hiders win if the seekers run dry or time runs out. Seekers win if every hider is caught.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ROOM SHELL (lobby / game / results share this) -->
+  <section id="screen-room" class="screen">
+    <div id="reconnect-banner" class="reconnect-banner hidden">
+      <span>⚠️ Disconnected from the server.</span>
+      <button id="btn-reconnect" class="btn-small" type="button">Reconnect</button>
+    </div>
+
+    <div class="game-layout">
+      <div class="main-panel">
+
+        <!-- LOBBY -->
+        <div id="view-lobby" class="room-view">
+          <div class="room-header">
+            <div>Room Code: <span id="lobby-code" class="room-code">----</span></div>
+            <button id="btn-copy-code" class="btn-small" type="button">Copy</button>
+          </div>
+          <h2>Waiting in Lobby <span id="lobby-count" class="lobby-count"></span></h2>
+          <p class="hint">1 seeker is chosen at random when the host starts. Everyone else hides. 2–8 players.</p>
+
+          <div id="host-settings" class="host-settings hidden">
+            <h3>⚙️ Game Settings (Host)</h3>
+            <div id="cpu-controls" class="cpu-controls hidden">
+              <span>🤖 CPU players</span>
+              <button id="btn-remove-cpu" class="btn-small" type="button">➖ Remove</button>
+              <button id="btn-add-cpu" class="btn-small" type="button">➕ Add</button>
+            </div>
+            <label>Hiding time — how long hiders get to hide <span id="label-hide-seconds" class="value-badge">60s</span></label>
+            <input id="setting-hide-seconds" type="range" min="30" max="180" step="5" value="60">
+
+            <label>Seeker shots — bullets the seeker starts with <span id="label-shots" class="value-badge">5</span></label>
+            <input id="setting-shots" type="range" min="1" max="10" step="1" value="5">
+
+            <label>Hunt time limit — hiders auto-win if it runs out <span id="label-hunt-limit" class="value-badge">4:00</span></label>
+            <input id="setting-hunt-limit" type="range" min="60" max="900" step="15" value="240">
+
+            <label>Who's the seeker?</label>
+            <select id="setting-seeker-pick">
+              <option value="">🎲 Random (default)</option>
+            </select>
+
+            <button id="btn-start" class="btn-primary">▶️ Start Game</button>
+            <p id="start-hint" class="hint"></p>
+          </div>
+          <p id="non-host-msg" class="hint hidden">Waiting for the host to start the game…</p>
+          <div id="settings-preview" class="settings-preview hidden"></div>
+        </div>
+
+        <!-- GAME -->
+        <div id="view-game" class="room-view hidden">
+          <div class="game-hud">
+            <div id="hud-phase" class="hud-pill">🙈 Hiding</div>
+            <div id="hud-timer" class="hud-pill hud-timer">--:--</div>
+            <div id="hud-role" class="hud-pill">🌿 Hider</div>
+            <div id="hud-shots" class="hud-pill hidden">🔫 x0</div>
+            <button id="btn-toggle-sound" class="hud-pill hud-btn" type="button">🔊</button>
+            <button id="btn-toggle-roster" class="hud-pill hud-btn" type="button">👥</button>
+          </div>
+
+          <div id="canvas-wrap" class="canvas-wrap">
+            <canvas id="game-canvas"></canvas>
+            <div id="scene-loading" class="scene-loading">🦎 Loading arena…</div>
+
+            <div id="blindfold-overlay" class="blindfold-overlay hidden">
+              <div class="blindfold-emoji">🙈</div>
+              <div>The hiders are hiding…</div>
+              <div id="blindfold-timer" class="blindfold-timer">60</div>
+            </div>
+
+            <div id="camo-prompt" class="camo-prompt hidden"></div>
+            <div id="camo-reticle" class="camo-reticle hidden"></div>
+
+            <!-- Mobile controls -->
+            <div id="mobile-controls" class="mobile-controls hidden">
+              <div id="joystick-zone" class="joystick-zone">
+                <div id="joystick-base" class="joystick-base">
+                  <div id="joystick-knob" class="joystick-knob"></div>
+                </div>
+              </div>
+              <button id="btn-camo-mobile" class="camo-btn" type="button">📷<br>Camo</button>
+            </div>
+          </div>
+
+          <p class="hint desktop-only-hint">Move: <kbd>WASD</kbd>/<kbd>Arrows</kbd> · Aim with your mouse, press <kbd>C</kbd> to disguise as whatever's under your reticle · Seeker shoots: click the arena</p>
+        </div>
+
+        <!-- RESULTS -->
+        <div id="view-results" class="room-view hidden">
+          <h2>Round Over</h2>
+          <div id="winner-banner" class="winner-banner"></div>
+          <div id="results-list" class="results-list"></div>
+          <button id="btn-play-again" class="btn-primary hidden">🔁 Play Again</button>
+          <p id="results-non-host-msg" class="hint hidden">Waiting for the host to start a new round…</p>
+        </div>
+
+      </div>
+
+      <aside id="side-panel" class="chat-panel">
+        <div class="chat-title-row">
+          <span class="chat-title">Players</span>
+          <button id="btn-close-roster" class="btn-small mobile-only" type="button">✕</button>
+        </div>
+        <div id="roster" class="roster"></div>
+
+        <div class="chat-title-row">
+          <span class="chat-title">Chat</span>
+        </div>
+        <div id="chat-log" class="chat-log"></div>
+        <form id="chat-form" class="chat-form">
+          <input id="chat-input" maxlength="300" placeholder="Say something…" autocomplete="off">
+          <button type="submit" class="btn-small">Send</button>
+        </form>
+        <p id="chat-status" class="chat-status hidden"></p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- MOD MENU POPOVER -->
+  <div id="mod-menu" class="mod-menu hidden"></div>
+
+  <!-- KICKED / BANNED MODAL -->
+  <div id="ejected-modal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <h2 id="ejected-title">Removed</h2>
+      <p id="ejected-message"></p>
+      <button id="btn-ejected-ok" class="btn-primary" type="button">OK</button>
+    </div>
+  </div>
+
+</div>
+
+<script src="vendor-three.min.js"></script>
+<script src="arena.js"></script>
+<script src="offline.js"></script>
+<script src="audio.js"></script>
+<script src="client.js"></script>
+</body>
+</html>

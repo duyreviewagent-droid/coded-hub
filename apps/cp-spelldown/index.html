@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-spelldown", "home": "/coded-hub/", "apps": [{"id": "cp-spelldown", "pad": {"left": "wasd", "buttons": [["Space", "SPACE"], ["ShiftLeft", "SHIFT", "hold"], ["Enter", "OK"], ["Escape", "ESC"]], "right": "arrows"}}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>SPELLDOWN</title>
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="vignette"></div>
+
+<!-- ============================================================ title -->
+<section id="title" class="screen show">
+  <div class="title-panel glass">
+    <div class="brand"><h1>SPELLDOWN</h1><span class="live">● LIVE</span></div>
+    <p class="tag">The TV says the word. You spell it. Fast.</p>
+
+    <div class="field">
+      <label>Name</label>
+      <input id="nameIn" maxlength="14" placeholder="YOUR NAME" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="field">
+      <label>Outfit</label>
+      <div id="colors" class="colors"></div>
+    </div>
+
+    <button id="soloBtn" class="btn primary big">PLAY SOLO</button>
+    <div class="row">
+      <button id="speedBtn" class="btn speed">SPEED MODE <span>endless short words</span></button>
+      <button id="randomBtn" class="btn">RANDOM <span>every word</span></button>
+    </div>
+    <div class="row">
+      <button id="cpuBtn" class="btn cpu">VS CPU <span>computer spellers · offline</span></button>
+      <select id="cpuCount" class="cpu-n" title="How many computer spellers"><option value="1">1 CPU</option><option value="2">2 CPUs</option><option value="3" selected>3 CPUs</option><option value="4">4 CPUs</option><option value="5">5 CPUs</option><option value="7">7 CPUs</option><option value="9">9 CPUs</option></select>
+    </div>
+    <div class="opts">
+      <label>Start at <select id="soloTier"></select></label>
+      <label>Clock <select id="soloTime"><option value="12">12 s</option><option value="20" selected>20 s</option><option value="30">30 s</option><option value="0">None</option></select></label>
+    </div>
+    <div class="keybind"><span>Submit key</span><button id="keyBtn" class="btn small" title="Click, then press any key except letters and 1/2/3"></button><small id="keyNote"></small></div>
+    <button id="continueBtn" class="btn ghost small hidden">Continue saved run</button>
+    <div id="soloBest" class="best"></div>
+    <button id="recordsBtn" class="btn ghost small">RECORDS</button>
+
+    <div class="divider"><span>ONLINE · optional · up to 20</span></div>
+    <div class="row">
+      <button id="quickBtn" class="btn">Quick Play</button>
+      <button id="createBtn" class="btn">Create Lobby</button>
+    </div>
+    <div class="row">
+      <input id="codeIn" maxlength="4" placeholder="CODE" autocomplete="off" spellcheck="false">
+      <button id="joinBtn" class="btn">Join</button>
+    </div>
+    <div id="lobbyList" class="lobby-list"></div>
+    <div id="netStatus" class="net-status"></div>
+  </div>
+  <div class="walk-hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk around · <kbd>Shift</kbd> run</div>
+</section>
+
+<!-- ============================================================ lobby -->
+<section id="lobby" class="screen">
+  <div class="topbar">
+    <button id="leaveBtn" class="btn ghost small">← Leave</button>
+    <div class="code glass">LOBBY <b id="lobbyCode">----</b><button id="copyBtn" class="btn small">Copy invite</button></div>
+    <div id="lobbyCount" class="count glass"></div>
+  </div>
+  <div id="players" class="side-list glass"></div>
+  <div class="lobby-bottom">
+    <div class="settings glass" id="settings">
+      <label>Lives <select id="setLives"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option></select></label>
+      <label>Seconds <select id="setTime"><option>10</option><option>15</option><option selected>20</option><option>30</option><option>45</option></select></label>
+      <label>Start at <select id="setTier"></select></label>
+      <label>CPU <select id="setCpu"><option value="0">Easy</option><option value="1" selected>Normal</option><option value="2">Hard</option></select></label>
+      <label class="chk"><input type="checkbox" id="setPublic"> Public</label>
+      <button id="addBotBtn" class="btn small">+ CPU</button>
+    </div>
+    <button id="startBtn" class="btn primary big">START GAME</button>
+    <div id="waitHost" class="wait glass">Waiting for the host to start…</div>
+  </div>
+  <div class="walk-hint lobby-hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk around the studio · <kbd>Tab</kbd> chat</div>
+  <aside class="chat glass" id="chatLobby"></aside>
+</section>
+
+<!-- ============================================================ game -->
+<section id="game" class="screen">
+  <div class="hud">
+    <button id="quitBtn" class="btn ghost small">✕</button>
+    <div id="hudRound" class="hud-item glass"></div>
+    <div id="hudScore" class="hud-item glass"></div>
+    <div id="hudLives" class="hud-item glass lives"></div>
+    <div class="hud-item glass">AVG <b id="hudAvg">0</b> WPM</div>
+    <div class="hud-item glass">ACC <b id="hudAcc">—</b></div>
+  </div>
+  <div id="strip" class="side-list glass"></div>
+  <div class="dock">
+    <div id="turnName" class="turn-name"></div>
+    <div id="tiles" class="tiles"></div>
+    <div id="timer" class="timer"><div id="timerFill"></div></div>
+    <div id="hints" class="hints">
+      <button data-say="word" class="btn ghost small">Say again <kbd>1</kbd></button>
+      <button data-say="def" class="btn ghost small">Definition <kbd>2</kbd></button>
+      <button data-say="sent" class="btn ghost small">Sentence <kbd>3</kbd></button>
+    </div>
+  </div>
+  <div id="wpmPop" class="wpm-pop"></div>
+  <div id="countdown" class="countdown"></div>
+  <input id="spellIn" class="spell-in" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+  <aside class="chat glass" id="chatGame"></aside>
+  <aside class="tracker glass" id="trackerSolo">
+    <div class="chat-head">WORDS <span class="track-count"></span></div>
+    <div class="track-list"></div>
+  </aside>
+</section>
+
+<!-- ============================================================ results -->
+<section id="results" class="screen">
+  <div class="results-panel glass">
+    <div class="kicker" id="resKicker">FINAL</div>
+    <h2 id="resTitle"></h2>
+    <div id="resSub" class="res-sub"></div>
+    <div id="resStats" class="res-stats"></div>
+    <div id="resTable" class="res-table"></div>
+    <div id="resMissed" class="res-missed"></div>
+    <div class="row">
+      <button id="againBtn" class="btn primary">PLAY AGAIN</button>
+      <button id="menuBtn" class="btn ghost">Main Menu</button>
+    </div>
+    <div id="resNote" class="wait"></div>
+  </div>
+</section>
+
+<template id="chatTpl">
+  <div class="chat-head tabs"><button class="tab on" data-tab="chat">CHAT</button><button class="tab" data-tab="words">WORDS <span class="track-count"></span></button></div>
+  <div class="chat-log"></div>
+  <div class="track-list"></div>
+  <input class="chat-in" maxlength="140" placeholder="Message… (Tab)" autocomplete="off">
+</template>
+
+<div class="corner">
+  <button id="musicBtn" title="Music (M)">♫</button>
+  <button id="sfxBtn" title="Sound effects">◉</button>
+  <button id="fsBtn" title="Full screen">⛶</button>
+</div>
+<div id="records" class="modal">
+  <div class="modal-panel glass">
+    <div class="kicker">ALL-TIME</div>
+    <h2>Records</h2>
+    <div id="recBody"></div>
+    <button id="recClose" class="btn">Close</button>
+  </div>
+</div>
+<div id="toast" class="toast"></div>
+<div id="saved" class="saved">SAVED</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

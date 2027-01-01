@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-babyshark", "home": "/coded-hub/", "apps": [{"id": "cp-babyshark", "pad": {"left": "wasd", "buttons": [["Space", "SPACE"], ["KeyE", "E"], ["Enter", "OK"], ["Escape", "ESC"]], "right": "arrows"}}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baby-Shark Adventure</title>
+<style>
+  :root { --font: "Arial Rounded MT Bold", "SF Pro Rounded", ui-rounded, "Trebuchet MS", system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0d3a66; font-family: var(--font); color: #fff; user-select: none; -webkit-user-select: none; }
+  canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .screen { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; }
+  .screen.on { display: flex; }
+  .logo { text-align: center; line-height: 0.95; margin-bottom: 22px; filter: drop-shadow(0 8px 0 rgba(0,40,90,0.35)); }
+  .logo .a { font-size: clamp(54px, 9vw, 120px); color: #ffd23a; -webkit-text-stroke: 6px #b36b00; paint-order: stroke fill; letter-spacing: 2px; display: inline-block; animation: bob 2.4s ease-in-out infinite; }
+  .logo .b { font-size: clamp(40px, 6.5vw, 86px); color: #6fe3ff; -webkit-text-stroke: 5px #135a9a; paint-order: stroke fill; display: inline-block; animation: bob 2.4s ease-in-out infinite 0.4s; }
+  @keyframes bob { 0%,100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-10px) rotate(1deg); } }
+  .btn { font-family: var(--font); font-size: 30px; color: #fff; border: none; border-radius: 26px; padding: 16px 44px; margin: 8px; cursor: pointer;
+         background: linear-gradient(#ffcf3a, #ff9d1c); box-shadow: 0 7px 0 #c26a00, 0 12px 20px rgba(0,0,0,0.25); text-shadow: 0 2px 0 rgba(150,70,0,0.6); transition: transform .08s; }
+  .btn:hover { transform: translateY(-2px) scale(1.03); }
+  .btn:active { transform: translateY(5px); box-shadow: 0 2px 0 #c26a00; }
+  .btn.blue { background: linear-gradient(#5fd0ff, #2a8cf0); box-shadow: 0 7px 0 #1559a8, 0 12px 20px rgba(0,0,0,0.25); text-shadow: 0 2px 0 rgba(0,50,120,0.6); }
+  .btn.pink { background: linear-gradient(#ff9fd0, #ff5fa2); box-shadow: 0 7px 0 #b8306e, 0 12px 20px rgba(0,0,0,0.25); text-shadow: 0 2px 0 rgba(120,0,60,0.5); }
+  .btn.green { background: linear-gradient(#7eea7e, #2fbf5a); box-shadow: 0 7px 0 #1d7f3a, 0 12px 20px rgba(0,0,0,0.25); text-shadow: 0 2px 0 rgba(0,80,30,0.5); }
+  .btn.small { font-size: 20px; padding: 10px 24px; border-radius: 18px; }
+  .btn.big { font-size: 46px; padding: 20px 80px; border-radius: 34px; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .panel { background: rgba(10,50,100,0.72); border: 5px solid rgba(255,255,255,0.55); border-radius: 34px; padding: 22px 28px; box-shadow: 0 20px 50px rgba(0,0,0,0.35); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); max-width: 94vw; }
+  h2 { margin: 0 0 14px; font-size: 44px; text-align: center; color: #ffd23a; -webkit-text-stroke: 3px #8a4f00; paint-order: stroke fill; }
+  .coins { display: inline-flex; align-items: center; gap: 8px; font-size: 30px; background: rgba(0,0,0,0.3); padding: 6px 18px 6px 8px; border-radius: 30px; }
+  .coinico { width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff6b0, #ffc82e 60%, #e09a00); border: 3px solid #b77800; display: inline-block; }
+  #topbar { position: fixed; top: 16px; right: 20px; display: none; z-index: 5; }
+  /* map */
+  #levels { display: grid; grid-template-columns: repeat(6, 150px); gap: 12px; margin: 6px 0 14px; max-height: calc(100vh - 220px); overflow-y: auto; padding: 4px; }
+  .card { position: relative; width: 150px; height: 136px; border-radius: 22px; overflow: hidden; cursor: pointer; border: 5px solid #fff; box-shadow: 0 8px 0 rgba(0,0,0,0.25); transition: transform .1s; background: #1a5a9a; }
+  .card:hover { transform: translateY(-4px) rotate(-1deg); }
+  .card canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .card .nm { position: absolute; left: 0; right: 0; bottom: 0; padding: 6px 4px 7px; text-align: center; font-size: 16px; background: linear-gradient(transparent, rgba(0,20,60,0.85)); }
+  .card .num { position: absolute; top: 6px; left: 7px; font-size: 17px; background: #ffd23a; color: #7a4300; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 3px solid #fff; }
+  .card .stars { position: absolute; top: 8px; right: 7px; font-size: 15px; letter-spacing: -2px; }
+  .card.locked { filter: grayscale(0.85) brightness(0.6); cursor: not-allowed; }
+  .card.locked::after { content: "🔒"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 42px; }
+  .card.part2 { border-color: #c8a8ff; }
+  .card .part { position: absolute; left: 0; right: 0; top: 40px; text-align: center; font-size: 13px; color: #ffe680; text-shadow: 0 1px 3px #000; }
+  .card.rush { border-color: #ffd23a; }
+  /* shop */
+  #skins { display: grid; grid-template-columns: repeat(7, 124px); gap: 10px; margin: 6px 0 10px; max-height: calc(100vh - 330px); overflow-y: auto; padding: 6px; }
+  .skin { background: rgba(255,255,255,0.14); border: 4px solid rgba(255,255,255,0.4); border-radius: 22px; padding: 6px; text-align: center; cursor: pointer; transition: transform .1s; }
+  .skin:hover { transform: scale(1.05); }
+  .skin canvas { width: 104px; height: 78px; display: block; margin: 0 auto; }
+  .skin .sn { font-size: 15px; height: 20px; }
+  .skin .pr { font-size: 16px; margin-top: 4px; border-radius: 12px; padding: 3px 0; background: #ff9d1c; }
+  .skin.owned .pr { background: #2a8cf0; }
+  .skin.on { border-color: #ffd23a; background: rgba(255,210,58,0.25); }
+  .skin.on .pr { background: #2fbf5a; }
+  .skin.poor .pr { background: #777; }
+  #shopTop { display: flex; align-items: center; gap: 20px; justify-content: center; }
+  #bigSkin { width: 240px; height: 160px; }
+  .ci { width: 18px; height: 18px; border-width: 2px; vertical-align: -3px; margin-right: 4px; }
+  #shop .panel { padding: 14px 24px; }
+  #shop h2 { margin-bottom: 4px; font-size: 38px; }
+  /* dialog */
+  #dialog { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(760px, 88vw); display: none; z-index: 10; cursor: pointer; pointer-events: auto; }
+  #dialog.on { display: flex; animation: pop .25s ease-out; }
+  @keyframes pop { from { transform: translateX(-50%) translateY(30px); opacity: 0; } to { transform: translateX(-50%) translateY(0); opacity: 1; } }
+  #dialog .box { flex: 1; background: rgba(255,253,243,0.94); color: #2a2a44; border: 5px solid #ffd23a; border-radius: 26px; padding: 10px 20px 14px 118px; position: relative; min-height: 96px; box-shadow: 0 10px 24px rgba(0,0,0,0.3); overflow: hidden; }
+  #dialog canvas { position: absolute; left: 4px; bottom: 2px; width: 110px; height: 110px; }
+  #dialog .who { font-size: 21px; color: #ff7a1c; margin-bottom: 2px; }
+  #dialog .txt { font-size: 23px; line-height: 1.25; min-height: 56px; }
+  #dialog .bar { position: absolute; left: 0; bottom: 0; height: 5px; background: #ffd23a; width: 0%; }
+  /* complete */
+  #starsBig { font-size: 90px; letter-spacing: 6px; margin: 6px 0; text-align: center; }
+  #starsBig span { display: inline-block; opacity: 0.25; filter: grayscale(1); transform: scale(0.6); transition: all .35s cubic-bezier(.3,2,.5,1); }
+  #starsBig span.lit { opacity: 1; filter: none; transform: scale(1); }
+  .stat { font-size: 26px; text-align: center; margin: 4px 0; }
+  #saved { position: fixed; right: 22px; bottom: 18px; font-size: 22px; padding: 8px 18px; border-radius: 20px; background: rgba(47,191,90,0.9); opacity: 0; transition: opacity .4s; z-index: 20; pointer-events: none; }
+  #saved.on { opacity: 1; }
+  .help { font-size: 22px; line-height: 1.6; text-align: left; }
+  .help b { color: #ffd23a; }
+  .slider { display: flex; align-items: center; gap: 14px; font-size: 26px; margin: 10px 0; }
+  .slider input { width: 260px; accent-color: #ffd23a; }
+  #hint { position: fixed; left: 50%; top: 92px; transform: translateX(-50%); font-size: 26px; background: rgba(0,30,70,0.6); padding: 8px 22px; border-radius: 22px; display: none; pointer-events: none; text-align: center; }
+  #touchHint { font-size: 20px; opacity: 0.85; margin-top: 14px; text-align: center; text-shadow: 0 2px 4px rgba(0,0,0,0.5); }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="topbar"><span class="coins"><span class="coinico"></span><span id="coinTop">0</span></span></div>
+
+<div class="screen" id="title">
+  <div class="logo"><span class="a">Baby-Shark</span><br><span class="b">Adventure</span></div>
+  <button class="btn big" id="bPlay">▶ PLAY</button>
+  <div class="row">
+    <button class="btn pink" id="bSkins">🦈 Skins</button>
+    <button class="btn blue" id="bHow">❓ How to Play</button>
+    <button class="btn blue" id="bSet">⚙️ Settings</button>
+  </div>
+  <div id="touchHint">Arrow keys to swim · SPACE for bubbles · E to sing</div>
+</div>
+
+<div class="screen" id="map">
+  <div class="panel">
+    <h2>Pick a Place!</h2>
+    <div id="levels"></div>
+    <div class="row">
+      <button class="btn blue small" id="bMapBack">◀ Back</button>
+      <button class="btn pink small" id="bMapSkins">🦈 Skin Shop</button>
+    </div>
+  </div>
+</div>
+
+<div class="screen" id="shop">
+  <div class="panel">
+    <h2>Skin Shop</h2>
+    <div id="shopTop"><canvas id="bigSkin" width="600" height="400"></canvas><div><div id="skinName" style="font-size:34px;margin-bottom:8px"></div><span class="coins"><span class="coinico"></span><span id="coinShop">0</span></span></div></div>
+    <div id="skins"></div>
+    <div class="row"><button class="btn blue small" id="bShopBack">◀ Back</button></div>
+  </div>
+</div>
+
+<div class="screen" id="how">
+  <div class="panel" style="max-width:720px">
+    <h2>How to Play</h2>
+    <div class="help">
+      <b>Arrow keys</b> or <b>W A S D</b>: swim (you can also hold the mouse button to swim toward the pointer)<br>
+      <b>SPACE</b>: blow a bubble. Bubbles cheer up Grumpy Sharks!<br>
+      <b>E</b>: sing when your 🎵 meter is full. Grumpy sharks dance!<br>
+      <b>Swim into nets</b> to free little fish<br>
+      Friends talk while you keep swimming (press <b>ENTER</b> to hurry them along)<br>
+      <b>Collect coins</b> and buy skins in the Skin Shop<br>
+      <b>P</b> or <b>ESC</b>: pause<br>
+      Bumping a Grumpy Shark, a spiky urchin or a ticklish jelly takes a ❤️.<br>If you run out, you just try again from the last flag!
+    </div>
+    <div class="row" style="margin-top:12px"><button class="btn small" id="bHowBack">Got it!</button></div>
+  </div>
+</div>
+
+<div class="screen" id="settings">
+  <div class="panel">
+    <h2>Settings</h2>
+    <div class="slider">🎵 Music <input type="range" id="volM" min="0" max="100"></div>
+    <div class="slider">🔊 Sounds <input type="range" id="volS" min="0" max="100"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn small" id="bSetBack">Done</button>
+      <button class="btn pink small" id="bReset">Start Over</button>
+    </div>
+  </div>
+</div>
+
+<div class="screen" id="pause">
+  <div class="panel" style="text-align:center">
+    <h2>Paused</h2>
+    <button class="btn green" id="bResume">▶ Keep Playing</button><br>
+    <button class="btn blue small" id="bRestart">↻ Restart Place</button>
+    <button class="btn blue small" id="bQuit">🗺️ Map</button>
+  </div>
+</div>
+
+<div class="screen" id="complete">
+  <div class="panel" style="text-align:center;min-width:520px">
+    <h2 id="cTitle">Place Saved!</h2>
+    <div id="starsBig"><span>⭐</span><span>⭐</span><span>⭐</span></div>
+    <div class="stat" id="cCoins"></div>
+    <div class="stat" id="cFish"></div>
+    <div class="stat" id="cGrump"></div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn green" id="bNext">Next ▶</button>
+      <button class="btn blue small" id="bAgain">↻ Again</button>
+      <button class="btn blue small" id="bToMap">🗺️ Map</button>
+    </div>
+  </div>
+</div>
+
+<div id="dialog"><div class="box"><canvas id="portrait" width="300" height="300"></canvas><div class="who" id="dWho"></div><div class="txt" id="dTxt"></div><div class="bar" id="dNext"></div></div></div>
+<div id="hint"></div>
+<div id="saved">💾 SAVED</div>
+
+<script src="js/audio.js"></script>
+<script src="js/art.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

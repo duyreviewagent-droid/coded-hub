@@ -1,0 +1,13 @@
+One Life - credits for sounds reused from earlier projects
+==========================================================
+Footsteps step0-4.wav: "Impact Sounds" by Kenney (www.kenney.nl), CC0 1.0.
+From the Reptile-Seek library (all CC0, OpenGameArt.org):
+  amb_crickets - "Crickets Ambient Noise (Loopable)" by wolfgang
+  amb_wind - "Park Ambiences" by Thimras
+  bird_0, bird_1 - "Bird, cricket, frog and mosquito sounds" by AJ; bird_2 - "Bird chirping sounds" by syncopika
+  crunch_0-3 - "7 eating crunches"
+Everything else not listed in CREDITS.txt (door_*, bodyfall_*, v_* voices, j_splash_*, mp_*, m_*, sd_*, d_pour,
+doorbell_0, flush_0, microwave, snore, page_*, knock, ui/*) comes from the Zombie_Apocalypse project's sound library
+of free-licence (CC0 / public-domain) recordings.
+Piano samples (piano/): Salamander Grand Piano by Alexander Holm, CC BY 3.0 (see CREDITS.txt).
+Music is composed live by the game from those piano samples.

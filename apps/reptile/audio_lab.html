@@ -1,0 +1,147 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "reptile", "home": "/coded-hub/", "apps": [{"id": "reptile", "pad": {"left": "wasd", "right": "arrows", "buttons": [["Space", "JUMP"], ["ShiftLeft", "RUN", "hold"], ["Enter", "OK"], ["Escape", "MENU"]]}}]};</script><script src="/coded-hub/kit.js"></script><meta charset="utf-8"><title>Reptile-Seek audio lab</title>
+<style>
+body{font:13px system-ui,sans-serif;background:#13201a;color:#dfe9df;margin:16px;max-width:1100px}
+h1{font-size:18px;margin:0 0 8px} h2{font-size:13px;margin:14px 0 6px;color:#9fc9a8;text-transform:uppercase;letter-spacing:.06em}
+button{background:#244233;color:#e8f3e8;border:1px solid #3b6b52;border-radius:6px;padding:5px 9px;margin:2px;cursor:pointer;font:inherit}
+button:hover{background:#2e5741} button.on{background:#7a5a1d;border-color:#c99a3a}
+label{margin-right:12px} select,input{vertical-align:middle}
+#log{background:#0b130f;border:1px solid #2c4a3a;border-radius:6px;padding:8px;height:150px;overflow:auto;font:12px ui-monospace,monospace}
+#status{color:#f0c36a}
+pre{background:#0b130f;padding:8px;border-radius:6px;white-space:pre-wrap}
+</style></head><body>
+<h1>Reptile-Seek audio lab</h1>
+<div><button id="init">Start audio (init)</button> <span id="status">not started</span></div>
+
+<h2>Player</h2>
+<label>species <select id="sp"><option>lizard</option><option>frog</option><option>chameleon</option><option>komodo</option></select></label>
+<label>surface <select id="surf"><option>leaves</option><option>ground</option><option>rock</option><option>wood</option><option>water</option></select></label>
+<div id="player"></div>
+
+<h2>Wildlife (random spot 6–30 m around you)</h2><div id="animals"></div>
+<h2>UI</h2><div id="ui"></div>
+<h2>Music / world state</h2>
+<button id="music">Music: off</button> <button id="mood">Mood: calm</button> <button id="outside">Outside box: no</button>
+<label>nearWater <input id="nw" type="range" min="0" max="1" step=".01" value="0"></label>
+<label>danger <input id="danger" type="range" min="0" max="1" step=".01" value="0"></label>
+<label><input id="swim" type="checkbox"> swimming</label>
+<h2>Volumes</h2>
+<span id="vols"></span>
+<h2>Captions</h2><div id="log"></div>
+<h2>Offline measurements</h2><button id="measure">Render & measure</button><pre id="meas"></pre>
+
+<script type="module">
+import { Audio } from './js/audio.js';
+import { buildMaster, ANIMALS, footstep, jump, land, tongue, bite, hiss, dewlap, ui as uiSyn } from './js/audio_synth.js';
+import { MusicEngine } from './js/audio_music.js';
+const $ = id => document.getElementById(id);
+const a = new Audio(); window.audio = a; window.errors = [];
+window.addEventListener('error', e => window.errors.push(String(e.message)));
+window.addEventListener('unhandledrejection', e => window.errors.push(String(e.reason)));
+const lis = { x: 0, y: 1, z: 0 }, fwd = { x: 0, y: 0, z: -1 };
+const st = { nearWater: 0, danger: 0, outside: false, swimming: false };
+const log = (t, p) => { const d = document.createElement('div'); d.textContent = `${new Date().toLocaleTimeString()}  ${t}` + (p ? `  @ (${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${p.z.toFixed(1)})` : ''); $('log').prepend(d); (window.caps ||= []).push(t); };
+a.setCaptions(log);
+const SZ = { lizard: .19, frog: .065, chameleon: .45, komodo: 2.6 };
+const sp = () => $('sp').value, size = () => SZ[sp()];
+const ppos = () => ({ x: 0, y: 0, z: -2.5 * size() }); // player ahead of the camera, like the game
+const btn = (parent, label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = fn; $(parent).appendChild(b); return b; };
+
+$('init').onclick = async () => {
+  $('status').textContent = 'loading...';
+  await a.init();
+  $('status').textContent = 'running: ' + a.state;
+  let last = performance.now();
+  const loop = now => { a.update((now - last) / 1000, { pos: lis, fwd, ...st }); last = now; requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+};
+btn('player', 'footstep', () => a.footstep(sp(), size(), $('surf').value, ppos()));
+btn('player', 'walk x10', () => { const p = ppos(); for (let i = 0; i < 10; i++) setTimeout(() => a.footstep(sp(), size(), $('surf').value, p), i * (sp() === 'komodo' ? 260 : sp() === 'chameleon' ? 450 : 120)); });
+btn('player', 'jump', () => a.jump(sp(), size(), ppos()));
+btn('player', 'land (short)', () => a.land(sp(), size(), $('surf').value, ppos(), .25));
+btn('player', 'land (long)', () => a.land(sp(), size(), $('surf').value, ppos(), 1.0));
+btn('player', 'eat', () => a.eat(ppos(), sp()));
+btn('player', 'tongue', () => a.tongue(sp(), ppos()));
+btn('player', 'bite', () => a.bite(sp(), ppos()));
+btn('player', 'call / special', () => a.call(sp(), ppos()));
+btn('player', 'flick', () => a.flick(ppos()));
+btn('player', 'splash small', () => a.splash(.1, ppos()));
+btn('player', 'splash big', () => a.splash(2.6, ppos()));
+const KINDS = ['macaw', 'parrot', 'toucan', 'hummingbird', 'monkey', 'boar', 'deer', 'bird', 'owl', 'woodpecker', 'cicada', 'frog', 'tortoise', 'snake', 'squirrel', 'junglefowl', 'bat', 'gecko', 'crab', 'tapir', 'iguana'];
+for (const k of KINDS) btn('animals', k, () => { const an = Math.random() * 6.28, r = 6 + Math.random() * 24; a.animal(k, { x: Math.cos(an) * r, y: 1 + Math.random() * 6, z: Math.sin(an) * r }); });
+for (const k of ['click', 'hover', 'select', 'start', 'warn', 'shrink', 'pickup', 'win', 'lose', 'join', 'chat']) btn('ui', k, () => a.ui(k));
+let mOn = false, mood = 'calm';
+$('music').onclick = e => { mOn = !mOn; a.music(mOn); e.target.textContent = 'Music: ' + (mOn ? 'on' : 'off'); e.target.classList.toggle('on', mOn); };
+$('mood').onclick = e => { mood = mood === 'calm' ? 'tense' : 'calm'; a.setMusicMood(mood); e.target.textContent = 'Mood: ' + mood; e.target.classList.toggle('on', mood === 'tense'); };
+$('outside').onclick = e => { st.outside = !st.outside; e.target.textContent = 'Outside box: ' + (st.outside ? 'YES' : 'no'); e.target.classList.toggle('on', st.outside); };
+$('nw').oninput = e => st.nearWater = +e.target.value;
+$('danger').oninput = e => st.danger = +e.target.value;
+$('swim').onchange = e => st.swimming = e.target.checked;
+for (const [k, v] of Object.entries(a.vol)) {
+  const l = document.createElement('label'); l.textContent = k + ' ';
+  const i = document.createElement('input'); i.type = 'range'; i.min = 0; i.max = 1; i.step = .01; i.value = v; i.oninput = () => a.setVolumes({ [k]: +i.value });
+  l.appendChild(i); $('vols').appendChild(l);
+}
+
+// ---------------------------------------------------------------- offline measurement
+const SR = 44100;
+function stats(buf, from = 0, to = buf.duration) {
+  let pk = 0, s = 0, n = 0;
+  for (let c = 0; c < buf.numberOfChannels; c++) {
+    const d = buf.getChannelData(c);
+    for (let i = Math.floor(from * SR); i < Math.min(d.length, to * SR); i++) { const v = d[i]; if (Math.abs(v) > pk) pk = Math.abs(v); s += v * v; n++; if (!isFinite(v)) return { pk: NaN, rms: NaN }; }
+  }
+  return { pk, rms: Math.sqrt(s / Math.max(1, n)) };
+}
+const db = x => (20 * Math.log10(Math.max(x, 1e-9))).toFixed(1);
+// render music only. vols default = game defaults. raw: bypass dynamics (to see what the limiter has to do)
+async function renderMusic({ secs = 60, tenseFrom = 40, vols = { master: .8, music: .5 }, raw = false } = {}) {
+  const oc = new OfflineAudioContext(2, SR * secs, SR);
+  const ch = buildMaster(oc); ch.setVolumes(vols, 0, .001);
+  if (raw) { ch.master.disconnect(); ch.master.connect(oc.destination); }
+  const m = new MusicEngine(oc, ch.music, ch.musicSend); m.start(0);
+  for (let t = .5; t <= secs; t += .5) { m.setMood(t >= tenseFrom ? 1 : 0); m.scheduleUntil(t); }
+  const b = await oc.startRendering();
+  const win = []; for (let t = 0; t < secs; t += 5) { const s = stats(b, t, t + 5); win.push(`${t}s ${db(s.rms)}/${db(s.pk)}`); }
+  const calm = stats(b, 6, tenseFrom), tense = stats(b, tenseFrom + 5, secs), all = stats(b);
+  return { peak: all.pk, calmRms: db(calm.rms), tenseRms: db(tense.rms), calmPeak: calm.pk, tensePeak: tense.pk, windows: win.join(' | ') };
+}
+// every synthesized voice alone through the master chain at sfx = 1, master = 1 (worst case)
+async function renderVoices() {
+  const out = {};
+  const items = [
+    ...Object.keys(ANIMALS).map(k => [k, (c, o, t) => ANIMALS[k](c, o, t, 1)]),
+    ...['lizard', 'frog', 'chameleon', 'komodo'].flatMap(s => [
+      [`step:${s}:leaves`, (c, o, t) => footstep(c, o, t, s, SZ[s], 'leaves', 1)],
+      [`step:${s}:rock`, (c, o, t) => footstep(c, o, t, s, SZ[s], 'rock', 1)],
+      [`jump:${s}`, (c, o, t) => jump(c, o, t, s, SZ[s])],
+      [`land:${s}`, (c, o, t) => land(c, o, t, s, SZ[s], 'ground', 1)],
+      [`tongue:${s}`, (c, o, t) => tongue(c, o, t, s, SZ[s])],
+      [`bite:${s}`, (c, o, t) => bite(c, o, t, s, SZ[s])]]),
+    ['hiss:komodo', (c, o, t) => hiss(c, o, t, 'komodo', 2.6)], ['hiss:chameleon', (c, o, t) => hiss(c, o, t, 'chameleon', .45)], ['dewlap', (c, o, t) => dewlap(c, o, t)],
+    ...['click', 'hover', 'select', 'start', 'warn', 'shrink', 'pickup', 'win', 'lose', 'join', 'chat'].map(k => ['ui:' + k, (c, o, t) => uiSyn(c, o, t, k)]),
+  ];
+  for (const [name, fn] of items) {
+    const oc = new OfflineAudioContext(2, SR * 5, SR), ch = buildMaster(oc); ch.setVolumes({ master: 1, sfx: 1 }, 0, .001);
+    fn(oc, ch.sfx, 0.05);
+    const b = await oc.startRendering(), s = stats(b);
+    out[name] = { pk: +s.pk.toFixed(3), pkDb: db(s.pk) };
+  }
+  return out;
+}
+// full mix: real ambience files + music + canopy birds via the Audio class on an offline context
+async function renderMix({ secs = 30, nearWater = 0.3, music = true, vols } = {}) {
+  const oc = new OfflineAudioContext(2, SR * secs, SR);
+  const ax = new Audio({ context: oc }); if (vols) ax.setVolumes(vols);
+  await ax.init(); ax.tOverride = 0;
+  if (music) ax.music(true);
+  for (let t = 0; t < secs; t += .1) { ax.tOverride = t; ax.update(.1, { pos: lis, fwd, nearWater }); }
+  const b = await oc.startRendering(), s = stats(b, 4, secs);
+  return { peak: +stats(b).pk.toFixed(3), rms: db(s.rms) };
+}
+window.labTests = { renderMusic, renderVoices, renderMix };
+$('measure').onclick = async () => {
+  $('meas').textContent = 'rendering...';
+  const r = { music: await renderMusic({ secs: 40, tenseFrom: 25 }), ambOnly: await renderMix({ music: false }), mix: await renderMix({}) };
+  $('meas').textContent = JSON.stringify(r, null, 1);
+};
+</script></body></html>

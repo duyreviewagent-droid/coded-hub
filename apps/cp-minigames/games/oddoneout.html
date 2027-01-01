@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-minigames", "home": "/coded-hub/", "apps": [{"id": "cp-minigames", "pad": {"left": "arrows", "buttons": [["Space", "SPACE"], ["ShiftLeft", "SHIFT", "hold"], ["Enter", "OK"]]}}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Odd One Out</title>
+<style>
+:root{
+  --bg-1:#070912; --bg-2:#0d1224;
+  --panel:rgba(255,255,255,0.05); --panel-border:rgba(255,255,255,0.09);
+  --text:#eef1ff; --sub:#8b93b8;
+  --accent:#5ee7ff; --accent2:#c084fc;
+  --good:#4ade80; --bad:#f87171; --gold:#fbbf24;
+  --shadow:0 10px 30px rgba(0,0,0,0.45);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  margin:0; font-family:'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  background:
+    radial-gradient(circle at 15% 0%, #1a2350 0%, transparent 45%),
+    radial-gradient(circle at 85% 100%, #2a1548 0%, transparent 45%),
+    linear-gradient(180deg, var(--bg-1), var(--bg-2));
+  color:var(--text); overflow:hidden; height:100vh; display:flex; flex-direction:column; user-select:none;
+}
+#app{ display:flex; flex-direction:column; height:100%; max-width:900px; margin:0 auto; width:100%; position:relative; }
+#topbar{ display:flex; align-items:center; gap:10px; padding:12px 14px; background:linear-gradient(180deg, rgba(255,255,255,0.04), transparent); border-bottom:1px solid var(--panel-border); flex-shrink:0; position:relative; z-index:20; }
+#titleText{ font-size:15px; font-weight:800; letter-spacing:3px; margin:0; flex:1; text-align:center; background:linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.iconBtn{ background:var(--panel); border:1px solid var(--panel-border); color:var(--text); width:36px;height:36px; border-radius:10px; font-size:16px; display:flex;align-items:center;justify-content:center; cursor:pointer; text-decoration:none; flex-shrink:0; transition:transform .12s ease; }
+.iconBtn:active{ transform:scale(0.9); }
+.iconBtn.muted{ opacity:0.4; }
+#saveFlash{ position:absolute; top:52px; right:14px; background:rgba(74,222,128,0.15); border:1px solid rgba(74,222,128,0.4); color:var(--good); font-size:11px; font-weight:700; letter-spacing:1px; padding:4px 10px; border-radius:20px; opacity:0; pointer-events:none; transform:translateY(-6px); transition:opacity .3s ease, transform .3s ease; z-index:30; }
+#saveFlash.show{ opacity:1; transform:translateY(0); }
+main{ flex:1; position:relative; padding:16px; overflow-y:auto; display:flex; flex-direction:column; min-height:0; }
+.hud{ display:flex; justify-content:space-between; align-items:center; padding:4px 4px 14px; font-size:13px; color:var(--sub); flex-wrap:wrap; gap:8px; }
+.hud .stat{ background:var(--panel); border:1px solid var(--panel-border); padding:6px 12px; border-radius:10px; }
+.hud .stat b{ color:var(--text); font-size:15px; }
+.stage{ flex:1; position:relative; border-radius:20px; border:1px solid var(--panel-border); background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.15)); overflow:hidden; box-shadow:inset 0 0 40px rgba(0,0,0,0.3); min-height:280px; }
+.overlay{ position:absolute; inset:0; background:rgba(6,8,18,0.72); backdrop-filter:blur(4px); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; padding:20px; z-index:15; }
+.overlay.hidden{ display:none; }
+.overlay h2{ margin:0; font-size:22px; }
+.overlay p{ margin:0; color:var(--sub); font-size:13px; max-width:340px; }
+.overlay .bigScore{ font-size:40px; font-weight:800; color:var(--gold); margin:4px 0; text-shadow:0 0 20px rgba(251,191,36,0.4); }
+.btn{ background:linear-gradient(135deg, var(--accent), var(--accent2)); color:#0a0e1c; border:none; font-weight:800; font-size:14px; padding:12px 26px; border-radius:14px; cursor:pointer; box-shadow:0 6px 18px rgba(94,231,255,0.25); transition:transform .12s ease; letter-spacing:.4px; }
+.btn:active{ transform:scale(0.95); }
+.btn.secondary{ background:var(--panel); color:var(--text); border:1px solid var(--panel-border); box-shadow:none; }
+.particle{ position:absolute; width:6px; height:6px; border-radius:50%; pointer-events:none; }
+::-webkit-scrollbar{ width:0; height:0; }
+  /* MOBILE-HARDENING */
+  input, textarea, select { font-size:16px; }
+  button, a, .btn, .iconBtn { touch-action: manipulation; }
+  #topbar { padding-top: calc(12px + env(safe-area-inset-top)); }
+  #app { padding-bottom: env(safe-area-inset-bottom); }
+  @media (max-width:480px){
+    .overlay h2{ font-size:19px; }
+    .overlay .bigScore{ font-size:32px; }
+    .btn{ padding:13px 22px; font-size:14px; }
+  }
+
+
+input, textarea, select { font-size:16px; }
+button, a, .btn, .iconBtn { touch-action: manipulation; }
+#topbar { padding-top: calc(12px + env(safe-area-inset-top)); }
+#app { padding-bottom: env(safe-area-inset-bottom); }
+@media (max-width:480px){
+  .overlay h2{ font-size:19px; }
+  .overlay .bigScore{ font-size:32px; }
+  .btn{ padding:13px 22px; font-size:14px; }
+}
+
+/* game-specific */
+.lives{ letter-spacing:3px; }
+#grid{
+  position:absolute; inset:0; display:grid; gap:10px; padding:20px;
+  align-content:center; justify-content:center;
+}
+.cell{
+  display:flex; align-items:center; justify-content:center;
+  background:var(--panel); border:1px solid var(--panel-border); border-radius:16px;
+  font-size:44px; cursor:pointer; touch-action:manipulation;
+  width:100%; height:100%; min-width:44px; min-height:44px;
+  transition:transform .1s ease, background .15s ease, border-color .15s ease;
+  user-select:none;
+}
+.cell:active{ transform:scale(0.92); }
+.cell.correctFlash{ background:rgba(74,222,128,0.25); border-color:var(--good); }
+.cell.wrongFlash{ background:rgba(248,113,113,0.25); border-color:var(--bad); }
+.stage.shake{ animation:shakeIt .35s ease; }
+@keyframes shakeIt{
+  10%,90%{ transform:translateX(-3px); }
+  20%,80%{ transform:translateX(6px); }
+  30%,50%,70%{ transform:translateX(-10px); }
+  40%,60%{ transform:translateX(10px); }
+}
+#roundBanner{
+  position:absolute; top:8px; left:50%; transform:translateX(-50%);
+  font-size:11px; color:var(--sub); letter-spacing:2px; text-transform:uppercase;
+  background:var(--panel); border:1px solid var(--panel-border); padding:4px 12px; border-radius:20px;
+  z-index:5; pointer-events:none;
+}
+@media (max-width:480px){
+  .cell{ font-size:32px; border-radius:12px; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <a class="iconBtn" href="../index.html" aria-label="Back to Minigames">←</a>
+    <h1 id="titleText">ODD ONE OUT</h1>
+    <button id="musicBtn" class="iconBtn" aria-label="Toggle music">🎵</button>
+    <button id="sfxBtn" class="iconBtn" aria-label="Toggle sound effects">🔊</button>
+    <div id="saveFlash">SAVED</div>
+  </header>
+  <main>
+    <div class="hud">
+      <div class="stat">Score: <b id="scoreVal">0</b></div>
+      <div class="stat">Lives: <b id="livesVal" class="lives">❤️❤️❤️</b></div>
+      <div class="stat">Best: <b id="bestVal">0</b></div>
+    </div>
+    <div class="stage" id="stage">
+      <div id="roundBanner" class="hidden" style="display:none;">Round 1</div>
+      <div id="grid"></div>
+      <div class="overlay" id="startOverlay">
+        <h2>🔎 Odd One Out</h2>
+        <p>A grid of near-identical icons hides one subtle oddball — different shade, tiny rotation, mirrored, or a lookalike icon. Tap it fast! 3 wrong taps and it's over. Grids get bigger and trickier as your score climbs.</p>
+        <button class="btn" id="startBtn">Start</button>
+      </div>
+      <div class="overlay hidden" id="overOverlay">
+        <h2 id="overTitle">Game Over</h2>
+        <div class="bigScore" id="finalScore">0</div>
+        <p id="bestText">Best: 0</p>
+        <button class="btn" id="retryBtn">Play Again</button>
+        <a class="btn secondary" href="../index.html">Home</a>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+const Audio1 = (function(){
+  let ctx = null, master, musicGain, sfxGain;
+  let musicMuted = false, sfxMuted = false;
+  let musicVol = 0.3, sfxVol = 0.6;
+  let musicPlaying = false;
+  let schedulerTimer = null;
+  let nextStepTime = 0, stepCounter = 0;
+  const stepDur = 60 / 100 / 4;
+
+  const chords = [
+    { root: 220.00, notes: [220.00, 261.63, 329.63] },
+    { root: 174.61, notes: [174.61, 220.00, 261.63] },
+    { root: 261.63, notes: [261.63, 329.63, 392.00] },
+    { root: 196.00, notes: [196.00, 246.94, 293.66] },
+  ];
+
+  function ensure(){
+    if(ctx) return;
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain(); master.gain.value = 1; master.connect(ctx.destination);
+    musicGain = ctx.createGain(); musicGain.gain.value = musicMuted ? 0 : musicVol; musicGain.connect(master);
+    sfxGain = ctx.createGain(); sfxGain.gain.value = sfxMuted ? 0 : sfxVol; sfxGain.connect(master);
+  }
+  function resume(){ ensure(); if(ctx.state === 'suspended') ctx.resume(); }
+
+  function playTone(when, freq, dur, type, vol, gainNode, slideTo){
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, when);
+    if(slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), when + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0005, vol), when + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    osc.connect(g); g.connect(gainNode);
+    osc.start(when); osc.stop(when + dur + 0.03);
+  }
+  function playNoise(when, dur, vol, gainNode){
+    const bufferSize = Math.floor(ctx.sampleRate * dur);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for(let i=0;i<bufferSize;i++){ data[i] = (Math.random()*2-1) * (1 - i/bufferSize); }
+    const src = ctx.createBufferSource(); src.buffer = buffer;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, when);
+    g.gain.exponentialRampToValueAtTime(0.0005, when + dur);
+    src.connect(g); g.connect(gainNode);
+    src.start(when);
+  }
+  function tone(opts){
+    ensure();
+    const when = ctx.currentTime + (opts.start || 0);
+    playTone(when, opts.freq, opts.dur !== undefined ? opts.dur : 0.15, opts.type || 'sine', opts.vol !== undefined ? opts.vol : 0.4, sfxGain, opts.slideTo);
+  }
+  function noise(opts){
+    ensure();
+    const when = ctx.currentTime + (opts.start || 0);
+    playNoise(when, opts.dur !== undefined ? opts.dur : 0.2, opts.vol !== undefined ? opts.vol : 0.4, sfxGain);
+  }
+
+  const sfx = {
+    click(){ tone({freq:700, dur:0.05, type:'square', vol:0.22}); },
+    select(){ tone({freq:340, dur:0.06, type:'sine', vol:0.22}); },
+    success(){ [523.25,659.25,783.99].forEach((f,i)=>tone({freq:f, start:i*0.08, dur:0.15, type:'triangle', vol:0.28})); },
+    fail(){ tone({freq:220, slideTo:80, dur:0.25, type:'sawtooth', vol:0.28}); },
+    win(){ [523.25,659.25,783.99,1046.5].forEach((f,i)=>tone({freq:f, start:i*0.1, dur:0.2, type:'triangle', vol:0.32})); },
+    gameOver(){ [392,329.63,261.63,196].forEach((f,i)=>tone({freq:f, start:i*0.12, dur:0.18, type:'sawtooth', vol:0.28})); },
+    countdownGo(){ tone({freq:880, dur:0.2, type:'square', vol:0.32}); },
+    spot(){ tone({freq:1100, dur:0.06, type:'sine', vol:0.2}); },
+    lifeLost(){ noise({dur:0.15, vol:0.3}); tone({freq:160, dur:0.2, type:'sawtooth', vol:0.3}); },
+  };
+
+  function scheduleStep(idx, when){
+    const barIndex = Math.floor(idx/16) % chords.length;
+    const chord = chords[barIndex];
+    const pos = idx % 16;
+    if(pos === 0) chord.notes.forEach(f => playTone(when, f, stepDur*15.2, 'sine', 0.05, musicGain));
+    if(pos === 0 || pos === 8) playTone(when, chord.root/2, stepDur*3.4, 'triangle', 0.11, musicGain);
+    if(pos % 2 === 0){
+      const arpIdx = (pos/2) % chord.notes.length;
+      playTone(when, chord.notes[arpIdx]*2, stepDur*0.85, 'triangle', 0.07, musicGain);
+    }
+  }
+  function schedulerTick(){
+    while(nextStepTime < ctx.currentTime + 0.2){
+      scheduleStep(stepCounter, nextStepTime);
+      nextStepTime += stepDur;
+      stepCounter++;
+    }
+  }
+  function startMusic(){
+    ensure(); resume();
+    if(musicPlaying) return;
+    musicPlaying = true;
+    stepCounter = 0;
+    nextStepTime = ctx.currentTime + 0.1;
+    schedulerTick();
+    schedulerTimer = setInterval(schedulerTick, 50);
+  }
+  function stopMusic(){ musicPlaying = false; if(schedulerTimer){ clearInterval(schedulerTimer); schedulerTimer = null; } }
+  function setMusicMuted(m){ musicMuted = m; if(musicGain) musicGain.gain.value = m ? 0 : musicVol; }
+  function setSfxMuted(m){ sfxMuted = m; if(sfxGain) sfxGain.gain.value = m ? 0 : sfxVol; }
+
+  return { ensure, resume, sfx, startMusic, stopMusic, setMusicMuted, setSfxMuted };
+})();
+
+let musicOn = true, sfxOn = true;
+document.getElementById('musicBtn').addEventListener('click', ()=>{
+  Audio1.resume();
+  musicOn = !musicOn;
+  Audio1.setMusicMuted(!musicOn);
+  document.getElementById('musicBtn').classList.toggle('muted', !musicOn);
+  document.getElementById('musicBtn').textContent = musicOn ? '🎵' : '🔇';
+});
+document.getElementById('sfxBtn').addEventListener('click', ()=>{
+  Audio1.resume();
+  sfxOn = !sfxOn;
+  Audio1.setSfxMuted(!sfxOn);
+  document.getElementById('sfxBtn').classList.toggle('muted', !sfxOn);
+  if(sfxOn) Audio1.sfx.click();
+});
+let musicStarted = false;
+function kickstartAudio(){
+  if(musicStarted) return;
+  musicStarted = true;
+  Audio1.resume();
+  Audio1.startMusic();
+  window.removeEventListener('pointerdown', kickstartAudio);
+  window.removeEventListener('keydown', kickstartAudio);
+}
+window.addEventListener('pointerdown', kickstartAudio, {once:true});
+window.addEventListener('keydown', kickstartAudio, {once:true});
+
+const SAVE_KEY = 'minigames-save-v1';
+function loadAll(){ try{ return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; }catch(e){ return {}; } }
+function saveField(field, value){
+  const all = loadAll();
+  all[field] = value;
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(all)); }catch(e){}
+}
+let dirty = false;
+function markDirty(){ dirty = true; }
+function flashSaved(){
+  const el = document.getElementById('saveFlash');
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), 1400);
+}
+setInterval(()=>{ if(dirty){ dirty = false; flashSaved(); } }, 30000);
+
+function burstParticles(container, x, y, color, count){
+  count = count || 10;
+  for(let i=0;i<count;i++){
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = x+'px'; p.style.top = y+'px';
+    p.style.background = color; p.style.boxShadow = '0 0 6px '+color;
+    container.appendChild(p);
+    const angle = Math.random()*Math.PI*2;
+    const dist = 30 + Math.random()*50;
+    const dx = Math.cos(angle)*dist, dy = Math.sin(angle)*dist;
+    const dur = 400 + Math.random()*300;
+    p.animate([
+      { transform:'translate(0,0) scale(1)', opacity:1 },
+      { transform:`translate(${dx}px, ${dy}px) scale(0)`, opacity:0 }
+    ], { duration:dur, easing:'cubic-bezier(.2,.7,.3,1)' });
+    setTimeout(()=>p.remove(), dur+50);
+  }
+}
+
+/* ---------------- Odd One Out game logic ---------------- */
+
+const BASE_EMOJIS = ['⭐','🔵','🟡','❤️','🍀','⚽','🎵','☀️','🌙','💎','🔺','⬛','🔥','💧','🌈','🎈','🍊','🧩','🦋','🌵'];
+const ASYMMETRIC_EMOJIS = ['🐶','🚗','➡️','✋','👉','👍','🚀','✈️','🦶','🔍','⛵','🚲'];
+const EMOJI_PAIRS = [
+  ['🍎','🍏'], ['🌕','🌖'], ['⭐','🌟'], ['🍀','☘️'], ['🟡','🟠'],
+  ['🔵','🟣'], ['❤️','🧡'], ['😀','😃'], ['🐱','🐈'], ['🔴','🟠'],
+  ['🌸','🌺'], ['🐦','🐧'], ['🍩','🍪'], ['🐰','🐇'], ['🔶','🔷']
+];
+
+const stage = document.getElementById('stage');
+const grid = document.getElementById('grid');
+const scoreVal = document.getElementById('scoreVal');
+const livesVal = document.getElementById('livesVal');
+const bestVal = document.getElementById('bestVal');
+const startOverlay = document.getElementById('startOverlay');
+const overOverlay = document.getElementById('overOverlay');
+const overTitle = document.getElementById('overTitle');
+const finalScore = document.getElementById('finalScore');
+const bestText = document.getElementById('bestText');
+const startBtn = document.getElementById('startBtn');
+const retryBtn = document.getElementById('retryBtn');
+
+let best = loadAll()['oddoneout'] || 0;
+bestVal.textContent = best;
+
+let score = 0, lives = 3, oddIndex = -1, roundLocked = false, roundStart = 0, playing = false;
+let roundTimeoutIds = [];
+
+function clearRoundTimeouts(){ roundTimeoutIds.forEach(id=>clearTimeout(id)); roundTimeoutIds = []; }
+function after(ms, fn){ const id = setTimeout(fn, ms); roundTimeoutIds.push(id); return id; }
+
+function updateHud(){
+  scoreVal.textContent = score;
+  livesVal.textContent = '❤️'.repeat(Math.max(0,lives)) + '🖤'.repeat(Math.max(0,3-lives));
+}
+
+function tierFor(s){ return Math.min(3, Math.floor(s/30)); }
+function gridSizeFor(tier){ return 6 + tier; }
+
+function pickDiff(tier, baseEmoji){
+  const types = ['pair','hue','rotate','scale'];
+  if(ASYMMETRIC_EMOJIS.includes(baseEmoji)) types.push('mirror');
+  return types[Math.floor(Math.random()*types.length)];
+}
+
+function buildRound(){
+  clearRoundTimeouts();
+  roundLocked = false;
+  const tier = tierFor(score);
+  const size = gridSizeFor(tier);
+  grid.innerHTML = '';
+
+  let cols = Math.ceil(Math.sqrt(size));
+  let rows = Math.ceil(size/cols);
+  grid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+  grid.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+
+  oddIndex = Math.floor(Math.random()*size);
+
+  let usePair = Math.random() < 0.4;
+  let baseEmoji, oddEmoji, oddStyle = {};
+
+  if(usePair){
+    const pair = EMOJI_PAIRS[Math.floor(Math.random()*EMOJI_PAIRS.length)];
+    if(Math.random()<0.5){ baseEmoji = pair[0]; oddEmoji = pair[1]; }
+    else { baseEmoji = pair[1]; oddEmoji = pair[0]; }
+  } else {
+    baseEmoji = BASE_EMOJIS[Math.floor(Math.random()*BASE_EMOJIS.length)];
+    oddEmoji = baseEmoji;
+    const type = pickDiff(tier, baseEmoji);
+    if(type === 'hue'){
+      const mag = 70 - tier*15;
+      const deg = (mag*0.6 + Math.random()*mag*0.4) * (Math.random()<0.5?-1:1);
+      oddStyle.filter = `hue-rotate(${deg}deg)`;
+    } else if(type === 'rotate'){
+      const mag = 32 - tier*7;
+      const deg = (mag*0.6 + Math.random()*mag*0.4) * (Math.random()<0.5?-1:1);
+      oddStyle.transform = `rotate(${deg}deg)`;
+    } else if(type === 'scale'){
+      const mag = 0.22 - tier*0.045;
+      const factor = 1 - (mag*0.6 + Math.random()*mag*0.4);
+      oddStyle.transform = `scale(${factor})`;
+    } else if(type === 'mirror'){
+      oddStyle.transform = 'scaleX(-1)';
+    }
+  }
+
+  for(let i=0;i<size;i++){
+    const cell = document.createElement('div');
+    cell.className = 'cell';
+    cell.dataset.idx = i;
+    if(i === oddIndex){
+      cell.textContent = oddEmoji;
+      Object.assign(cell.style, oddStyle);
+    } else {
+      cell.textContent = baseEmoji;
+    }
+    grid.appendChild(cell);
+  }
+  roundStart = performance.now();
+}
+
+grid.addEventListener('pointerdown', (e)=>{
+  if(!playing || roundLocked) return;
+  const cellEl = e.target.closest('.cell');
+  if(!cellEl) return;
+  roundLocked = true;
+  const idx = parseInt(cellEl.dataset.idx, 10);
+  const rect = cellEl.getBoundingClientRect();
+  const stageRect = stage.getBoundingClientRect();
+  const cx = rect.left + rect.width/2 - stageRect.left;
+  const cy = rect.top + rect.height/2 - stageRect.top;
+
+  if(idx === oddIndex){
+    const elapsed = performance.now() - roundStart;
+    const tier = tierFor(score);
+    let gain = 10 + tier*5 + (elapsed < 1200 ? 5 : 0);
+    score += gain;
+    updateHud();
+    cellEl.classList.add('correctFlash');
+    burstParticles(stage, cx, cy, 'var(--good)', 14);
+    if(sfxOn) Audio1.sfx.success();
+    after(380, ()=>{ buildRound(); });
+  } else {
+    lives -= 1;
+    updateHud();
+    cellEl.classList.add('wrongFlash');
+    // reveal the real odd one too
+    const realOdd = grid.querySelector(`[data-idx="${oddIndex}"]`);
+    if(realOdd) realOdd.classList.add('correctFlash');
+    burstParticles(stage, cx, cy, 'var(--bad)', 12);
+    stage.classList.add('shake');
+    if(sfxOn) Audio1.sfx.lifeLost();
+    after(400, ()=>stage.classList.remove('shake'));
+    if(lives <= 0){
+      after(500, endGame);
+    } else {
+      after(650, ()=>{ buildRound(); });
+    }
+  }
+});
+
+function startGame(){
+  clearRoundTimeouts();
+  score = 0; lives = 3; playing = true;
+  updateHud();
+  startOverlay.classList.add('hidden');
+  overOverlay.classList.add('hidden');
+  buildRound();
+  if(sfxOn) Audio1.sfx.countdownGo();
+}
+
+function endGame(){
+  playing = false;
+  clearRoundTimeouts();
+  grid.innerHTML = '';
+  if(score > best){
+    best = score;
+    saveField('oddoneout', best);
+    markDirty();
+    bestVal.textContent = best;
+    overTitle.textContent = '🎉 New Best!';
+  } else {
+    overTitle.textContent = 'Game Over';
+  }
+  finalScore.textContent = score;
+  bestText.textContent = 'Best: ' + best;
+  overOverlay.classList.remove('hidden');
+  if(sfxOn) Audio1.sfx.gameOver();
+}
+
+startBtn.addEventListener('click', ()=>{ Audio1.resume(); startGame(); });
+retryBtn.addEventListener('click', ()=>{ Audio1.resume(); startGame(); });
+</script>
+</body>
+</html>

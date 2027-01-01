@@ -1,0 +1,68 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "reptile", "home": "/coded-hub/", "apps": [{"id": "reptile", "pad": {"left": "wasd", "right": "arrows", "buttons": [["Space", "JUMP"], ["ShiftLeft", "RUN", "hold"], ["Enter", "OK"], ["Escape", "MENU"]]}}]};</script><script src="/coded-hub/kit.js"></script><meta charset="utf-8"><title>Animals lab</title><style>html,body{margin:0;background:#000;overflow:hidden;font:12px sans-serif;color:#fff}#hud{position:fixed;left:8px;top:6px;text-shadow:0 1px 2px #000}</style>
+<script type="importmap">{ "imports": { "three": "./three/three.module.js", "three/addons/": "./three/addons/" } }</script></head><body><div id="hud"></div>
+<script type="module">
+// Lab for web/js/animals.js.  ?live=1 : free-fly camera (WASD/QE + drag, 1..9 / [ ] jump to animals, P toggles a fake Komodo player near the target)
+// Scripted use (Playwright): await lab.view({ kind:'macaw', i:0, t:3, dist:1.2, az:40, el:10 }) then screenshot; lab.perf(n)
+import * as THREE from 'three';
+import { World } from './js/world.js';
+import { Animals } from './js/animals.js';
+const q = new URLSearchParams(location.search);
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.setPixelRatio(Math.min(2, devicePixelRatio)); R.setSize(innerWidth, innerHeight); document.body.appendChild(R.domElement);
+R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.ACESFilmicToneMapping;
+const errors = []; addEventListener('error', e => errors.push(e.message));
+const t0 = performance.now();
+const world = new World(R, { quality: 'high' });
+const tW = performance.now();
+const animals = new Animals(world, { quality: 'high' });
+const tA = performance.now();
+const cam = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, .005, 3000);
+cam.position.set(0, 2, 6); cam.lookAt(0, 1, 0);
+const player = { pos: new THREE.Vector3(500, 0, 500), S: .19, speedNow: 0 };
+let audioLog = []; const audio = { animal: (k, p, v) => audioLog.push(k) };
+const ctx = { player, camera: cam, audio, caption: () => {}, reduceMotion: false };
+let simT = 0;
+function step(n, dt = 1 / 60, focus) { for (let i = 0; i < n; i++) { simT += dt; animals.update(dt, ctx); world.update(dt, focus || cam.position, cam, focus ? (focus.scale || .4) : .4); } }
+function find(kind, i = 0) { return animals.list.filter(a => a.kind === kind || a.mesh.skeleton && a.root.name === 'animal:' + kind)[i]; }
+function center(a, out) { a.mesh.updateMatrixWorld(true); const s = a.mesh.boundingSphere; return out.copy(a.root.position); }
+const lab = window.lab = { world, animals, cam, R, errors, step, audioLog, player, buildMs: [tW - t0, tA - tW],
+  kinds: () => [...new Set(animals.list.map(a => a.kind))],
+  // simulate t seconds, then frame animal i of a kind; follow keeps the camera locked while simulating
+  view({ kind, i = 0, t = 0, dist = 1, az = 30, el = 12, up = 0, side = 0, fov = 45, look = 0, pl = null, leaves = true, clean = false } = {}) {
+    world.scene.traverse(o => { if (o.isInstancedMesh && o.material && o.material.alphaTest > 0 && o.position.y === 0 && !o.userData.keep) o.visible = leaves; if (o.isInstancedMesh || o.isPoints || (o.isMesh && o.geometry.isInstancedBufferGeometry)) { if (o.userData.v0 === undefined) o.userData.v0 = o.visible; o.visible = clean ? false : o.userData.v0 && (leaves || !(o.material && o.material.alphaTest > 0 && o.position.y === 0)); } });
+    const a = find(kind, i); if (!a) return 'none';
+    if (pl) { player.S = pl.S; player.speedNow = pl.speed || 0; }
+    const n = Math.round(t * 60);
+    for (let k = 0; k < n; k++) { if (pl) { player.pos.set(a.pos.x + pl.dx, a.pos.y, a.pos.z + pl.dz); } this.frameOn(a, dist, az, el, up, fov); step(1, 1 / 60, Object.assign(a.pos.clone(), { scale: Math.max(.3, dist * .4) })); }
+    this.frameOn(a, dist, az, el, up, fov); R.render(world.scene, cam); return { state: a.state, pos: a.pos.toArray().map(v => +v.toFixed(2)), speed: a.speed };
+  },
+  frameOn(a, dist, az, el, up, fov) {
+    cam.fov = fov; cam.updateProjectionMatrix();
+    const c = a.root.position.clone(); c.y += up; const yaw = a.yaw + az * Math.PI / 180, e = el * Math.PI / 180;
+    cam.position.set(c.x + Math.sin(yaw) * Math.cos(e) * dist, c.y + Math.sin(e) * dist, c.z + Math.cos(yaw) * Math.cos(e) * dist); cam.lookAt(c);
+  },
+  perf(n = 600) { cam.position.set(0, 1.5, 0); const t = performance.now(); let worst = 0; for (let i = 0; i < n; i++) { const s = performance.now(); animals.update(1 / 60, ctx); worst = Math.max(worst, performance.now() - s); } return { avgMs: (performance.now() - t) / n, worstMs: worst }; },
+  render() { R.render(world.scene, cam); },
+  info: () => R.info.render,
+};
+// ---------------- live mode
+if (q.get('live')) {
+  const keys = {}; addEventListener('keydown', e => { keys[e.code] = true; if (/^Digit\d$/.test(e.code)) sel(+e.code.slice(5)); if (e.code === 'BracketRight') sel(cur + 1); if (e.code === 'BracketLeft') sel(cur - 1); if (e.code === 'KeyP') { player.S = player.S > 1 ? .19 : 2.6; } if (e.code === 'KeyF') follow = !follow; });
+  addEventListener('keyup', e => keys[e.code] = false);
+  let yaw = 0, pitch = 0, drag = false, cur = -1, follow = false; addEventListener('mousedown', () => drag = true); addEventListener('mouseup', () => drag = false);
+  addEventListener('mousemove', e => { if (drag) { yaw -= e.movementX * .004; pitch = Math.max(-1.5, Math.min(1.5, pitch - e.movementY * .004)); } });
+  function sel(i) { cur = (i + animals.list.length) % animals.list.length; const a = animals.list[cur]; const d = Math.max(.3, (a.meta.len || .3) * 2.5); cam.position.copy(a.root.position).add(new THREE.Vector3(d, d * .4, d)); cam.lookAt(a.root.position); const e = new THREE.Euler().setFromQuaternion(cam.quaternion, 'YXZ'); yaw = e.y; pitch = e.x; follow = true; }
+  let last = performance.now(), fpsA = 60;
+  function loop() { requestAnimationFrame(loop); const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now; fpsA = fpsA * .95 + (1 / Math.max(dt, 1e-3)) * .05;
+    const sp = (keys.ShiftLeft ? 12 : 2.5) * dt, f = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)), r = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+    if (keys.KeyW) cam.position.addScaledVector(f, sp); if (keys.KeyS) cam.position.addScaledVector(f, -sp); if (keys.KeyD) cam.position.addScaledVector(r, sp); if (keys.KeyA) cam.position.addScaledVector(r, -sp); if (keys.KeyE) cam.position.y += sp; if (keys.KeyQ) cam.position.y -= sp;
+    const a = cur >= 0 ? animals.list[cur] : null;
+    if (a && follow) { const d = Math.max(.25, (a.meta.len || .3) * 2.2); const back = new THREE.Vector3(Math.sin(yaw) * d, 0, Math.cos(yaw) * d); cam.position.lerp(a.root.position.clone().add(back).add(new THREE.Vector3(0, d * .35, 0)), 1 - Math.exp(-dt * 5)); }
+    cam.quaternion.setFromEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ'));
+    if (a && player.S > 1) player.pos.set(a.pos.x + 3, a.pos.y, a.pos.z); else player.pos.set(500, 0, 500);
+    simT += dt; animals.update(dt, ctx); world.update(dt, a ? a.root.position : cam.position, cam, .5); R.render(world.scene, cam);
+    document.getElementById('hud').textContent = `${fpsA.toFixed(0)} fps | animals ${animals.perfMs.toFixed(2)} ms | ${a ? a.kind + ' #' + cur + ' ' + a.state : 'free'} | [ ] select, F follow, P komodo | calls: ${audioLog.slice(-4).join(',')}`;
+  }
+  loop();
+}
+window.done = true;
+</script></body></html>

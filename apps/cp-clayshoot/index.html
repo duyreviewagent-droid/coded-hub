@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-clayshoot", "home": "/coded-hub/", "apps": [{"id": "cp-clayshoot", "pad": null}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Five Minute Clays</title>
+<style>
+  :root { --ink:#f4efe4; --amber:#ffb347; --shade:rgba(10,12,10,.55); }
+  html,body { margin:0; height:100%; overflow:hidden; background:#0d100c; font-family: Georgia, "Times New Roman", serif; color:var(--ink); }
+  canvas { display:block; cursor:crosshair; }
+  #hud { position:fixed; inset:0; pointer-events:none; }
+  .box { position:absolute; background:var(--shade); padding:10px 16px; border-radius:6px; backdrop-filter:blur(4px); letter-spacing:.04em; }
+  #clock { top:14px; left:50%; transform:translateX(-50%); font-size:34px; font-variant-numeric:tabular-nums; }
+  #score { top:14px; left:16px; font-size:18px; line-height:1.5; }
+  #shells { bottom:18px; right:18px; font-size:16px; }
+  .shell { display:inline-block; width:12px; height:34px; margin-left:6px; border-radius:3px 3px 2px 2px; background:linear-gradient(#c62d1f 0 72%, #c9a24a 72%); vertical-align:bottom; }
+  .shell.spent { opacity:.18; }
+  #msg { top:42%; left:50%; transform:translate(-50%,-50%); font-size:28px; background:none; text-shadow:0 2px 10px #000; opacity:0; transition:opacity .25s; }
+  #saved { bottom:18px; left:18px; font-size:13px; opacity:0; transition:opacity .4s; }
+  #menu { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(8,10,8,.55); pointer-events:auto; }
+  #menu .card { background:rgba(20,22,18,.85); padding:34px 44px; border-radius:10px; text-align:center; max-width:460px; }
+  #menu h1 { margin:0 0 6px; font-size:42px; font-weight:normal; letter-spacing:.06em; }
+  #menu p { opacity:.8; line-height:1.5; margin:8px 0; }
+  #menu button { margin-top:18px; font:inherit; font-size:22px; padding:12px 40px; border:0; border-radius:6px; background:var(--amber); color:#2a1a05; cursor:pointer; }
+  #menu button:hover { filter:brightness(1.1); }
+  #menu .small { font-size:13px; opacity:.6; }
+</style>
+</head>
+<body>
+<div id="hud">
+  <div id="clock" class="box">5:00</div>
+  <div id="score" class="box">Score 0<br><span id="stats">Hits 0 / 0</span></div>
+  <div id="shells" class="box"></div>
+  <div id="msg" class="box"></div>
+  <div id="saved" class="box">SAVED</div>
+</div>
+<div id="menu"><div class="card">
+  <h1>Five Minute Clays</h1>
+  <p>A sporting clays field at golden hour. You have exactly five minutes.</p>
+  <p>Click to fire · 2 shells, auto-reload · <b>P</b> pauses · <b>M</b> mutes music</p>
+  <p id="best" class="small"></p>
+  <button id="play">PLAY</button>
+  <p id="resumeNote" class="small"></p>
+</div></div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "./_vendor/three@0.160.0/build/three.module.js",
+  "three/addons/": "./_vendor/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { Sky } from 'three/addons/objects/Sky.js';
+
+const ROUND = 300; // exactly five minutes
+const $ = id => document.getElementById(id);
+
+// ---------- renderer / scene ----------
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.8;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(62, innerWidth/innerHeight, 0.1, 3000);
+camera.position.set(0, 1.7, 0);
+const baseLook = new THREE.Vector3(0, 6, -60);
+camera.lookAt(baseLook);
+
+const sky = new Sky(); sky.scale.setScalar(4000); scene.add(sky);
+const su = sky.material.uniforms;
+su.turbidity.value = 6; su.rayleigh.value = 1.6; su.mieCoefficient.value = 0.006; su.mieDirectionalG.value = 0.86;
+const sunDir = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(84), THREE.MathUtils.degToRad(200));
+su.sunPosition.value.copy(sunDir);
+scene.fog = new THREE.FogExp2(0xc9a77c, 0.0032);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envScene = new THREE.Scene(); const envSky = new Sky(); envSky.scale.setScalar(4000);
+Object.assign(envSky.material.uniforms.sunPosition.value, sunDir); envScene.add(envSky);
+for (const k of ['turbidity','rayleigh','mieCoefficient','mieDirectionalG']) envSky.material.uniforms[k].value = su[k].value;
+scene.environment = pmrem.fromScene(envScene).texture;
+
+const sun = new THREE.DirectionalLight(0xffd2a0, 2.6);
+sun.position.copy(sunDir).multiplyScalar(200);
+sun.castShadow = true; sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera, { left:-80, right:80, top:80, bottom:-80, far:600 });
+sun.shadow.bias = -0.0005;
+scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xbcd2ff, 0x4a3b22, 0.55));
+
+// ---------- textures ----------
+function noiseTex(size, paint) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d'); paint(g, size);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+const grassTex = noiseTex(512, (g, s) => {
+  g.fillStyle = '#4d5a2a'; g.fillRect(0,0,s,s);
+  for (let i=0;i<60000;i++) {
+    const x=Math.random()*s, y=Math.random()*s, h=2+Math.random()*6;
+    const l = 22+Math.random()*30, hue = 60+Math.random()*30;
+    g.strokeStyle = `hsl(${hue},${35+Math.random()*25}%,${l}%)`;
+    g.beginPath(); g.moveTo(x,y); g.lineTo(x+(Math.random()-.5)*2, y-h); g.stroke();
+  }
+  for (let i=0;i<300;i++){ g.fillStyle=`rgba(120,95,50,${Math.random()*.25})`; g.beginPath(); g.arc(Math.random()*s,Math.random()*s,4+Math.random()*18,0,7); g.fill(); }
+});
+grassTex.repeat.set(160,160);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(2400,2400,120,120),
+  new THREE.MeshStandardMaterial({ map:grassTex, roughness:0.95 }));
+ground.rotation.x = -Math.PI/2; ground.receiveShadow = true;
+{ // gentle rolling hills away from the stand
+  const p = ground.geometry.attributes.position;
+  for (let i=0;i<p.count;i++){
+    const x=p.getX(i), y=p.getY(i), d=Math.hypot(x,y);
+    const h = (Math.sin(x*0.012)*Math.cos(y*0.009)*6 + Math.sin(x*0.031+y*0.02)*2) * THREE.MathUtils.smoothstep(d, 60, 220);
+    p.setZ(i, h);
+  }
+  ground.geometry.computeVertexNormals();
+}
+scene.add(ground);
+
+// ---------- tree line ----------
+const barkTex = noiseTex(128,(g,s)=>{ g.fillStyle='#3b2c1e'; g.fillRect(0,0,s,s); for(let i=0;i<400;i++){g.fillStyle=`rgba(0,0,0,${Math.random()*.4})`; g.fillRect(Math.random()*s,0,1+Math.random()*2,s);} });
+const leafMat = new THREE.MeshStandardMaterial({ color:0x2f4520, roughness:0.9, flatShading:true });
+const trunkMat = new THREE.MeshStandardMaterial({ map:barkTex, roughness:1 });
+const crownGeo = new THREE.IcosahedronGeometry(1, 1);
+const trunkGeo = new THREE.CylinderGeometry(0.25,0.4,1,6);
+const N = 520;
+const crowns = new THREE.InstancedMesh(crownGeo, leafMat, N*3);
+const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, N);
+crowns.castShadow = trunks.castShadow = true;
+const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+let ci = 0;
+for (let i=0;i<N;i++){
+  const a = (Math.random()-0.5)*Math.PI*1.7 - Math.PI/2; // mostly in front
+  const r = 110 + Math.random()*260;
+  const x = Math.cos(a)*r, z = Math.sin(a)*r, h = 7+Math.random()*9;
+  m4.compose(v.set(x,h*0.25,z), q.identity(), sc.set(1,h*0.5,1)); trunks.setMatrixAt(i,m4);
+  for (let k=0;k<3;k++){
+    const s = (3.2+Math.random()*2.2)*(1-k*0.18);
+    q.setFromEuler(new THREE.Euler(Math.random(),Math.random()*6,0));
+    m4.compose(v.set(x+(Math.random()-.5)*2, h*0.55+k*h*0.22, z+(Math.random()-.5)*2), q, sc.set(s,s*1.15,s));
+    crowns.setMatrixAt(ci, m4);
+    crowns.setColorAt(ci++, new THREE.Color().setHSL(0.24+Math.random()*0.06, 0.35+Math.random()*0.2, 0.13+Math.random()*0.08));
+  }
+}
+scene.add(crowns, trunks);
+
+// ---------- trap houses + shooting stand ----------
+const woodTex = noiseTex(256,(g,s)=>{ g.fillStyle='#6b5236'; g.fillRect(0,0,s,s); for(let y=0;y<s;y+=32){g.fillStyle='rgba(0,0,0,.35)'; g.fillRect(0,y,s,2);} for(let i=0;i<900;i++){g.fillStyle=`rgba(40,25,10,${Math.random()*.25})`; g.fillRect(Math.random()*s,Math.random()*s,20+Math.random()*60,1);} });
+const woodMat = new THREE.MeshStandardMaterial({ map:woodTex, roughness:0.85 });
+const traps = [
+  new THREE.Vector3(-16, 0, -22), new THREE.Vector3(14, 0, -30), new THREE.Vector3(0, 0, -42),
+  new THREE.Vector3(-30, 0, -8), new THREE.Vector3(28, 0, -12)
+];
+for (const t of traps){
+  const house = new THREE.Mesh(new THREE.BoxGeometry(2.4,1.3,2.4), woodMat);
+  house.position.copy(t).setY(0.65); house.castShadow = house.receiveShadow = true; scene.add(house);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(2.8,0.12,2.8), new THREE.MeshStandardMaterial({color:0x3a3a36, roughness:.6, metalness:.3}));
+  roof.position.copy(t).setY(1.36); roof.castShadow = true; scene.add(roof);
+}
+const rail = new THREE.Mesh(new THREE.BoxGeometry(2.2,0.08,0.12), woodMat); rail.position.set(0,1.05,-1.2); scene.add(rail);
+for (const x of [-1.05,1.05]){ const post=new THREE.Mesh(new THREE.BoxGeometry(0.1,1.05,0.1),woodMat); post.position.set(x,0.52,-1.2); post.castShadow=true; scene.add(post); }
+
+// ---------- clays & fragments ----------
+const clayGeo = new THREE.CylinderGeometry(0.055, 0.0275, 0.028, 24); // 110 mm standard clay
+clayGeo.scale(1,1,1);
+const clayMat = new THREE.MeshStandardMaterial({ color:0xff6a1a, roughness:0.55, emissive:0x2a0800 });
+const clayVis = 2.2; // visual scale so a real 110mm clay reads on screen at range
+const clays = [], frags = [], puffs = [];
+const fragGeo = new THREE.TetrahedronGeometry(0.06);
+const dustTex = noiseTex(64,(g,s)=>{ const r=g.createRadialGradient(s/2,s/2,0,s/2,s/2,s/2); r.addColorStop(0,'rgba(255,190,140,.9)'); r.addColorStop(1,'rgba(255,190,140,0)'); g.fillStyle=r; g.fillRect(0,0,s,s); });
+const G = 9.81;
+
+function launchClay(trap, delay=0){
+  const m = new THREE.Mesh(clayGeo, clayMat); m.scale.setScalar(clayVis); m.castShadow = true;
+  m.position.copy(trap).setY(1.4); m.visible = false;
+  // aim roughly across/away from the shooter, with variety
+  const side = trap.x === 0 ? (Math.random()<.5?-1:1) : -Math.sign(trap.x);
+  const dir = new THREE.Vector3(side*(0.4+Math.random()*0.8), 0, -(0.3+Math.random()*1.1)).normalize();
+  const speed = 20 + Math.random()*8 + level()*1.5;
+  const elev = THREE.MathUtils.degToRad(18 + Math.random()*22);
+  m.userData = { vel: dir.multiplyScalar(Math.cos(elev)*speed).setY(Math.sin(elev)*speed), spin: 30+Math.random()*20, delay, age:0, trap };
+  scene.add(m); clays.push(m);
+}
+function shatter(c){
+  const p = c.position;
+  for (let i=0;i<22;i++){
+    const f = new THREE.Mesh(fragGeo, clayMat); f.position.copy(p); f.castShadow = true;
+    f.userData = { vel: c.userData.vel.clone().multiplyScalar(0.6).add(new THREE.Vector3((Math.random()-.5)*12,(Math.random()-.2)*10,(Math.random()-.5)*12)),
+                   rot: new THREE.Vector3(Math.random()*20,Math.random()*20,Math.random()*20), life: 3 };
+    f.scale.setScalar(0.4+Math.random()*1.4);
+    scene.add(f); frags.push(f);
+  }
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map:dustTex, transparent:true, depthWrite:false, opacity:0.85 }));
+  s.position.copy(p); s.scale.setScalar(1.2); s.userData = { life:1.2, vel:c.userData.vel.clone().multiplyScalar(0.3) };
+  scene.add(s); puffs.push(s);
+}
+
+// ---------- audio ----------
+let ac, master, musicBus, sfxBus, verb, musicOn = true;
+function initAudio(){
+  if (ac) return;
+  ac = new AudioContext();
+  master = ac.createGain(); master.gain.value = 0.9;
+  const comp = ac.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 4;
+  master.connect(comp).connect(ac.destination);
+  musicBus = ac.createGain(); musicBus.gain.value = 0.32; musicBus.connect(master);
+  sfxBus = ac.createGain(); sfxBus.gain.value = 1; sfxBus.connect(master);
+  // outdoor reverb: long sparse decaying noise = echo off the tree line
+  verb = ac.createConvolver();
+  const len = ac.sampleRate*2.6, ir = ac.createBuffer(2,len,ac.sampleRate);
+  for (let ch=0;ch<2;ch++){ const d=ir.getChannelData(ch); for(let i=0;i<len;i++){ const t=i/ac.sampleRate; d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)*(t<0.18?0.15:1)*(t>0.25&&t<0.32?2.2:1); } }
+  verb.buffer = ir; const vg = ac.createGain(); vg.gain.value = 0.35; verb.connect(vg).connect(master);
+  startAmbience(); startMusic();
+}
+function noiseBuf(sec){ const b=ac.createBuffer(1,ac.sampleRate*sec,ac.sampleRate), d=b.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; return b; }
+let nb; const noise = () => { const s=ac.createBufferSource(); s.buffer = nb ||= noiseBuf(3); return s; };
+
+function sfxShot(){
+  const t = ac.currentTime;
+  const n = noise(), f = ac.createBiquadFilter(), g = ac.createGain();
+  f.type='lowpass'; f.frequency.setValueAtTime(9000,t); f.frequency.exponentialRampToValueAtTime(300,t+0.35);
+  g.gain.setValueAtTime(1.6,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.5);
+  n.connect(f).connect(g); g.connect(sfxBus); g.connect(verb); n.start(t, Math.random()); n.stop(t+0.6);
+  const o = ac.createOscillator(), og = ac.createGain(); o.type='sine';
+  o.frequency.setValueAtTime(110,t); o.frequency.exponentialRampToValueAtTime(38,t+0.25);
+  og.gain.setValueAtTime(1.4,t); og.gain.exponentialRampToValueAtTime(0.001,t+0.3);
+  o.connect(og).connect(sfxBus); o.start(t); o.stop(t+0.35);
+}
+function sfxBreak(dist){
+  const t = ac.currentTime + dist/343; // sound arrives late, like real life
+  const v = Math.min(1, 25/dist);
+  for (let i=0;i<5;i++){
+    const n = noise(), f = ac.createBiquadFilter(), g = ac.createGain(), tt = t+i*0.012*Math.random();
+    f.type='bandpass'; f.frequency.value=2500+Math.random()*4000; f.Q.value=3;
+    g.gain.setValueAtTime(0.7*v,tt); g.gain.exponentialRampToValueAtTime(0.001,tt+0.08+Math.random()*0.1);
+    n.connect(f).connect(g); g.connect(sfxBus); g.connect(verb); n.start(tt, Math.random()*2); n.stop(tt+0.25);
+  }
+}
+function sfxThrow(pos){
+  const t = ac.currentTime, pan = ac.createStereoPanner(); pan.pan.value = THREE.MathUtils.clamp(pos.x/30,-1,1);
+  const o = ac.createOscillator(), g = ac.createGain(); o.type='square';
+  o.frequency.setValueAtTime(70,t); o.frequency.exponentialRampToValueAtTime(30,t+0.12);
+  const f = ac.createBiquadFilter(); f.type='lowpass'; f.frequency.value=400;
+  g.gain.setValueAtTime(0.35,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.18);
+  o.connect(f).connect(g).connect(pan).connect(sfxBus); o.start(t); o.stop(t+0.2);
+  const n = noise(), nf = ac.createBiquadFilter(), ng = ac.createGain();
+  nf.type='highpass'; nf.frequency.value=1500; ng.gain.setValueAtTime(0.0001,t); ng.gain.linearRampToValueAtTime(0.12,t+0.05); ng.gain.exponentialRampToValueAtTime(0.001,t+0.5);
+  n.connect(nf).connect(ng).connect(pan); n.start(t,Math.random()); n.stop(t+0.6);
+}
+function sfxReload(){
+  const t = ac.currentTime;
+  [0,0.18,0.42,0.62].forEach((d,i)=>{
+    const n=noise(), f=ac.createBiquadFilter(), g=ac.createGain();
+    f.type='bandpass'; f.frequency.value=i===3?1200:2600; f.Q.value=6;
+    g.gain.setValueAtTime(i===3?0.9:0.4,t+d); g.gain.exponentialRampToValueAtTime(0.001,t+d+0.05);
+    n.connect(f).connect(g).connect(sfxBus); n.start(t+d,Math.random()); n.stop(t+d+0.08);
+  });
+}
+function sfxClick(){ const t=ac.currentTime,n=noise(),f=ac.createBiquadFilter(),g=ac.createGain(); f.type='highpass'; f.frequency.value=3000; g.gain.setValueAtTime(0.3,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.03); n.connect(f).connect(g).connect(sfxBus); n.start(t); n.stop(t+0.05); }
+
+function startAmbience(){
+  const n = noise(); n.loop = true; const f = ac.createBiquadFilter(), g = ac.createGain();
+  f.type='lowpass'; f.frequency.value=500; g.gain.value=0.05;
+  const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value=0.08; lg.gain.value=0.03; lfo.connect(lg).connect(g.gain); lfo.start();
+  n.connect(f).connect(g).connect(master); n.start();
+  (function bird(){
+    if (!paused && running) {
+      const t=ac.currentTime, o=ac.createOscillator(), g2=ac.createGain(), p=ac.createStereoPanner(); p.pan.value=Math.random()*2-1;
+      const base=2800+Math.random()*1800, notes=2+Math.floor(Math.random()*4);
+      for(let i=0;i<notes;i++){ const tt=t+i*0.11; o.frequency.setValueAtTime(base,tt); o.frequency.exponentialRampToValueAtTime(base*(1.2+Math.random()*.4),tt+0.07);
+        g2.gain.setValueAtTime(0,tt); g2.gain.linearRampToValueAtTime(0.03,tt+0.01); g2.gain.linearRampToValueAtTime(0,tt+0.08); }
+      g2.gain.setValueAtTime(0,t); o.connect(g2).connect(p).connect(master); o.start(t); o.stop(t+notes*0.11+0.1);
+    }
+    setTimeout(bird, 2500+Math.random()*6000);
+  })();
+}
+
+// Music: warm acoustic-ish guitar picking + pad, Am–F–C–G at 76 bpm. Scheduled ahead.
+const chords = [[57,60,64,69],[53,57,60,65],[48,55,60,64],[55,59,62,67]];
+const mtof = m => 440*Math.pow(2,(m-69)/12);
+let nextBeat = 0, beatIdx = 0;
+function pluck(freq, t, vel){
+  // Karplus-Strong-ish: short noise through a resonant comb, approximated with a decaying triangle+lowpass
+  const o = ac.createOscillator(), o2 = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain();
+  o.type='triangle'; o2.type='sawtooth'; o.frequency.value=freq; o2.frequency.value=freq*1.003;
+  const g2 = ac.createGain(); g2.gain.value = 0.18;
+  f.type='lowpass'; f.frequency.setValueAtTime(freq*8,t); f.frequency.exponentialRampToValueAtTime(freq*1.5,t+0.6);
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vel,t+0.004); g.gain.exponentialRampToValueAtTime(0.001,t+2.2);
+  o.connect(f); o2.connect(g2).connect(f); f.connect(g); g.connect(musicBus); g.connect(verb);
+  o.start(t); o2.start(t); o.stop(t+2.3); o2.stop(t+2.3);
+}
+function pad(notes, t, dur){
+  for (const m of notes.slice(0,3)){
+    const o=ac.createOscillator(), f=ac.createBiquadFilter(), g=ac.createGain();
+    o.type='sawtooth'; o.frequency.value=mtof(m-12); o.detune.value=(Math.random()-.5)*12;
+    f.type='lowpass'; f.frequency.value=700;
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(0.035,t+1.2); g.gain.linearRampToValueAtTime(0,t+dur);
+    o.connect(f).connect(g).connect(musicBus); o.start(t); o.stop(t+dur+0.1);
+  }
+}
+function startMusic(){
+  nextBeat = ac.currentTime + 0.2;
+  setInterval(()=>{
+    if (!ac) return;
+    const spb = 60/76/2; // eighth notes
+    while (nextBeat < ac.currentTime + 0.4){
+      const bar = Math.floor(beatIdx/8) % 4, step = beatIdx % 8, ch = chords[bar];
+      if (musicOn && !paused){
+        if (step===0) { pad(ch, nextBeat, spb*8); pluck(mtof(ch[0]-12), nextBeat, 0.22); }
+        const pat = [1,2,3,2,0,2,3,2][step];
+        pluck(mtof(ch[pat]), nextBeat + (step%2?0.012:0), step===4?0.12:0.08);
+        if (bar===3 && step===7) pluck(mtof(ch[3]+2), nextBeat+spb*0.5, 0.05);
+      }
+      nextBeat += spb; beatIdx++;
+    }
+  }, 100);
+}
+
+// ---------- game state ----------
+let running = false, paused = false, timeLeft = ROUND, score = 0, hits = 0, thrown = 0, streak = 0;
+let shells = 2, reloadT = 0, nextPairT = 2, recoil = 0;
+const level = () => Math.min(4, Math.floor((ROUND - timeLeft) / 60)); // ramps up each minute
+const KEY = 'fiveMinuteClays';
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+const save = (o) => { try { localStorage.setItem(KEY, JSON.stringify({ ...load(), ...o })); } catch {} };
+const fmt = s => `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+
+{ const d = load();
+  if (d.best) $('best').textContent = `Best score: ${d.best}`;
+  if (d.run && d.run.timeLeft > 1) $('resumeNote').textContent = `Resuming saved round at ${fmt(d.run.timeLeft)} left`;
+}
+
+function drawShells(){ $('shells').innerHTML = 'SHELLS ' + [0,1].map(i=>`<span class="shell ${i<shells?'':'spent'}"></span>`).join(''); }
+function drawHUD(){
+  $('clock').textContent = fmt(Math.ceil(timeLeft));
+  $('clock').style.color = timeLeft < 30 ? '#ff7a5c' : '';
+  $('score').innerHTML = `Score ${score}<br><span>Hits ${hits} / ${thrown}${streak>2?` · streak ${streak}`:''}</span>`;
+}
+let msgT = 0;
+function flash(text){ $('msg').textContent = text; $('msg').style.opacity = 1; msgT = 1.1; }
+
+function startGame(){
+  initAudio(); ac.resume();
+  const d = load();
+  if (d.run && d.run.timeLeft > 1) ({ timeLeft, score, hits, thrown } = d.run);
+  else { timeLeft = ROUND; score = hits = thrown = streak = 0; }
+  shells = 2; nextPairT = 1.5; running = true; paused = false;
+  $('menu').style.display = 'none'; drawShells(); drawHUD();
+}
+function endGame(){
+  running = false;
+  for (const c of clays) scene.remove(c); clays.length = 0;
+  const best = Math.max(load().best || 0, score);
+  save({ best, run: null });
+  $('menu').querySelector('h1').textContent = "Time's up";
+  $('menu').querySelector('p').textContent = `Score ${score} · ${hits} of ${thrown} clays broken (${thrown?Math.round(hits/thrown*100):0}%)`;
+  $('best').textContent = `Best score: ${best}`; $('resumeNote').textContent = '';
+  $('play').textContent = 'PLAY AGAIN';
+  $('menu').style.display = 'flex';
+}
+$('play').onclick = startGame;
+
+// autosave every 30 s
+setInterval(()=>{ if (running && !paused){ save({ run:{ timeLeft, score, hits, thrown } }); $('saved').style.opacity=1; setTimeout(()=>$('saved').style.opacity=0, 900); } }, 30000);
+
+// ---------- input ----------
+const mouse = new THREE.Vector2(), ray = new THREE.Raycaster();
+addEventListener('mousemove', e => { mouse.set(e.clientX/innerWidth*2-1, -(e.clientY/innerHeight)*2+1); });
+renderer.domElement.addEventListener('mousedown', e => {
+  if (!running || paused || e.button !== 0) return;
+  if (shells <= 0) { sfxClick(); return; }
+  shells--; drawShells(); sfxShot(); recoil = 1;
+  ray.setFromCamera(mouse, camera);
+  // shotgun pattern: ~75 cm effective spread at 30 m → cone half-angle ~0.75°, a bit forgiving for mouse aim
+  let hitAny = false;
+  for (const c of clays){
+    if (!c.visible || c.userData.dead) continue;
+    const toC = c.position.clone().sub(ray.ray.origin), dist = toC.length();
+    const ang = toC.normalize().angleTo(ray.ray.direction);
+    const cone = Math.atan((0.9 + dist*0.022) / dist);
+    if (ang < cone && dist < 70){
+      c.userData.dead = true; hitAny = true; hits++; streak++;
+      const pts = Math.round(10 + dist*1.5) * (streak>=5?2:1);
+      score += pts; shatter(c); sfxBreak(dist); scene.remove(c);
+      flash(dist > 40 ? `Long shot! +${pts}` : streak>=5 ? `Streak x2  +${pts}` : `+${pts}`);
+    }
+  }
+  if (!hitAny) streak = 0;
+  if (shells === 0) reloadT = 1.1;
+  drawHUD();
+});
+addEventListener('keydown', e => {
+  if (e.key === 'p' || e.key === 'P') { if (running) { paused = !paused; flash(paused ? 'PAUSED' : ''); if (paused) msgT = 1e9; else msgT = 0; } }
+  if (e.key === 'm' || e.key === 'M') musicOn = !musicOn;
+});
+addEventListener('resize', () => { camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+
+// ---------- loop ----------
+const clock = new THREE.Clock();
+const look = new THREE.Vector3();
+function tick(){
+  requestAnimationFrame(tick);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const live = running && !paused;
+
+  if (live){
+    timeLeft -= dt;
+    if (timeLeft <= 0){ timeLeft = 0; drawHUD(); endGame(); }
+    nextPairT -= dt;
+    if (nextPairT <= 0 && clays.length === 0){
+      const lv = level(), t = traps[Math.floor(Math.random()*traps.length)];
+      const kind = Math.random();
+      if (kind < 0.45 - lv*0.08) launchClay(t);
+      else if (kind < 0.8) { launchClay(t); launchClay(t, 0.05); }                     // simultaneous pair
+      else { launchClay(t); launchClay(traps[Math.floor(Math.random()*traps.length)], 1.2); } // report pair
+      nextPairT = Math.max(1.6, 3.4 - lv*0.4);
+    }
+    if (reloadT > 0){ reloadT -= dt; if (reloadT <= 0){ shells = 2; drawShells(); sfxReload(); } }
+    if (msgT > 0 && (msgT -= dt) <= 0) $('msg').style.opacity = 0;
+    drawHUD();
+  }
+
+  if (live) for (let i=clays.length-1;i>=0;i--){
+    const c = clays[i], u = c.userData;
+    if (u.delay > 0){ u.delay -= dt; continue; }
+    if (!c.visible){ c.visible = true; thrown++; sfxThrow(c.position); }
+    u.age += dt;
+    // gravity + quadratic drag + a little lift from the spinning disc
+    const sp = u.vel.length();
+    u.vel.y -= (G - Math.min(3, sp*0.08)) * dt;
+    u.vel.multiplyScalar(1 - 0.012*sp*dt);
+    c.position.addScaledVector(u.vel, dt);
+    c.rotation.y += u.spin*dt; c.rotation.z = -u.vel.x*0.01; c.rotation.x = 0.15;
+    if (c.position.y < 0.05){ scene.remove(c); clays.splice(i,1); streak = 0; }
+  } else if (!running) { for (const c of clays) scene.remove(c); clays.length = 0; }
+  for (let i=clays.length-1;i>=0;i--) if (clays[i].userData.dead) clays.splice(i,1);
+
+  if (!paused){
+    for (let i=frags.length-1;i>=0;i--){
+      const f = frags[i], u = f.userData;
+      u.vel.y -= G*dt; u.vel.multiplyScalar(1-0.9*dt); f.position.addScaledVector(u.vel, dt);
+      f.rotation.x += u.rot.x*dt; f.rotation.y += u.rot.y*dt;
+      if (f.position.y < 0.02){ f.position.y = 0.02; u.vel.set(0,0,0); u.rot.set(0,0,0); }
+      if ((u.life -= dt) <= 0){ scene.remove(f); frags.splice(i,1); }
+    }
+    for (let i=puffs.length-1;i>=0;i--){
+      const s = puffs[i], u = s.userData; u.life -= dt;
+      s.position.addScaledVector(u.vel, dt); u.vel.multiplyScalar(1-2*dt);
+      s.scale.setScalar(1.2 + (1.2-u.life)*4); s.material.opacity = Math.max(0, u.life/1.2)*0.8;
+      if (u.life <= 0){ scene.remove(s); puffs.splice(i,1); }
+    }
+  }
+
+  // camera: drifts toward the cursor (visible-cursor steering), plus gun recoil
+  recoil = Math.max(0, recoil - dt*6);
+  look.set(baseLook.x + mouse.x*22, baseLook.y + mouse.y*12 + recoil*2.5, baseLook.z);
+  camera.position.y = 1.7 + recoil*0.03;
+  camera.position.z = recoil*0.06;
+  camera.lookAt(look);
+  renderer.render(scene, camera);
+}
+drawShells(); drawHUD(); tick();
+</script>
+</body>
+</html>

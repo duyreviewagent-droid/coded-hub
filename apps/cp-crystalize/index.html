@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-crystalize", "home": "/coded-hub/", "apps": [{"id": "cp-crystalize", "pad": {"left": "wasd", "buttons": [["Space", "SPACE"], ["Enter", "OK"], ["Escape", "ESC"]], "right": "arrows"}}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crystalize</title>
+<script type="importmap">{ "imports": { "three": "./three/three.module.js", "three/addons/": "./three/addons/" } }</script>
+<style>
+  :root { --ink: #eaf6ff; --dim: rgba(234,246,255,0.62); --glass: rgba(10,18,28,0.55); --edge: rgba(160,230,255,0.35); --cy: #8fe8ff; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #05080c; color: var(--ink); font-family: "Avenir Next", "Helvetica Neue", Helvetica, Arial, sans-serif; user-select: none; -webkit-user-select: none; }
+  canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .hidden { display: none !important; }
+  .panel { background: var(--glass); backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%); border: 1px solid var(--edge); border-radius: 14px; box-shadow: 0 10px 40px rgba(0,0,0,0.35); }
+
+  /* HUD */
+  #hud { position: fixed; inset: 0; pointer-events: none; }
+  #stageTag { position: absolute; left: 22px; top: 18px; padding: 10px 16px; }
+  #stageTag .n { font-size: 20px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+  #stageTag .s { font-size: 12px; color: var(--dim); letter-spacing: 0.1em; margin-top: 2px; }
+  #stageTag .t { font-variant-numeric: tabular-nums; font-size: 14px; margin-top: 6px; color: var(--cy); letter-spacing: 0.08em; }
+  #slots { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; padding: 10px 16px; align-items: center; }
+  .slot { width: 34px; height: 38px; position: relative; }
+  .slot svg { width: 100%; height: 100%; }
+  .slot .hx { fill: rgba(255,255,255,0.05); stroke: rgba(255,255,255,0.35); stroke-width: 2; transition: fill 0.4s, stroke 0.4s; }
+  .slot.on .hx { stroke-width: 2.5; }
+  .slot.on { animation: pop 0.6s ease-out; filter: drop-shadow(0 0 8px var(--c)); }
+  @keyframes pop { 0% { transform: scale(1.8); } 100% { transform: scale(1); } }
+  #slotsLabel { font-size: 11px; color: var(--dim); letter-spacing: 0.15em; margin-left: 6px; min-width: 40px; }
+  #mini { position: absolute; right: 22px; top: 18px; width: 210px; height: 210px; border-radius: 50%; overflow: hidden; border: 1px solid var(--edge); box-shadow: 0 8px 30px rgba(0,0,0,0.4); background: rgba(8,12,18,0.6); }
+  #mini canvas { width: 100%; height: 100%; }
+  #toast { position: absolute; top: 24%; left: 50%; transform: translateX(-50%); text-align: center; opacity: 0; transition: opacity 0.4s; text-shadow: 0 2px 20px rgba(0,0,0,0.6); }
+  #toast .big { font-size: 38px; font-weight: 800; letter-spacing: 0.14em; }
+  #toast .small { font-size: 15px; color: var(--dim); letter-spacing: 0.1em; margin-top: 6px; }
+  #hint { position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%); padding: 9px 18px; font-size: 14px; letter-spacing: 0.04em; opacity: 0; transition: opacity 0.35s; white-space: nowrap; }
+  #hint kbd, .keys kbd { display: inline-block; min-width: 22px; padding: 1px 6px; border: 1px solid rgba(255,255,255,0.4); border-bottom-width: 3px; border-radius: 5px; font: 600 12px "Avenir Next", Helvetica, sans-serif; text-align: center; margin: 0 2px; background: rgba(255,255,255,0.07); }
+  #prompt { position: absolute; bottom: 74px; left: 50%; transform: translateX(-50%); padding: 8px 16px; font-size: 15px; letter-spacing: 0.04em; opacity: 0; transition: opacity 0.2s; white-space: nowrap; }
+  #prompt kbd { display: inline-block; min-width: 22px; padding: 1px 6px; border: 1px solid rgba(143,232,255,0.8); border-bottom-width: 3px; border-radius: 5px; font: 700 12px "Avenir Next", Helvetica, sans-serif; text-align: center; margin-right: 6px; background: rgba(143,232,255,0.15); color: var(--cy); }
+  #prompt span { color: var(--dim); font-size: 13px; }
+  #buffs { position: absolute; left: 22px; top: 122px; display: flex; flex-direction: column; gap: 6px; }
+  #buffs span { background: var(--glass); border: 1px solid var(--edge); border-radius: 8px; padding: 4px 10px; font-size: 12px; letter-spacing: 0.08em; color: var(--cy); width: fit-content; }
+  #bubbles { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+  .bubble { position: absolute; left: 0; top: 0; max-width: 240px; padding: 7px 12px; border-radius: 12px; background: rgba(255,255,255,0.94); color: #1b2430; font-size: 14px; font-weight: 600; line-height: 1.3; opacity: 0; transition: opacity 0.2s; box-shadow: 0 4px 16px rgba(0,0,0,0.3); white-space: nowrap; transform-origin: 50% 100%; }
+  .bubble.long { white-space: normal; width: 240px; font-weight: 500; font-size: 13px; }
+  .bubble::after { content: ''; position: absolute; left: 50%; bottom: -7px; margin-left: -7px; border: 7px solid transparent; border-bottom: 0; border-top-color: rgba(255,255,255,0.94); }
+  #saved { position: absolute; right: 26px; bottom: 22px; font-size: 12px; letter-spacing: 0.25em; color: var(--cy); opacity: 0; transition: opacity 0.3s; }
+  #fps { position: absolute; left: 22px; bottom: 18px; font: 12px Menlo, monospace; color: var(--dim); }
+  #flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity 0.6s; }
+  #vign { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(0,0,0,0.35) 100%); }
+  #hurt { position: fixed; inset: 0; pointer-events: none; box-shadow: inset 0 0 140px rgba(255,40,40,0.55); opacity: 0; transition: opacity 0.2s; }
+
+  /* screens */
+  .screen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  #title { flex-direction: column; background: linear-gradient(180deg, rgba(0,0,0,0.0) 30%, rgba(0,0,0,0.45) 100%); }
+  .logo { font-size: clamp(54px, 9vw, 128px); font-weight: 800; letter-spacing: 0.16em; padding-left: 0.16em; text-transform: uppercase;
+    background: linear-gradient(100deg, #ff3d63 0%, #ffae3a 20%, #3dffa0 40%, #4a8cff 60%, #c06bff 80%, #ff3d63 100%); background-size: 250% 100%;
+    -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer 9s linear infinite; filter: drop-shadow(0 6px 30px rgba(120,200,255,0.35)); }
+  @keyframes shimmer { to { background-position: -250% 0; } }
+  .tag { margin-top: 2px; letter-spacing: 0.4em; font-size: 13px; color: var(--dim); text-transform: uppercase; padding-left: 0.4em; }
+  .menu { margin-top: 44px; display: flex; flex-direction: column; gap: 10px; min-width: 320px; padding: 18px; }
+  .btn { pointer-events: auto; cursor: pointer; padding: 12px 18px; border-radius: 10px; font-size: 16px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 600;
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); color: var(--ink); display: flex; justify-content: space-between; align-items: center; transition: background 0.15s, border-color 0.15s, transform 0.15s; }
+  .btn.sel, .btn:hover { background: rgba(143,232,255,0.16); border-color: rgba(143,232,255,0.6); transform: translateX(4px); }
+  .btn .val { font-size: 13px; color: var(--cy); letter-spacing: 0.1em; }
+  .btn.primary { background: linear-gradient(90deg, rgba(74,140,255,0.35), rgba(192,107,255,0.35)); border-color: rgba(190,210,255,0.5); }
+  .sub { padding: 26px 30px; max-width: 640px; width: calc(100% - 40px); max-height: 86vh; overflow: auto; pointer-events: auto; }
+  .sub h2 { margin: 0 0 14px; letter-spacing: 0.2em; text-transform: uppercase; font-size: 20px; }
+  .sub p, .sub li { color: var(--dim); line-height: 1.6; font-size: 14px; }
+  .keys { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; font-size: 14px; align-items: center; margin: 12px 0 18px; }
+  .row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 14px; letter-spacing: 0.06em; }
+  .row input[type=range] { width: 200px; accent-color: #8fe8ff; }
+  .seg { display: flex; gap: 6px; }
+  .seg span { padding: 5px 10px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.15); cursor: pointer; font-size: 12px; letter-spacing: 0.08em; }
+  .seg span.on { background: rgba(143,232,255,0.2); border-color: rgba(143,232,255,0.7); }
+  #clearPanel .big { font-size: 40px; font-weight: 800; letter-spacing: 0.16em; text-align: center; }
+  #clearPanel .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px; margin: 20px 0; font-size: 15px; }
+  #clearPanel .stats div:nth-child(odd) { color: var(--dim); }
+  #loading { flex-direction: column; background: #05080c; transition: opacity 0.5s; }
+  #loading .spin { width: 54px; height: 60px; animation: rot 1.6s linear infinite; }
+  @keyframes rot { to { transform: rotate(360deg); } }
+  #loading .txt { margin-top: 18px; letter-spacing: 0.3em; font-size: 13px; color: var(--dim); text-transform: uppercase; }
+  #intro { flex-direction: column; pointer-events: none; opacity: 0; transition: opacity 0.8s; }
+  #intro .k { font-size: 13px; letter-spacing: 0.5em; color: var(--dim); }
+  #intro .n { font-size: clamp(40px, 6vw, 78px); font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; text-shadow: 0 4px 40px rgba(0,0,0,0.5); }
+  #intro .s { font-size: 16px; letter-spacing: 0.3em; color: var(--dim); text-transform: uppercase; }
+  #pause { background: rgba(0,0,0,0.35); }
+  .foot { position: fixed; bottom: 16px; left: 0; right: 0; text-align: center; font-size: 12px; color: var(--dim); letter-spacing: 0.12em; }
+  table.rec { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table.rec td { padding: 8px 4px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  table.rec td:last-child { text-align: right; color: var(--cy); font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="vign"></div>
+<div id="hurt"></div>
+
+<div id="bubbles"></div>
+<div id="hud" class="hidden">
+  <div id="stageTag" class="panel"><div class="n" id="stName">—</div><div class="s" id="stSub">—</div><div class="t" id="stTime">00:00.0</div></div>
+  <div id="slots" class="panel"></div>
+  <div id="mini"><canvas id="miniC" width="420" height="420"></canvas></div>
+  <div id="toast"><div class="big" id="toastBig"></div><div class="small" id="toastSmall"></div></div>
+  <div id="hint" class="panel"></div>
+  <div id="prompt" class="panel"></div>
+  <div id="buffs"></div>
+  <div id="saved">SAVED</div>
+  <div id="fps" class="hidden"></div>
+</div>
+
+<div id="intro" class="screen"><div class="k" id="introK">STAGE 1</div><div class="n" id="introN">Meridian</div><div class="s" id="introS">Downtown · Morning</div></div>
+
+<div id="title" class="screen hidden">
+  <div class="logo">Crystalize</div>
+  <div class="tag">find the five · build the portal</div>
+  <div class="menu panel" id="mainMenu"></div>
+  <div class="foot">Arrow keys / mouse to choose · Enter to select</div>
+</div>
+
+<div id="pause" class="screen hidden"><div class="menu panel" id="pauseMenu"></div></div>
+
+<div id="subScreen" class="screen hidden"><div class="sub panel" id="subBody"></div></div>
+
+<div id="clear" class="screen hidden">
+  <div class="sub panel" id="clearPanel">
+    <div class="big">Portal Open</div>
+    <div style="text-align:center;color:var(--dim);letter-spacing:.2em;margin-top:6px" id="clearSub"></div>
+    <div class="stats" id="clearStats"></div>
+    <div class="btn primary sel" id="clearGo">Travel on <span class="val">Enter</span></div>
+  </div>
+</div>
+
+<div id="loading" class="screen">
+  <svg class="spin" viewBox="0 0 54 60"><polygon points="27,2 52,16 52,44 27,58 2,44 2,16" fill="none" stroke="#8fe8ff" stroke-width="3"/></svg>
+  <div class="txt" id="loadTxt">Loading</div>
+</div>
+<div id="flash"></div>
+
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>

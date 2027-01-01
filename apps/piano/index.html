@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "piano", "home": "/coded-hub/", "apps": [{"id": "piano", "pad": null}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Glow Piano</title>
+<meta name="description" content="Play your real piano — the microphone hears it and lights up the keys with rising glow.">
+<meta name="theme-color" content="#07060d">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎹</text></svg>">
+<style>
+  :root {
+    --bg: #07060d; --panel: rgba(20, 18, 34, .72); --line: rgba(255,255,255,.09);
+    --text: #ecebf5; --muted: #9a97b3; --accent: #8f7bff; --accent2: #3fe0d0;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 14px/1.4 ui-sans-serif, -apple-system, "SF Pro Text", "Segoe UI", Roboto, sans-serif; overflow: hidden;
+    -webkit-user-select: none; user-select: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+  .bar { position: fixed; top: 12px; left: 12px; right: 12px; display: flex; gap: 10px; align-items: center;
+    flex-wrap: wrap; pointer-events: none; z-index: 2; }
+  .chip { pointer-events: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 8px 12px; display: flex; align-items: center; gap: 10px; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+  .brand { font-weight: 700; letter-spacing: .02em; }
+  .brand span { background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #555; box-shadow: 0 0 0 0 transparent; }
+  .dot.live { background: #ff4d6d; box-shadow: 0 0 10px #ff4d6d; animation: pulse 1.6s infinite; }
+  .dot.midi { background: var(--accent2); box-shadow: 0 0 10px var(--accent2); }
+  @keyframes pulse { 50% { opacity: .45; } }
+  .meter { width: 70px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.08); overflow: hidden; }
+  .meter i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent2), var(--accent), #ff4d6d); transition: width .06s; }
+  .notes { min-width: 120px; max-width: 40vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); }
+  .notes:empty::before { content: "—"; color: var(--muted); font-weight: 400; }
+  .spacer { flex: 1; }
+  label { color: var(--muted); font-size: 12px; display: flex; align-items: center; gap: 8px; }
+  input[type=range] { width: 110px; accent-color: var(--accent); }
+  input[type=checkbox] { accent-color: var(--accent); margin: 0; }
+  select, button.small { background: rgba(255,255,255,.06); color: var(--text); border: 1px solid var(--line);
+    border-radius: 8px; padding: 4px 8px; font: inherit; font-size: 12px; cursor: pointer; }
+
+  #start { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 16px;
+    background: radial-gradient(ellipse at 50% 110%, rgba(143,123,255,.25), transparent 60%), rgba(7,6,13,.72);
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); transition: opacity .5s; }
+  #start.hide { opacity: 0; pointer-events: none; }
+  .card { max-width: 440px; text-align: center; }
+  .card h1 { font-size: clamp(34px, 7vw, 54px); margin: 0 0 6px; letter-spacing: -.02em; line-height: 1.05; }
+  .card h1 span { background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .card p { color: var(--muted); margin: 0 0 26px; font-size: 15px; }
+  .go { font: inherit; font-size: 17px; font-weight: 600; color: #0b0a14; border: 0; border-radius: 999px; padding: 15px 30px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2)); cursor: pointer;
+    box-shadow: 0 10px 40px rgba(143,123,255,.45); transition: transform .15s; }
+  .go:hover { transform: translateY(-2px) scale(1.02); }
+  .hint { margin-top: 22px; font-size: 12.5px; color: var(--muted); line-height: 1.7; }
+  kbd { font: 11px ui-monospace, Menlo, monospace; padding: 1px 6px; border-radius: 5px; border: 1px solid var(--line); background: rgba(255,255,255,.06); color: var(--text); }
+  #err { color: #ff8fa3; margin-top: 14px; font-size: 13px; min-height: 1em; }
+
+  @media (max-width: 720px) {
+    .hide-sm { display: none !important; }
+    .notes { min-width: 60px; max-width: 34vw; }
+    .brand span { display: none; }
+    .meter { width: 40px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div class="bar">
+  <div class="chip brand">🎹 <span>Glow Piano</span></div>
+  <div class="chip"><div class="dot" id="dot"></div><div class="meter"><i id="lvl"></i></div><div class="notes" id="notes"></div></div>
+  <div class="spacer"></div>
+  <div class="chip hide-sm">
+    <label>Sensitivity <input id="sens" type="range" min="1" max="10" step="0.5" value="5"></label>
+    <label title="Only react to piano-like sounds (hammer strike, then fading). Turn off to follow voices or other instruments."><input id="pianoOnly" type="checkbox" checked> Piano only</label>
+  </div>
+  <div class="chip">
+    <label>Keys <select id="range">
+      <option value="88">88</option><option value="61">61</option><option value="49">49</option><option value="25">25</option>
+    </select></label>
+    <button class="small hide-sm" id="spec" title="Show what the microphone hears">Spectrum</button>
+  </div>
+</div>
+
+<div id="start">
+  <div class="card">
+    <h1>Glow <span>Piano</span></h1>
+    <p>Play your real piano. The microphone listens and lights up every key you press — with glow rising into the dark.</p>
+    <button class="go" id="go">🎤 Start listening</button>
+    <div id="err"></div>
+    <div class="hint">
+      Put your device near the piano. Works with acoustic & digital pianos.<br>
+      USB/Bluetooth MIDI keyboards connect automatically.<br>
+      No piano? Use <kbd>A</kbd>–<kbd>;</kbd> on your keyboard (<kbd>Z</kbd>/<kbd>X</kbd> octave) or tap the keys.
+    </div>
+  </div>
+</div>
+
+<script src="detect.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

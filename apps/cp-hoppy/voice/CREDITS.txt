@@ -1,0 +1,349 @@
+Real human voice recordings from Lingua Libre on Wikimedia Commons (https://lingualibre.org).
+Trimmed and loudness-matched for Hoppy's Playroom.
+
+animal-bird: LL-Q1860 (eng)-Grendelkhan-bird.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-bird.wav
+animal-cat: LL-Q1860 (eng)-Grendelkhan-cat.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-cat.wav
+animal-chicken: LL-Q1860 (eng)-Grendelkhan-chicken.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-chicken.wav
+animal-cow: LL-Q1860 (eng)-Grendelkhan-cow.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-cow.wav
+animal-dog: LL-Q1860 (eng)-Grendelkhan-dog.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-dog.wav
+animal-duck: LL-Q1860 (eng)-Grendelkhan-duck.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-duck.wav
+animal-elephant: LL-Q1860 (eng)-Grendelkhan-elephant.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-elephant.wav
+animal-horse: LL-Q1860 (eng)-Grendelkhan-horse.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-horse.wav
+animal-lion: LL-Q1860 (eng)-Grendelkhan-lion.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-lion.wav
+animal-monkey: LL-Q1860 (eng)-Grendelkhan-monkey.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-monkey.wav
+animal-owl: LL-Q1860 (eng)-Fabricio Cardenas (BiblioCanet66)-owl.wav — Speaker: Fabricio Cardenas
+Recorder: BiblioCanet66 — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Fabricio_Cardenas_(BiblioCanet66)-owl.wav
+animal-pig: LL-Q1860 (eng)-Grendelkhan-pig.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-pig.wav
+animal-sheep: LL-Q1860 (eng)-Grendelkhan-sheep.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-sheep.wav
+bedtime: LL-Q1860 (eng)-Grendelkhan-goodnight.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-goodnight.wav
+bye: LL-Q1860 (eng)-Grendelkhan-bye.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-bye.wav
+cmd-again: LL-Q1860 (eng)-Grendelkhan-again.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-again.wav
+cmd-animals: LL-Q1860 (eng)-Grendelkhan-animals.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-animals.wav
+cmd-count: LL-Q1860 (eng)-Grendelkhan-count.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-count.wav
+cmd-draw: LL-Q1860 (eng)-Grendelkhan-draw.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-draw.wav
+cmd-drum: LL-Q1860 (eng)-Back ache-drum.wav — Speaker: Back ache
+Recorder: Back ache — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Back_ache-drum.wav
+cmd-find: LL-Q1860 (eng)-Grendelkhan-find.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-find.wav
+cmd-fruit: LL-Q1860 (eng)-Grendelkhan-fruit.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-fruit.wav
+cmd-home: LL-Q1860 (eng)-Grendelkhan-home.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-home.wav
+cmd-listen: LL-Q1860 (eng)-Grendelkhan-listen.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-listen.wav
+cmd-little: LL-Q1860 (eng)-Grendelkhan-little.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-little.wav
+cmd-match: LL-Q1860 (eng)-Grendelkhan-match.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-match.wav
+cmd-music: LL-Q1860 (eng)-Grendelkhan-music.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-music.wav
+cmd-play: LL-Q1860 (eng)-Grendelkhan-play.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-play.wav
+cmd-present: LL-Q1860 (eng)-Wodencafe-present.wav — Speaker: Wodencafe
+Recorder: Wodencafe — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Wodencafe-present.wav
+cmd-put: LL-Q1860 (eng)-Grendelkhan-put.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-put.wav
+cmd-short: LL-Q1860 (eng)-Grendelkhan-short.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-short.wav
+cmd-sing: LL-Q1860 (eng)-Grendelkhan-sing.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-sing.wav
+cmd-small: LL-Q1860 (eng)-Grendelkhan-small.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-small.wav
+cmd-sort: LL-Q1860 (eng)-Grendelkhan-sort.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-sort.wav
+cmd-surprise: LL-Q1860 (eng)-Grendelkhan-surprise.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-surprise.wav
+cmd-tall: LL-Q1860 (eng)-Grendelkhan-tall.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-tall.wav
+cmd-tap: LL-Q1860 (eng)-Grendelkhan-tap.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-tap.wav
+cmd-touch: LL-Q1860 (eng)-Grendelkhan-touch.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-touch.wav
+cmd-uhoh: LL-Q1860 (eng)-Grendelkhan-uh-oh.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-uh-oh.wav
+cmd-where: LL-Q1860 (eng)-Grendelkhan-where.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-where.wav
+cmd-which: LL-Q1860 (eng)-Grendelkhan-which.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-which.wav
+cmd-whoops: LL-Q1860 (eng)-Simplificationalizer-whoops.wav — Speaker: Simplificationalizer
+Recorder: Simplificationalizer — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Simplificationalizer-whoops.wav
+cmd-yes: LL-Q1860 (eng)-Grendelkhan-yes.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-yes.wav
+color-black: LL-Q1860 (eng)-Grendelkhan-black.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-black.wav
+color-blue: LL-Q1860 (eng)-Grendelkhan-blue.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-blue.wav
+color-brown: LL-Q1860 (eng)-Grendelkhan-brown.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-brown.wav
+color-green: LL-Q1860 (eng)-Grendelkhan-green.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-green.wav
+color-orange: LL-Q1860 (eng)-Grendelkhan-orange.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-orange.wav
+color-pink: LL-Q1860 (eng)-Grendelkhan-pink.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-pink.wav
+color-purple: LL-Q1860 (eng)-Samuel Muldoon (Muldoonsamuel55)-purple.wav — Speaker: Samuel Muldoon
+Recorder: Muldoonsamuel55 — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Samuel_Muldoon_(Muldoonsamuel55)-purple.wav
+color-red: LL-Q1860 (eng)-Grendelkhan-red.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-red.wav
+color-white: LL-Q1860 (eng)-Grendelkhan-white.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-white.wav
+hello: LL-Q1860 (eng)-Grendelkhan-hello.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-hello.wav
+letter-a: LL-Q1860 (eng)-Back ache-A.wav — Speaker: Back ache
+Recorder: Back ache — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Back_ache-A.wav
+letter-d: LL-Q1860 (eng)-Flame, not lame-D.wav — Speaker: Flame, not lame
+Recorder: Flame, not lame — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Flame,_not_lame-D.wav
+letter-e: LL-Q1860 (eng)-Flame, not lame-E.wav — Speaker: Flame, not lame
+Recorder: Flame, not lame — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Flame,_not_lame-E.wav
+letter-f: LL-Q1860 (eng)-Flame, not lame-F.wav — Speaker: Flame, not lame
+Recorder: Flame, not lame — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Flame,_not_lame-F.wav
+letter-g: LL-Q1860 (eng)-Grendelkhan-gee.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-gee.wav
+letter-h: LL-Q1860 (eng)-Flame, not lame-H.wav — Speaker: Flame, not lame
+Recorder: Flame, not lame — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Flame,_not_lame-H.wav
+letter-i: LL-Q1860 (eng)-Grendelkhan-eye.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-eye.wav
+letter-j: LL-Q1860 (eng)-Grendelkhan-jay.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-jay.wav
+letter-k: LL-Q1860 (eng)-Flame, not lame-K.wav — Speaker: Flame, not lame
+Recorder: Flame, not lame — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Flame,_not_lame-K.wav
+letter-l: LL-Q1860 (eng)-Flame, not lame-L.wav — Speaker: Flame, not lame
+Recorder: Flame, not lame — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Flame,_not_lame-L.wav
+letter-m: LL-Q1860 (eng)-Grendelkhan-em.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-em.wav
+letter-n: LL-Q1860 (eng)-Flame, not lame-N.wav — Speaker: Flame, not lame
+Recorder: Flame, not lame — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Flame,_not_lame-N.wav
+letter-o: LL-Q1860 (eng)-Grendelkhan-oh.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-oh.wav
+letter-p: LL-Q1860 (eng)-Grendelkhan-pee.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-pee.wav
+letter-q: LL-Q1860 (eng)-Flame, not lame-Q.wav — Speaker: Flame, not lame
+Recorder: Flame, not lame — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Flame,_not_lame-Q.wav
+letter-r: LL-Q1860 (eng)-Grendelkhan-are.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-are.wav
+letter-s: LL-Q1860 (eng)-Flame, not lame-S.wav — Speaker: Flame, not lame
+Recorder: Flame, not lame — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Flame,_not_lame-S.wav
+letter-t: LL-Q1860 (eng)-Grendelkhan-tea.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-tea.wav
+letter-u: LL-Q1860 (eng)-Grendelkhan-you.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-you.wav
+letter-v: LL-Q1860 (eng)-Flame, not lame-V.wav — Speaker: Flame, not lame
+Recorder: Flame, not lame — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Flame,_not_lame-V.wav
+letter-x: LL-Q1860 (eng)-Grendelkhan-ex.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-ex.wav
+letter-y: LL-Q1860 (eng)-Grendelkhan-why.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-why.wav
+letter-z: LL-Q1860 (eng)-Flame, not lame-Z.wav — Speaker: Flame, not lame
+Recorder: Flame, not lame — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Flame,_not_lame-Z.wav
+num-1: LL-Q1860 (eng)-Grendelkhan-one.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-one.wav
+num-2: LL-Q1860 (eng)-Grendelkhan-two.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-two.wav
+num-4: LL-Q1860 (eng)-Grendelkhan-four.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-four.wav
+num-5: LL-Q1860 (eng)-Grendelkhan-five.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-five.wav
+num-6: LL-Q1860 (eng)-Grendelkhan-six.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-six.wav
+num-7: LL-Q1860 (eng)-Grendelkhan-seven.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-seven.wav
+num-8: LL-Q1860 (eng)-Grendelkhan-eight.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-eight.wav
+num-9: LL-Q1860 (eng)-Grendelkhan-nine.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-nine.wav
+praise-amazing: LL-Q1860 (eng)-Grendelkhan-amazing.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-amazing.wav
+praise-awesome: LL-Q1860 (eng)-Grendelkhan-awesome.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-awesome.wav
+praise-beautiful: LL-Q1860 (eng)-Grendelkhan-beautiful.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-beautiful.wav
+praise-bravo: LL-Q1860 (eng)-Grendelkhan-bravo.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-bravo.wav
+praise-brilliant: LL-Q1860 (eng)-Grendelkhan-brilliant.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-brilliant.wav
+praise-clever: LL-Q1860 (eng)-Grendelkhan-clever.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-clever.wav
+praise-cool: LL-Q1860 (eng)-Grendelkhan-cool.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-cool.wav
+praise-excellent: LL-Q1860 (eng)-Grendelkhan-excellent.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-excellent.wav
+praise-fantastic: LL-Q1860 (eng)-Grendelkhan-fantastic.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-fantastic.wav
+praise-good: LL-Q1860 (eng)-Grendelkhan-good.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-good.wav
+praise-great: LL-Q1860 (eng)-Grendelkhan-great.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-great.wav
+praise-hooray: LL-Q1860 (eng)-Wodencafe-hooray.wav — Speaker: Wodencafe
+Recorder: Wodencafe — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Wodencafe-hooray.wav
+praise-hurray: LL-Q1860 (eng)-Vealhurl-hurray.wav — Speaker: Vealhurl
+Recorder: Vealhurl — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Vealhurl-hurray.wav
+praise-incredible: LL-Q1860 (eng)-Grendelkhan-incredible.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-incredible.wav
+praise-perfect: LL-Q1860 (eng)-Wodencafe-perfect.wav — Speaker: Wodencafe
+Recorder: Wodencafe — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Wodencafe-perfect.wav
+praise-super: LL-Q1860 (eng)-Grendelkhan-super.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-super.wav
+praise-wonderful: LL-Q1860 (eng)-Grendelkhan-wonderful.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-wonderful.wav
+praise-wow: LL-Q1860 (eng)-Grendelkhan-wow.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-wow.wav
+praise-yay: LL-Q1860 (eng)-Grendelkhan-yay.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-yay.wav
+praise-yes: LL-Q1860 (eng)-Grendelkhan-yes.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-yes.wav
+shape-circle: LL-Q1860 (eng)-Grendelkhan-circle.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-circle.wav
+shape-diamond: LL-Q1860 (eng)-Grendelkhan-diamond.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-diamond.wav
+shape-heart: LL-Q1860 (eng)-Grendelkhan-heart.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-heart.wav
+shape-oval: LL-Q1860 (eng)-Wodencafe-oval.wav — Speaker: Wodencafe
+Recorder: Wodencafe — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Wodencafe-oval.wav
+shape-square: LL-Q1860 (eng)-Grendelkhan-square.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-square.wav
+shape-star: LL-Q1860 (eng)-Grendelkhan-star.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-star.wav
+w-airplane: LL-Q1860 (eng)-Grendelkhan-plane.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-plane.wav
+w-ambulance: LL-Q1860 (eng)-Grendelkhan-ambulance.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-ambulance.wav
+w-ant: LL-Q1860 (eng)-Wodencafe-ant.wav — Speaker: Wodencafe
+Recorder: Wodencafe — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Wodencafe-ant.wav
+w-apple: LL-Q1860 (eng)-Grendelkhan-apple.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-apple.wav
+w-ball: LL-Q1860 (eng)-Grendelkhan-ball.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-ball.wav
+w-balloon: LL-Q1860 (eng)-Wodencafe-balloon.wav — Speaker: Wodencafe
+Recorder: Wodencafe — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Wodencafe-balloon.wav
+w-banana: LL-Q1860 (eng)-Simplificationalizer-banana.wav — Speaker: Simplificationalizer
+Recorder: Simplificationalizer — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Simplificationalizer-banana.wav
+w-bear: LL-Q1860 (eng)-Grendelkhan-bear.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-bear.wav
+w-bicycle: LL-Q1860 (eng)-Grendelkhan-bike.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-bike.wav
+w-bird: LL-Q1860 (eng)-Grendelkhan-bird.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-bird.wav
+w-boat: LL-Q1860 (eng)-Grendelkhan-boat.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-boat.wav
+w-box: LL-Q1860 (eng)-Grendelkhan-box.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-box.wav
+w-bus: LL-Q1860 (eng)-Grendelkhan-bus.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-bus.wav
+w-butterfly: LL-Q1860 (eng)-Simplificationalizer-butterfly.wav — Speaker: Simplificationalizer
+Recorder: Simplificationalizer — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Simplificationalizer-butterfly.wav
+w-car: LL-Q1860 (eng)-Grendelkhan-car.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-car.wav
+w-cat: LL-Q1860 (eng)-Grendelkhan-cat.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-cat.wav
+w-chicken: LL-Q1860 (eng)-Grendelkhan-chicken.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-chicken.wav
+w-cow: LL-Q1860 (eng)-Grendelkhan-cow.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-cow.wav
+w-crow: LL-Q1860 (eng)-Vealhurl-Crow.wav — Speaker: Vealhurl
+Recorder: Vealhurl — CC BY 4.0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Vealhurl-Crow.wav
+w-cupcake: LL-Q1860 (eng)-Arlo Barnes-cupcake.wav — Speaker: Arlo Barnes
+Recorder: Arlo Barnes — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Arlo_Barnes-cupcake.wav
+w-dog: LL-Q1860 (eng)-Grendelkhan-dog.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-dog.wav
+w-donkey: LL-Q1860 (eng)-Muldoonsamuel55-donkey.wav — Speaker: Muldoonsamuel55
+Recorder: Muldoonsamuel55 — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Muldoonsamuel55-donkey.wav
+w-duck: LL-Q1860 (eng)-Grendelkhan-duck.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-duck.wav
+w-egg: LL-Q1860 (eng)-Grendelkhan-egg.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-egg.wav
+w-elephant: LL-Q1860 (eng)-Grendelkhan-elephant.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-elephant.wav
+w-firetruck: LL-Q1860 (eng)-Persent101-fire truck.wav — Speaker: Persent101
+Recorder: Persent101 — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Persent101-fire_truck.wav
+w-fish: LL-Q1860 (eng)-Grendelkhan-fish.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-fish.wav
+w-flower: LL-Q1860 (eng)-Grendelkhan-flower.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-flower.wav
+w-fox: LL-Q1860 (eng)-Grendelkhan-fox.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-fox.wav
+w-grapes: LL-Q1860 (eng)-Samuel Muldoon (Muldoonsamuel55)-grapes.wav — Speaker: Samuel Muldoon
+Recorder: Muldoonsamuel55 — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Samuel_Muldoon_(Muldoonsamuel55)-grapes.wav
+w-helicopter: LL-Q1860 (eng)-Grendelkhan-helicopter.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-helicopter.wav
+w-horse: LL-Q1860 (eng)-Grendelkhan-horse.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-horse.wav
+w-house: LL-Q1860 (eng)-Grendelkhan-house.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-house.wav
+w-icecream: LL-Q1860 (eng)-Vealhurl-ice cream.wav — Speaker: Vealhurl
+Recorder: Vealhurl — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Vealhurl-ice_cream.wav
+w-iguana: LL-Q1860 (eng)-Vealhurl-iguana.wav — Speaker: Vealhurl
+Recorder: Vealhurl — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Vealhurl-iguana.wav
+w-juice: LL-Q1860 (eng)-Grendelkhan-juice.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-juice.wav
+w-ladybug: LL-Q1860 (eng)-Wodencafe-ladybird.wav — Speaker: Wodencafe
+Recorder: Wodencafe — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Wodencafe-ladybird.wav
+w-lemon: LL-Q1860 (eng)-Grendelkhan-lemon.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-lemon.wav
+w-lion: LL-Q1860 (eng)-Grendelkhan-lion.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-lion.wav
+w-monkey: LL-Q1860 (eng)-Grendelkhan-monkey.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-monkey.wav
+w-moon: LL-Q1860 (eng)-Grendelkhan-moon.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-moon.wav
+w-motorcycle: LL-Q1860 (eng)-Wodencafe-motorcycle.wav — Speaker: Wodencafe
+Recorder: Wodencafe — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Wodencafe-motorcycle.wav
+w-nest: LL-Q1860 (eng)-Rachlel-nest.wav — Speaker: Rachlel
+Recorder: Rachlel — CC BY 4.0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Rachlel-nest.wav
+w-newt: LL-Q1860 (eng)-Wodencafe-newt.wav — Speaker: Wodencafe
+Recorder: Wodencafe — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Wodencafe-newt.wav
+w-orange: LL-Q1860 (eng)-Grendelkhan-orange.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-orange.wav
+w-owl: LL-Q1860 (eng)-Fabricio Cardenas (BiblioCanet66)-owl.wav — Speaker: Fabricio Cardenas
+Recorder: BiblioCanet66 — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Fabricio_Cardenas_(BiblioCanet66)-owl.wav
+w-pear: LL-Q1860 (eng)-Louisalphonse28-Pear.wav — Speaker: Louisalphonse28
+Recorder: Louisalphonse28 — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Louisalphonse28-Pear.wav
+w-penguin: LL-Q1860 (eng)-Simplificationalizer-penguin.wav — Speaker: Simplificationalizer
+Recorder: Simplificationalizer — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Simplificationalizer-penguin.wav
+w-pig: LL-Q1860 (eng)-Grendelkhan-pig.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-pig.wav
+w-policecar: LL-Q1860 (eng)-Flame, not lame-police car.wav — Speaker: Flame, not lame
+Recorder: Flame, not lame — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Flame,_not_lame-police_car.wav
+w-quail: LL-Q1860 (eng)-Wodencafe-quail.wav — Speaker: Wodencafe
+Recorder: Wodencafe — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Wodencafe-quail.wav
+w-rabbit: LL-Q1860 (eng)-Grendelkhan-rabbit.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-rabbit.wav
+w-rainbow: LL-Q1860 (eng)-Back ache-rainbow.wav — Speaker: Back ache
+Recorder: Back ache — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Back_ache-rainbow.wav
+w-sheep: LL-Q1860 (eng)-Grendelkhan-sheep.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-sheep.wav
+w-teddybear: LL-Q1860 (eng)-Vealhurl-teddy bear.wav — Speaker: Vealhurl
+Recorder: Vealhurl — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Vealhurl-teddy_bear.wav
+w-tree: LL-Q1860 (eng)-Grendelkhan-tree.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-tree.wav
+w-turkey: LL-Q1860 (eng)-Grendelkhan-turkey.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-turkey.wav
+w-ukulele: LL-Q1860 (eng)-Vealhurl-ukulele.wav — Speaker: Vealhurl
+Recorder: Vealhurl — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Vealhurl-ukulele.wav
+w-umbrella: LL-Q1860 (eng)-Naomi Persephone Amethyst (NaomiAmethyst)-umbrella.wav — Speaker: Naomi Persephone Amethyst
+Recorder: NaomiAmethyst — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Naomi_Persephone_Amethyst_(NaomiAmethyst)-umbrella.wav
+w-van: LL-Q1860 (eng)-Grendelkhan-van.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-van.wav
+w-whale: LL-Q1860 (eng)-Grendelkhan-whale.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-whale.wav
+w-wolf: LL-Q1860 (eng)-Grendelkhan-wolf.wav — Speaker: Grendelkhan
+Recorder: Grendelkhan — CC0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-wolf.wav
+w-zipper: LL-Q1860 (eng)-NaomiAmethyst-zipper.wav — Speaker: NaomiAmethyst
+Recorder: NaomiAmethyst — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-NaomiAmethyst-zipper.wav

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-microzoom", "home": "/coded-hub/", "apps": [{"id": "cp-microzoom", "pad": {"left": "arrows", "buttons": [["Space", "SPACE"], ["Enter", "OK"], ["Escape", "ESC"]]}}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Microscopic-Zoom-In</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="topLeft">
+    <div id="logo">MICROSCOPIC<span>-</span>ZOOM<span>-</span>IN</div>
+    <div id="crumbs"></div>
+  </div>
+  <div id="topRight">
+    <div id="searchWrap">
+      <input id="search" type="text" placeholder="Search anything… (F)" autocomplete="off" spellcheck="false">
+      <div id="results"></div>
+    </div>
+    <button id="bTour" title="Auto zoom (Space)">▶ Auto Zoom</button>
+    <button id="bPhoto" title="Take a picture (C)">📷</button>
+    <button id="bAlbum" title="Your pictures">🖼️ <b id="photoCount">0</b></button>
+    <button id="bCollect" title="Collection of everything you've found">📚 <b id="discCount">0</b></button>
+    <button id="bMusic" title="Music (M)">🎵</button>
+    <button id="bSfx" title="Sound effects (N)">🔊</button>
+    <button id="bHelp" title="Help (H)">?</button>
+  </div>
+
+  <div id="ladder">
+    <div id="ladTrack"></div>
+    <div id="ladMarker"><span id="ladPow"></span></div>
+  </div>
+
+  <div id="bottom">
+    <div id="scaleBar"><div id="sbLine"></div><div id="sbText"></div></div>
+    <div id="readout"><span id="roWidth"></span><span id="roPow"></span></div>
+    <div id="compare"></div>
+  </div>
+
+  <div id="tip"></div>
+  <div id="caption"><div id="capName"></div><div id="capKind"></div></div>
+  <div id="toast"></div>
+  <div id="saved">SAVED</div>
+  <div id="flash"></div>
+  <div id="pausedTag">⏸ STILL (P)</div>
+</div>
+
+<aside id="info" class="closed">
+  <button class="x" id="infoClose">✕</button>
+  <canvas id="infoPic" width="520" height="520"></canvas>
+  <div id="infoKind"></div>
+  <h2 id="infoName"></h2>
+  <div id="infoSize"></div>
+  <div id="infoWhere"></div>
+  <ul id="infoFacts"></ul>
+  <div id="infoCompare"></div>
+  <div class="row" id="infoButtons">
+    <button id="infoGo">🔍 Zoom to it</button>
+    <button id="infoSnap">📷 Save picture</button>
+  </div>
+  <div class="sub">Part of</div><div id="infoParent" class="chips"></div>
+  <div class="sub" id="infoKidsLabel">Look inside</div><div id="infoKids" class="chips"></div>
+</aside>
+
+<div id="modal" class="hidden">
+  <div id="modalBox">
+    <button class="x" id="modalClose">✕</button>
+    <h2 id="modalTitle"></h2>
+    <div id="modalSub"></div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<div id="title">
+  <div id="titleInner">
+    <div id="tLogo">MICROSCOPIC<span>-</span>ZOOM<span>-</span>IN</div>
+    <div id="tSub">From the edge of the universe to the inside of an atom — and every picture in between.</div>
+    <button id="startBtn" disabled>Loading…</button>
+    <div id="loadBar"><div id="loadFill"></div></div>
+    <div id="tHelp">
+      <div><b>Scroll / pinch</b> zoom in &amp; out</div>
+      <div><b>Drag</b> move around</div>
+      <div><b>Click</b> anything to learn about it</div>
+      <div><b>Double-click</b> fly into it</div>
+      <div><b>Space</b> auto zoom</div>
+      <div><b>C</b> take a picture</div>
+    </div>
+  </div>
+</div>
+
+<script>if (location.search.includes('debug')) window.addEventListener('error', e => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:0;bottom:0;z-index:999;background:#a00;color:#fff;font:14px monospace;padding:6px;max-width:100%'; d.textContent = e.message + ' @ ' + (e.filename || '').split('/').pop() + ':' + e.lineno; document.body.appendChild(d); });</script>
+<script src="js/util.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/gfx.js"></script>
+<script src="js/machines.js"></script>
+<script src="js/world-space.js"></script>
+<script src="js/world-earth.js"></script>
+<script src="js/world-micro.js"></script>
+<script src="js/photos-manifest.js"></script>
+<script src="js/photos.js"></script>
+<script src="js/photo-settings.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

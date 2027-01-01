@@ -1,0 +1,2442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-clicker", "home": "/coded-hub/", "apps": [{"id": "cp-clicker", "pad": {"left": "wasd", "buttons": [["Space", "SPACE"], ["ShiftLeft", "SHIFT", "hold"], ["KeyE", "E"], ["Enter", "OK"], ["Escape", "ESC"]]}}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CLICKER</title>
+<style>
+  :root{
+    --bg:#0b0d14;
+    --panel:#151827;
+    --panel-border:#2a2f45;
+    --key:#1c2033;
+    --key-border:#333955;
+    --accent:#7dd3fc;
+    --accent2:#f472b6;
+    --text:#e8ebf5;
+    --dim:#8890ab;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0;padding:0;width:100%;height:100%;
+    background:radial-gradient(circle at 30% 20%, #171b2c 0%, var(--bg) 60%);
+    color:var(--text);
+    font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+    overflow:hidden;
+    user-select:none;
+    -webkit-user-select:none;
+  }
+
+  /* ---------- Top HUD ---------- */
+  #hud{
+    position:fixed;
+    top:0;left:0;right:0;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding-top:28px;
+    pointer-events:none;
+    z-index:5;
+  }
+  #title{
+    font-size:14px;
+    letter-spacing:10px;
+    color:var(--dim);
+    font-weight:600;
+    margin-bottom:6px;
+  }
+  #total{
+    font-size:96px;
+    font-weight:800;
+    line-height:1;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    text-shadow:0 0 60px rgba(125,211,252,0.25);
+    transition:transform .06s ease;
+  }
+  #total.bump{ transform:scale(1.08); }
+  #stats{
+    margin-top:8px;
+    display:flex;
+    gap:22px;
+    font-size:13px;
+    color:var(--dim);
+  }
+  #stats b{ color:var(--text); }
+
+  /* live click-rate bar meter, a "bar version" of the CPS readout */
+  #cpsMeterWrap{
+    margin-top:10px;
+    width:240px;
+    height:6px;
+    background:var(--key);
+    border:1px solid var(--key-border);
+    border-radius:3px;
+    overflow:hidden;
+  }
+  #cpsMeterFill{
+    height:100%;
+    width:0%;
+    background:linear-gradient(90deg,var(--accent),var(--accent2));
+    transition:width .15s ease, box-shadow .15s ease;
+  }
+  #cpsMeterFill.hot{ box-shadow:0 0 12px var(--accent2); }
+
+  #hint{
+    position:fixed;
+    top:50%;left:50%;
+    transform:translate(-50%,-50%);
+    text-align:center;
+    color:var(--dim);
+    font-size:16px;
+    z-index:1;
+    pointer-events:none;
+    animation:pulse 2.4s ease-in-out infinite;
+  }
+  #hint b{ color:var(--accent); }
+  @keyframes pulse{
+    0%,100%{opacity:.55;}
+    50%{opacity:1;}
+  }
+
+  /* ---------- Auto-clicker upgrade panel (top-left) ---------- */
+  #autoPanel{
+    position:fixed;
+    top:24px;
+    left:24px;
+    z-index:6;
+    width:210px;
+    max-height:calc(100vh - 48px);
+    overflow-y:auto;
+  }
+  #autoStatus{
+    font-size:12px;
+    color:var(--text);
+    line-height:1.4;
+    margin-bottom:8px;
+  }
+  #autoStatus b{ color:var(--accent); }
+  #autoProgress{
+    height:5px;
+    background:var(--key);
+    border:1px solid var(--key-border);
+    border-radius:3px;
+    overflow:hidden;
+    margin-bottom:8px;
+  }
+  #autoProgressFill{
+    height:100%;
+    width:0%;
+    background:linear-gradient(90deg,var(--accent),var(--accent2));
+    transition:width .3s ease;
+  }
+  #autoKeyList{ display:flex; flex-direction:column; gap:5px; }
+  .autoKeyRow{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    background:var(--key);
+    border:1px solid var(--key-border);
+    border-radius:7px;
+    padding:6px 9px;
+    font-size:11px;
+    font-weight:600;
+    color:var(--text);
+    cursor:pointer;
+  }
+  .autoKeyRow:hover{ border-color:var(--accent); }
+  .autoKeyRow b{ color:var(--accent); }
+  .autoKeyRow .rate{ color:var(--dim); font-size:10px; font-weight:700; }
+  .autoKeyRow.empty{ color:var(--dim); border-style:dashed; }
+  .autoKeyRow.selecting{
+    border-color:var(--accent);
+    border-style:solid;
+    color:var(--accent);
+    box-shadow:0 0 10px rgba(125,211,252,0.45);
+    animation:selectPulse 1s ease-in-out infinite;
+  }
+
+  /* damage upgrades, listed at the bottom of the auto-clicker panel */
+  #dmgMultiplier{
+    font-size:16px;
+    font-weight:800;
+    color:var(--accent2);
+    text-align:center;
+    margin-bottom:6px;
+  }
+  #damageList{ display:flex; flex-direction:column; gap:5px; }
+  .dmgRow{
+    background:var(--key);
+    border:1px dashed var(--key-border);
+    border-radius:7px;
+    padding:6px 9px;
+    color:var(--dim);
+  }
+  .dmgRow.unlocked{ border-style:solid; border-color:var(--accent2); }
+  .dmgRow .dmgMain{ font-size:11px; font-weight:700; }
+  .dmgRow.unlocked .dmgMain{ color:var(--accent2); }
+  .dmgRow .dmgReq{ font-size:9px; margin-top:1px; }
+
+  /* supply upgrades, listed below the damage upgrades */
+  #supplyStatus{ font-size:11px; color:var(--dim); margin-bottom:6px; }
+  #supplyStatus b{ color:var(--accent); }
+  #supplyProgress{
+    height:5px;
+    background:var(--key);
+    border:1px solid var(--key-border);
+    border-radius:3px;
+    overflow:hidden;
+    margin-bottom:8px;
+  }
+  #supplyProgressFill{
+    height:100%;
+    width:0%;
+    background:linear-gradient(90deg,var(--accent),#4ade80);
+    transition:width .3s ease;
+  }
+  #supplyList{ display:flex; flex-direction:column; gap:5px; }
+  .supplyRow{
+    background:var(--key);
+    border:1px dashed var(--key-border);
+    border-radius:7px;
+    padding:6px 9px;
+    color:var(--dim);
+  }
+  .supplyRow.unlocked{ border-style:solid; border-color:var(--accent); }
+  .supplyRow.active{ border-color:#4ade80; box-shadow:0 0 8px rgba(74,222,128,0.35); }
+  .supplyRow .supplyMain{ font-size:11px; font-weight:700; }
+  .supplyRow.unlocked .supplyMain{ color:var(--accent); }
+  .supplyRow.active .supplyMain{ color:#4ade80; }
+  .supplyRow .supplyReq{ font-size:9px; margin-top:1px; }
+
+  /* golden touch — a single key worth a flat click bonus */
+  #goldenStatus{ font-size:11px; color:var(--dim); }
+  #goldenStatus b{ color:#facc15; }
+  .goldenRow{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    background:var(--key);
+    border:1px solid var(--key-border);
+    border-radius:7px;
+    padding:6px 9px;
+    font-size:11px;
+    font-weight:600;
+    color:var(--text);
+    cursor:pointer;
+  }
+  .goldenRow:hover{ border-color:#facc15; }
+  .goldenRow b{ color:#facc15; }
+  .goldenRow .rate{ color:#facc15; font-size:10px; font-weight:700; }
+  .goldenRow.empty{ color:var(--dim); border-style:dashed; }
+  .goldenRow.set{ border-color:#facc15; box-shadow:0 0 8px rgba(250,204,21,0.35); }
+  .goldenRow.selecting{
+    border-color:#facc15;
+    border-style:solid;
+    color:#facc15;
+    box-shadow:0 0 10px rgba(250,204,21,0.5);
+    animation:selectPulse 1s ease-in-out infinite;
+  }
+
+  /* diamond bonus — 3 keys, worth a big flat click bonus */
+  #diamondStatus{ font-size:11px; color:var(--dim); line-height:1.4; }
+  #diamondStatus b{ color:#67e8f9; }
+  #diamondList{ display:flex; flex-direction:column; gap:5px; }
+  .diamondRow{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    background:var(--key);
+    border:1px solid var(--key-border);
+    border-radius:7px;
+    padding:6px 9px;
+    font-size:11px;
+    font-weight:600;
+    color:var(--text);
+    cursor:pointer;
+  }
+  .diamondRow:hover{ border-color:#67e8f9; }
+  .diamondRow b{ color:#67e8f9; }
+  .diamondRow .rate{ color:#67e8f9; font-size:10px; font-weight:700; }
+  .diamondRow.empty{ color:var(--dim); border-style:dashed; }
+  .diamondRow.set{ border-color:#67e8f9; box-shadow:0 0 8px rgba(103,232,249,0.35); }
+  .diamondRow.selecting{
+    border-color:#67e8f9;
+    border-style:solid;
+    color:#67e8f9;
+    box-shadow:0 0 10px rgba(103,232,249,0.5);
+    animation:selectPulse 1s ease-in-out infinite;
+  }
+
+  /* starter pick — free from click #0, sits at the top of the panel */
+  #starterCaption{ font-size:10px; color:var(--dim); margin-bottom:6px; }
+
+  #keyboard.selecting .key{
+    border-color:var(--accent);
+    box-shadow:0 0 10px rgba(125,211,252,0.55);
+    cursor:pointer;
+    animation:selectPulse 1s ease-in-out infinite;
+  }
+  @keyframes selectPulse{
+    0%,100%{ opacity:1; }
+    50%{ opacity:.6; }
+  }
+
+  /* ---------- Toast (upgrade announcements) ---------- */
+  #toast{
+    position:fixed;
+    top:26px;
+    left:50%;
+    transform:translate(-50%,-14px);
+    background:var(--panel);
+    border:1px solid var(--accent);
+    color:var(--text);
+    font-size:13px;
+    font-weight:600;
+    padding:12px 20px;
+    border-radius:10px;
+    box-shadow:0 20px 50px rgba(0,0,0,0.5), 0 0 20px rgba(125,211,252,0.25);
+    z-index:80;
+    max-width:min(420px, 80vw);
+    text-align:center;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .25s ease, transform .25s ease;
+  }
+  #toast.show{
+    opacity:1;
+    transform:translate(-50%,0);
+  }
+
+  /* ---------- Reset / save ---------- */
+  #controls{
+    position:fixed;
+    top:24px;
+    right:24px;
+    z-index:6;
+    display:flex;
+    gap:10px;
+    align-items:center;
+  }
+  #saveFlash{
+    font-size:11px;
+    letter-spacing:2px;
+    color:#6ee7b7;
+    opacity:0;
+    font-weight:700;
+    transition:opacity .3s ease;
+  }
+  #saveFlash.show{ opacity:1; }
+  #resetBtn{
+    background:var(--panel);
+    border:1px solid var(--panel-border);
+    color:var(--dim);
+    font-size:12px;
+    padding:8px 14px;
+    border-radius:8px;
+    cursor:pointer;
+    letter-spacing:1px;
+  }
+  #resetBtn:hover{ color:var(--accent2); border-color:var(--accent2); }
+  #statsBtn{
+    background:var(--panel);
+    border:1px solid var(--panel-border);
+    color:var(--dim);
+    font-size:12px;
+    padding:8px 14px;
+    border-radius:8px;
+    cursor:pointer;
+    letter-spacing:1px;
+  }
+  #statsBtn:hover{ color:var(--accent); border-color:var(--accent); }
+  .iconBtn{
+    background:var(--panel);
+    border:1px solid var(--panel-border);
+    color:var(--text);
+    font-size:14px;
+    width:34px;
+    height:34px;
+    border-radius:8px;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .iconBtn:hover{ border-color:var(--accent); }
+  .iconBtn.muted{ color:var(--dim); opacity:.55; }
+
+  /* ---------- Overlays (stats panel + confirm) ---------- */
+  .overlay{
+    position:fixed;
+    inset:0;
+    background:rgba(6,7,12,0.72);
+    backdrop-filter:blur(3px);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    z-index:50;
+  }
+  .overlay.hidden{ display:none; }
+  .modal{
+    background:var(--panel);
+    border:1px solid var(--panel-border);
+    border-radius:16px;
+    box-shadow:0 30px 80px rgba(0,0,0,0.55);
+    width:min(420px, 88vw);
+    max-height:78vh;
+    display:flex;
+    flex-direction:column;
+  }
+  .modalHead{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:16px 18px;
+    border-bottom:1px solid var(--panel-border);
+  }
+  .modalHead h2{
+    margin:0;
+    font-size:13px;
+    letter-spacing:4px;
+    color:var(--text);
+  }
+  .modalClose{
+    background:none;
+    border:none;
+    color:var(--dim);
+    font-size:20px;
+    line-height:1;
+    cursor:pointer;
+    padding:2px 6px;
+  }
+  .modalClose:hover{ color:var(--accent2); }
+  .modalBody{
+    padding:16px 18px 18px;
+    overflow-y:auto;
+  }
+  .summaryGrid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(140px, 1fr));
+    gap:10px;
+    margin-bottom:18px;
+  }
+  .summaryCell{
+    background:var(--key);
+    border:1px solid var(--key-border);
+    border-radius:10px;
+    padding:10px 12px;
+  }
+  .summaryCell .label{ font-size:9px; letter-spacing:2px; color:var(--dim); margin-bottom:4px; }
+  .summaryCell .value{ font-size:20px; font-weight:800; color:var(--accent); }
+  .sectionLabel{
+    font-size:10px;
+    letter-spacing:3px;
+    color:var(--dim);
+    margin:14px 0 8px;
+  }
+  .barRow{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin-bottom:6px;
+    font-size:12px;
+  }
+  .barRow .barLabel{ width:64px; flex-shrink:0; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .barTrack{ flex:1; height:10px; background:var(--key); border:1px solid var(--key-border); border-radius:5px; overflow:hidden; }
+  .barFill{ height:100%; background:linear-gradient(90deg,var(--accent),var(--accent2)); }
+  .barRow .barCount{ width:34px; text-align:right; flex-shrink:0; color:var(--dim); font-weight:700; }
+  .emptyNote{ color:var(--dim); font-size:12px; }
+
+  /* click-rate monitor, styled like a stock ticker / BPM monitor */
+  .chartHead{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:6px;
+  }
+  .chartLeft{ display:flex; align-items:baseline; gap:8px; }
+  .tickerSymbol{
+    font-family:'Courier New',monospace;
+    font-size:10px;
+    font-weight:800;
+    letter-spacing:1px;
+    color:var(--dim);
+    border:1px solid var(--key-border);
+    border-radius:4px;
+    padding:2px 5px;
+  }
+  .chartHead .now{ font-size:20px; font-weight:800; color:var(--text); }
+  .chartHead .now span{ font-size:11px; font-weight:600; color:var(--dim); margin-left:4px; }
+  .chartHead .change{
+    font-family:'Courier New',monospace;
+    font-size:12px;
+    font-weight:800;
+  }
+  .chartHead .change.up{ color:#4ade80; }
+  .chartHead .change.down{ color:#f87171; }
+  .chartHead .change.flat{ color:var(--dim); }
+  .chartHead .peak{ font-size:11px; color:var(--dim); }
+  .chartHead .peak b{ color:var(--text); }
+  #cpsChart{
+    display:block;
+    width:100%;
+    height:110px;
+    background:var(--key);
+    border:1px solid var(--key-border);
+    border-radius:10px;
+  }
+
+  .confirmModal .modalBody{ text-align:center; }
+  .confirmModal p{ color:var(--text); font-size:14px; margin:0 0 18px; }
+  .confirmActions{ display:flex; gap:10px; justify-content:center; }
+  .confirmActions button{
+    flex:1;
+    padding:10px 0;
+    border-radius:8px;
+    font-size:12px;
+    letter-spacing:1px;
+    cursor:pointer;
+  }
+  #confirmCancel{ background:var(--key); border:1px solid var(--key-border); color:var(--text); }
+  #confirmCancel:hover{ border-color:var(--accent); }
+  #confirmOk{ background:var(--accent2); border:1px solid var(--accent2); color:#0b0d14; font-weight:700; }
+  #confirmOk:hover{ filter:brightness(1.1); }
+
+  /* ---------- Keyboard + mouse, bottom-right ---------- */
+  #peripherals{
+    position:fixed;
+    bottom:18px;
+    right:18px;
+    display:flex;
+    align-items:flex-end;
+    gap:12px;
+    z-index:5;
+  }
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--panel-border);
+    border-radius:14px;
+    padding:12px;
+    box-shadow:0 20px 60px rgba(0,0,0,0.45);
+  }
+  .panelLabel{
+    font-size:10px;
+    letter-spacing:3px;
+    color:var(--dim);
+    text-align:center;
+    margin-bottom:8px;
+  }
+  .row{
+    display:flex;
+    gap:4px;
+    margin-bottom:4px;
+    justify-content:center;
+  }
+  .key{
+    position:relative;
+    width:34px;height:34px;
+    background:var(--key);
+    border:1px solid var(--key-border);
+    border-radius:6px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:11px;
+    font-weight:600;
+    color:var(--text);
+    transition:background .08s ease, transform .06s ease, border-color .15s ease;
+  }
+  .key .count{
+    position:absolute;
+    top:-9px;
+    right:-6px;
+    min-width:16px;
+    padding:0 3px;
+    height:16px;
+    background:#0b0d14;
+    border:1px solid var(--key-border);
+    border-radius:8px;
+    font-size:9px;
+    font-weight:700;
+    color:var(--dim);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    pointer-events:none;
+  }
+  .key.w1_5{ width:52px; }
+  .key.w1_75{ width:60px; }
+  .key.w2{ width:68px; }
+  .key.w2_25{ width:76px; }
+  .key.w6_25{ width:222px; }
+  .key.active{
+    background:var(--accent);
+    border-color:var(--accent);
+    color:#0b0d14;
+    transform:scale(0.92);
+    box-shadow:0 0 18px rgba(125,211,252,0.7);
+  }
+  .key.active .count{
+    background:var(--accent2);
+    border-color:var(--accent2);
+    color:#0b0d14;
+  }
+
+  /* ---------- Mouse widget ---------- */
+  .mouseBody{ position:relative; width:96px; }
+  .mouseTop{
+    display:flex;
+    height:70px;
+    background:var(--key);
+    border:1px solid var(--key-border);
+    border-bottom:1px solid var(--key-border);
+    border-radius:48px 48px 0 0;
+    overflow:hidden;
+  }
+  .mouseBtn{
+    position:relative;
+    flex:1;
+    display:flex;
+    align-items:flex-end;
+    justify-content:center;
+    padding-bottom:8px;
+    font-size:9px;
+    font-weight:600;
+    color:var(--dim);
+    transition:background .08s ease, color .08s ease, border-color .15s ease;
+  }
+  .mouseBtn.left{ border-right:1px solid var(--key-border); }
+  .mouseWheelCol{
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding-top:8px;
+    width:18px;
+  }
+  .mouseWheel{
+    position:relative;
+    width:12px;
+    height:26px;
+    background:#0b0d14;
+    border:1px solid var(--key-border);
+    border-radius:6px;
+    transition:background .08s ease, border-color .15s ease;
+  }
+  .mouseBase{
+    height:74px;
+    background:var(--key);
+    border:1px solid var(--key-border);
+    border-top:none;
+    border-radius:0 0 24px 24px;
+  }
+  /* badges live on .mouseBody (not clipped) instead of inside the
+     overflow:hidden .mouseTop, so their top:-9px offset stays visible */
+  .mcount{
+    position:absolute;
+    top:-9px;
+    transform:translateX(-50%);
+    min-width:16px;
+    padding:0 3px;
+    height:16px;
+    background:#0b0d14;
+    border:1px solid var(--key-border);
+    border-radius:8px;
+    font-size:9px;
+    font-weight:700;
+    color:var(--dim);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    pointer-events:none;
+    white-space:nowrap;
+    z-index:1;
+    transition:background .08s ease, border-color .15s ease, color .08s ease;
+  }
+  .mcount[data-count="left"]{ left:19px; }
+  .mcount[data-count="middle"]{ left:48px; }
+  .mcount[data-count="right"]{ left:77px; }
+  .mcount.active{
+    background:var(--accent2);
+    border-color:var(--accent2);
+    color:#0b0d14;
+  }
+  .mouseBtn.active, .mouseWheel.active{
+    background:var(--accent);
+    border-color:var(--accent);
+    color:#0b0d14;
+    box-shadow:0 0 18px rgba(125,211,252,0.7);
+  }
+
+  /* particle burst */
+  .particle{
+    position:fixed;
+    pointer-events:none;
+    font-weight:800;
+    font-size:13px;
+    color:var(--accent);
+    z-index:20;
+    animation:floatUp .7s ease-out forwards;
+  }
+  @keyframes floatUp{
+    0%{ opacity:1; transform:translateY(0) scale(1); }
+    100%{ opacity:0; transform:translateY(-46px) scale(1.3); }
+  }
+</style>
+</head>
+<body>
+
+  <div id="hud">
+    <div id="title">CLICKER</div>
+    <div id="total">0</div>
+    <div id="stats">
+      <div>CPS: <b id="cps">0</b></div>
+      <div>Top input: <b id="topkey">—</b></div>
+      <div>Keys used: <b id="keysused">0</b></div>
+      <div>Mouse clicks: <b id="mousetotal">0</b></div>
+    </div>
+    <div id="cpsMeterWrap"><div id="cpsMeterFill"></div></div>
+  </div>
+
+  <div id="hint">Mash any key on your <b>keyboard</b> or click your <b>mouse</b><br>watch the count climb ↘</div>
+
+  <div id="autoPanel" class="panel">
+    <div class="panelLabel">STARTER PICK</div>
+    <div id="starterCaption">1 free click every 10 seconds</div>
+    <div id="starterRow"></div>
+    <div class="panelLabel" style="margin-top:10px;">AUTO-CLICKER</div>
+    <div id="autoStatus">Locked</div>
+    <div id="autoProgress"><div id="autoProgressFill"></div></div>
+    <div id="autoKeyList"></div>
+    <div class="panelLabel" style="margin-top:10px;">DAMAGE UPGRADES</div>
+    <div id="dmgMultiplier">×1 per click</div>
+    <div id="damageList"></div>
+    <div class="panelLabel" style="margin-top:10px;">SUPPLY UPGRADES</div>
+    <div id="supplyStatus">Locked</div>
+    <div id="supplyProgress"><div id="supplyProgressFill"></div></div>
+    <div id="supplyList"></div>
+    <div class="panelLabel" style="margin-top:10px;">GOLDEN TOUCH</div>
+    <div id="goldenStatus">Locked</div>
+    <div id="goldenRow"></div>
+    <div class="panelLabel" style="margin-top:10px;">DIAMOND BONUS</div>
+    <div id="diamondStatus">Locked</div>
+    <div id="diamondList"></div>
+  </div>
+
+  <div id="toast"></div>
+
+  <div id="controls">
+    <span id="saveFlash">SAVED</span>
+    <button id="musicBtn" class="iconBtn" title="Toggle music">🎵</button>
+    <button id="sfxBtn" class="iconBtn" title="Toggle sound effects">🔊</button>
+    <button id="statsBtn">STATS</button>
+    <button id="resetBtn">RESET</button>
+  </div>
+
+  <div id="statsOverlay" class="overlay hidden">
+    <div class="modal">
+      <div class="modalHead">
+        <h2>YOUR STATS</h2>
+        <button class="modalClose" id="closeStats">&times;</button>
+      </div>
+      <div class="modalBody">
+        <div class="summaryGrid" id="summaryGrid"></div>
+        <div class="sectionLabel">CLICK RATE MONITOR</div>
+        <div class="chartHead">
+          <div class="chartLeft">
+            <span class="tickerSymbol">CLKR</span>
+            <div class="now" id="chartNow">0<span>clicks/sec</span></div>
+            <span class="change flat" id="chartChange">▶ 0 (0%)</span>
+          </div>
+          <div class="peak">peak <b id="chartPeak">0</b></div>
+        </div>
+        <canvas id="cpsChart"></canvas>
+        <div class="sectionLabel">MOUSE BREAKDOWN</div>
+        <div id="mouseBreakdown"></div>
+        <div class="sectionLabel">KEYBOARD BREAKDOWN</div>
+        <div id="keyBreakdown"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="confirmOverlay" class="overlay hidden">
+    <div class="modal confirmModal">
+      <div class="modalHead">
+        <h2>RESET?</h2>
+        <button class="modalClose" id="closeConfirm">&times;</button>
+      </div>
+      <div class="modalBody">
+        <p>This wipes every key and mouse click count. This can't be undone.</p>
+        <div class="confirmActions">
+          <button id="confirmCancel">CANCEL</button>
+          <button id="confirmOk">RESET</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="peripherals">
+    <div id="mouseWrap" class="panel">
+      <div class="panelLabel">YOUR MOUSE</div>
+      <div class="mouseBody">
+        <div class="mcount" data-count="left">0</div>
+        <div class="mcount" data-count="middle">0</div>
+        <div class="mcount" data-count="right">0</div>
+        <div class="mouseTop">
+          <div class="mouseBtn left" data-btn="left">L</div>
+          <div class="mouseWheelCol">
+            <div class="mouseWheel" data-btn="middle"></div>
+          </div>
+          <div class="mouseBtn right" data-btn="right">R</div>
+        </div>
+        <div class="mouseBase"></div>
+      </div>
+    </div>
+
+    <div id="kbWrap" class="panel">
+      <div class="panelLabel">YOUR KEYS</div>
+      <div id="keyboard"></div>
+    </div>
+  </div>
+
+<script>
+(function(){
+  "use strict";
+
+  const LAYOUT = [
+    [["Backquote","`"],["Digit1","1"],["Digit2","2"],["Digit3","3"],["Digit4","4"],["Digit5","5"],["Digit6","6"],["Digit7","7"],["Digit8","8"],["Digit9","9"],["Digit0","0"],["Minus","-"],["Equal","="],["Backspace","⌫","w2"]],
+    [["Tab","Tab","w1_5"],["KeyQ","Q"],["KeyW","W"],["KeyE","E"],["KeyR","R"],["KeyT","T"],["KeyY","Y"],["KeyU","U"],["KeyI","I"],["KeyO","O"],["KeyP","P"],["BracketLeft","["],["BracketRight","]"],["Backslash","\\"]],
+    [["CapsLock","Caps","w1_75"],["KeyA","A"],["KeyS","S"],["KeyD","D"],["KeyF","F"],["KeyG","G"],["KeyH","H"],["KeyJ","J"],["KeyK","K"],["KeyL","L"],["Semicolon",";"],["Quote","'"],["Enter","Enter","w1_75"]],
+    [["ShiftLeft","Shift","w2_25"],["KeyZ","Z"],["KeyX","X"],["KeyC","C"],["KeyV","V"],["KeyB","B"],["KeyN","N"],["KeyM","M"],["Comma",","],["Period","."],["Slash","/"],["ShiftRight","Shift","w2_25"]],
+    [["ControlLeft","Ctrl","w1_25"],["AltLeft","Alt","w1_25"],["Space","Space","w6_25"],["AltRight","Alt","w1_25"],["ControlRight","Ctrl","w1_25"]]
+  ];
+
+  const MOUSE_LABELS = { left:"Left Click", middle:"Middle Click", right:"Right Click" };
+  const MOUSE_BUTTON_MAP = { 0:"left", 1:"middle", 2:"right" };
+
+  // ============================================================
+  // Audio — everything synthesized live with the Web Audio API,
+  // no external files. Created lazily on the first user gesture
+  // (browsers block autoplay until then).
+  // ============================================================
+  let audioCtx = null;
+  let masterGain = null, musicGain = null, drumGain = null, pianoGain = null, saxGain = null, sax2Gain = null, sfxGain = null;
+  let musicOn = true, sfxOn = true;
+  let musicTimer = null;
+  let musicStepIndex = 0;
+  let nextNoteTime = 0; // audioCtx time the next music step should play at
+  // notes are scheduled ahead against the audio hardware clock rather than
+  // played the instant a timer fires — background tabs throttle setInterval,
+  // but audioCtx.currentTime keeps running accurately, so this keeps the song
+  // on-tempo (a late/rare check just schedules a catch-up burst) instead of
+  // it audibly slowing down when you switch away and back.
+  const SCHEDULE_AHEAD_S = 0.12;
+  const LOOKAHEAD_MS = 25;
+
+  function unlockAudio(){
+    if(!audioCtx){
+      try{
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 1;
+        masterGain.connect(audioCtx.destination);
+        musicGain = audioCtx.createGain();
+        musicGain.gain.value = 0.09;
+        musicGain.connect(masterGain);
+        drumGain = audioCtx.createGain();
+        drumGain.gain.value = 0.35; // drums are part of the music toggle, own level for balance
+        drumGain.connect(masterGain);
+        pianoGain = audioCtx.createGain();
+        pianoGain.gain.value = 0.05; // soft chord comping under the guitar, also part of the music toggle
+        pianoGain.connect(masterGain);
+        saxGain = audioCtx.createGain();
+        saxGain.gain.value = 0.08; // the lead voice — plays sparsely, so it can sit a bit forward
+        saxGain.connect(masterGain);
+        sfxGain = audioCtx.createGain();
+        sfxGain.gain.value = 0.05; // sfx should sit under the music, not over it
+        sfxGain.connect(masterGain);
+        if(musicOn) startMusic();
+      }catch(e){ audioCtx = null; } // Web Audio unsupported — sfx/music just silently no-op
+    }
+    if(audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+  }
+
+  function playTone(freq, opts={}){
+    if(!audioCtx || !sfxOn) return;
+    const { duration=0.09, type="sine", gain=0.18, when=0 } = opts;
+    const t0 = audioCtx.currentTime + when;
+    const osc = audioCtx.createOscillator();
+    osc.type = type;
+    osc.frequency.value = freq;
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(gain, t0 + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+    osc.connect(g);
+    g.connect(sfxGain);
+    osc.start(t0);
+    osc.stop(t0 + duration + 0.02);
+  }
+
+  // each key rings its own note (a pentatonic scale, so any combination sounds pleasant)
+  const CLICK_SCALE = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00];
+  function noteForCode(code){
+    let h = 0;
+    for(let i=0; i<code.length; i++) h = (h*31 + code.charCodeAt(i)) | 0;
+    return CLICK_SCALE[Math.abs(h) % CLICK_SCALE.length];
+  }
+
+  // click sounds are short plucked-string "plinks" (same Karplus-Strong synthesis
+  // as the guitar music, just shorter and snappier) rather than plain sine beeps
+  const clickBufferCache = new Map();
+  function getClickBuffer(freq){
+    const key = freq.toFixed(2);
+    let buf = clickBufferCache.get(key);
+    if(!buf){
+      buf = karplusStrongBuffer(freq, 0.16, 0.965);
+      clickBufferCache.set(key, buf);
+    }
+    return buf;
+  }
+  function playPluck(freq, gain){
+    if(!audioCtx || !sfxOn) return;
+    const src = audioCtx.createBufferSource();
+    src.buffer = getClickBuffer(freq);
+    const g = audioCtx.createGain();
+    g.gain.value = gain;
+    src.connect(g);
+    g.connect(sfxGain);
+    src.start(audioCtx.currentTime);
+  }
+
+  function playKeyClick(code, gained){
+    const big = gained >= 20; // a golden/diamond-boosted click
+    const freq = noteForCode(code);
+    playPluck(freq, big ? 0.34 : 0.19);
+    if(big) playPluck(freq*2, 0.14);
+  }
+
+  const MOUSE_CLICK_FREQ = { left:196.00, middle:246.94, right:293.66 }; // lower register than keys
+  function playMouseClick(btn, gained){
+    const big = gained >= 20;
+    const freq = MOUSE_CLICK_FREQ[btn] || 220;
+    playPluck(freq, big ? 0.34 : 0.19);
+    if(big) playPluck(freq*2, 0.14);
+  }
+
+  function playBurstSound(){
+    // one satisfying whoosh for an ALL CAPS / ULTRA CAPS tick, instead of 60+ overlapping notes
+    if(!audioCtx || !sfxOn) return;
+    const t0 = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(120, t0);
+    osc.frequency.exponentialRampToValueAtTime(900, t0 + 0.15);
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(0.14, t0 + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.22);
+    osc.connect(g);
+    g.connect(sfxGain);
+    osc.start(t0);
+    osc.stop(t0 + 0.25);
+  }
+
+  function playFanfare(){
+    // an upgrade/unlock jingle — quick ascending arpeggio
+    [523.25, 659.25, 783.99, 1046.50].forEach((f,i)=>
+      playTone(f, { type:"square", gain:0.16, duration:0.16, when:i*0.09 }));
+  }
+
+  function playBindSound(){
+    playTone(659.25, { type:"square", gain:0.15, duration:0.1 });
+    playTone(987.77, { type:"square", gain:0.15, duration:0.14, when:0.06 });
+  }
+
+  function playCoin(){
+    playTone(988, { type:"square", gain:0.15, duration:0.08 });
+    playTone(1319, { type:"square", gain:0.15, duration:0.14, when:0.07 });
+  }
+
+  function playError(){
+    playTone(160, { type:"sawtooth", gain:0.14, duration:0.14 });
+  }
+
+  function playResetSound(){
+    [440, 349.23, 261.63, 196].forEach((f,i)=>
+      playTone(f, { type:"sawtooth", gain:0.12, duration:0.16, when:i*0.07 }));
+  }
+
+  // background music: a fingerpicked-guitar arpeggio (Am7–Fmaj7–Cmaj7–G7),
+  // synthesized with Karplus-Strong plucked-string synthesis — no audio file needed.
+  const MUSIC_LOOP = [
+    220.00, 261.63, 329.63, 392.00,
+    174.61, 220.00, 261.63, 329.63,
+    261.63, 329.63, 392.00, 493.88,
+    196.00, 246.94, 293.66, 349.23
+  ];
+  const MUSIC_STEP_MS = 420;
+  const MUSIC_NOTE_TAIL_S = 1.3; // longer than the step so plucks ring/overlap naturally
+
+  // a laid-back beat under the guitar: kick on 0/6/8/14, snare backbeat on 4/12
+  // (steps 4 and 12 land on "2" and "4" over 16 sixteenth-note steps), hats throughout
+  const DRUM_PATTERN = [
+    { kick:true,  hat:true },  { hat:true },               { hat:true },  { hat:true },
+    { snare:true, hat:true },  { hat:true },               { kick:true, hat:true }, { hat:true },
+    { kick:true,  hat:true },  { hat:true },               { hat:true },  { hat:true },
+    { snare:true, hat:true },  { hat:true },               { kick:true, hat:true }, { hat:true }
+  ];
+
+  // a sparse smooth-jazz sax riff that noodles around each chord's tones —
+  // most steps rest so it doesn't crowd the guitar/piano; null = no note
+  const SAX_PATTERN = [
+    null, null, { freq:329.63, dur:0.5 }, { freq:392.00, dur:0.4 },  // Am7: rest, rest, E4, G4
+    null, null, { freq:440.00, dur:0.6 }, null,                     // Fmaj7: A4
+    null, null, { freq:329.63, dur:0.5 }, { freq:392.00, dur:0.4 }, // Cmaj7: E4, G4
+    null, null, { freq:293.66, dur:0.7 }, null                      // G7: D4, held as the phrase-ender
+  ];
+
+  function playKick(t0){
+    const osc = audioCtx.createOscillator();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(150, t0);
+    osc.frequency.exponentialRampToValueAtTime(45, t0 + 0.12);
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.9, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.18);
+    osc.connect(g);
+    g.connect(drumGain);
+    osc.start(t0);
+    osc.stop(t0 + 0.2);
+  }
+
+  function noiseBurstBuffer(duration){
+    const totalSamples = Math.floor(audioCtx.sampleRate * duration);
+    const buf = audioCtx.createBuffer(1, totalSamples, audioCtx.sampleRate);
+    const data = buf.getChannelData(0);
+    for(let i=0; i<totalSamples; i++) data[i] = (Math.random()*2 - 1) * (1 - i/totalSamples);
+    return buf;
+  }
+
+  function playSnare(t0){
+    // noisy body
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = noiseBurstBuffer(0.15);
+    const hp = audioCtx.createBiquadFilter();
+    hp.type = "highpass";
+    hp.frequency.value = 1500;
+    const ng = audioCtx.createGain();
+    ng.gain.setValueAtTime(0.5, t0);
+    ng.gain.exponentialRampToValueAtTime(0.001, t0 + 0.15);
+    noise.connect(hp);
+    hp.connect(ng);
+    ng.connect(drumGain);
+    noise.start(t0);
+    noise.stop(t0 + 0.15);
+
+    // tonal thump underneath
+    const osc = audioCtx.createOscillator();
+    osc.type = "triangle";
+    osc.frequency.value = 180;
+    const og = audioCtx.createGain();
+    og.gain.setValueAtTime(0.35, t0);
+    og.gain.exponentialRampToValueAtTime(0.001, t0 + 0.09);
+    osc.connect(og);
+    og.connect(drumGain);
+    osc.start(t0);
+    osc.stop(t0 + 0.1);
+  }
+
+  function playHat(t0, accent){
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = noiseBurstBuffer(0.05);
+    const hp = audioCtx.createBiquadFilter();
+    hp.type = "highpass";
+    hp.frequency.value = 7000;
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(accent ? 0.18 : 0.09, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.05);
+    noise.connect(hp);
+    hp.connect(g);
+    g.connect(drumGain);
+    noise.start(t0);
+    noise.stop(t0 + 0.05);
+  }
+
+  // a cheap-but-convincing piano: a few harmonics layered with a fast "hammer
+  // strike" attack, each higher harmonic decaying faster than the fundamental
+  // (real piano tone loses its brightness quickly while the body note rings on),
+  // plus a lowpass filter that darkens over the note's life for the same reason.
+  function playPianoNote(freq, t0, duration){
+    const filt = audioCtx.createBiquadFilter();
+    filt.type = "lowpass";
+    filt.frequency.setValueAtTime(5000, t0);
+    filt.frequency.exponentialRampToValueAtTime(700, t0 + duration * 0.8);
+    filt.connect(pianoGain);
+
+    const harmonics = [
+      { mult:1, gain:0.5,  decay:duration        },
+      { mult:2, gain:0.25, decay:duration * 0.6  },
+      { mult:3, gain:0.12, decay:duration * 0.4  },
+      { mult:4, gain:0.06, decay:duration * 0.25 }
+    ];
+    harmonics.forEach(h=>{
+      const osc = audioCtx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.value = freq * h.mult;
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(0, t0);
+      g.gain.linearRampToValueAtTime(h.gain, t0 + 0.01); // fast attack, like a hammer strike
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + h.decay);
+      osc.connect(g);
+      g.connect(filt);
+      osc.start(t0);
+      osc.stop(t0 + h.decay + 0.05);
+    });
+  }
+
+  // saxophone: a sawtooth (rich in harmonics like a reed) pushed through a
+  // resonant bandpass filter for that "honk", plus a slow vibrato wobble and a
+  // breathy swell-in attack — a sustained wind-instrument tone, unlike the
+  // percussive guitar/piano notes.
+  function playSaxNote(freq, t0, duration){
+    const osc = audioCtx.createOscillator();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(freq, t0);
+
+    const vibrato = audioCtx.createOscillator();
+    vibrato.type = "sine";
+    vibrato.frequency.value = 5.5;
+    const vibratoGain = audioCtx.createGain();
+    vibratoGain.gain.value = freq * 0.012; // subtle pitch wobble
+    vibrato.connect(vibratoGain);
+    vibratoGain.connect(osc.frequency);
+
+    const filt = audioCtx.createBiquadFilter();
+    filt.type = "bandpass";
+    filt.frequency.value = freq * 2.2;
+    filt.Q.value = 3;
+
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(0.55, t0 + 0.07); // slower, breathier attack than a pluck
+    g.gain.setValueAtTime(0.55, t0 + duration * 0.65);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+
+    osc.connect(filt);
+    filt.connect(g);
+    g.connect(saxGain);
+    osc.start(t0);
+    vibrato.start(t0);
+    osc.stop(t0 + duration + 0.1);
+    vibrato.stop(t0 + duration + 0.1);
+  }
+
+  // Karplus-Strong: a short burst of noise fed through a decaying "leaky
+  // average" delay loop — the classic cheap way to synthesize a plucked string.
+  function karplusStrongBuffer(freq, duration, decay){
+    const sampleRate = audioCtx.sampleRate;
+    const N = Math.max(2, Math.round(sampleRate / freq));
+    const totalSamples = Math.floor(sampleRate * duration);
+    const buffer = audioCtx.createBuffer(1, totalSamples, sampleRate);
+    const data = buffer.getChannelData(0);
+    const ring = new Float32Array(N);
+    for(let i=0; i<N; i++) ring[i] = Math.random() * 2 - 1; // the "pluck"
+    let idx = 0;
+    for(let i=0; i<totalSamples; i++){
+      const current = ring[idx];
+      data[i] = current;
+      ring[idx] = 0.5 * (current + ring[(idx+1) % N]) * decay; // leaky integrator = string decay + damping
+      idx = (idx+1) % N;
+    }
+    // soften the very first instant (raw noise reads as a harsh click otherwise)
+    const attackSamples = Math.min(60, totalSamples);
+    for(let i=0; i<attackSamples; i++) data[i] *= i / attackSamples;
+    // guarantee a click-free end even if the string hasn't fully decayed by then
+    const tailSamples = Math.min(Math.floor(sampleRate * 0.05), totalSamples);
+    for(let i=0; i<tailSamples; i++){
+      const p = totalSamples - tailSamples + i;
+      data[p] *= 1 - (i / tailSamples);
+    }
+    return buffer;
+  }
+
+  // buffers only depend on frequency+duration, and the loop reuses the same
+  // 16 notes forever, so cache them instead of resynthesizing every pluck
+  const guitarBufferCache = new Map();
+  function getGuitarBuffer(freq){
+    const key = freq.toFixed(2);
+    let buf = guitarBufferCache.get(key);
+    if(!buf){
+      buf = karplusStrongBuffer(freq, MUSIC_NOTE_TAIL_S, 0.996);
+      guitarBufferCache.set(key, buf);
+    }
+    return buf;
+  }
+
+  function scheduleMusicStep(step, t0){
+    // guitar pluck
+    const src = audioCtx.createBufferSource();
+    src.buffer = getGuitarBuffer(MUSIC_LOOP[step]);
+    const g = audioCtx.createGain();
+    g.gain.value = 1;
+    src.connect(g);
+    g.connect(musicGain);
+    src.start(t0);
+
+    // drums, synced to the same step
+    const beat = DRUM_PATTERN[step % DRUM_PATTERN.length];
+    if(beat.kick) playKick(t0);
+    if(beat.snare) playSnare(t0);
+    if(beat.hat) playHat(t0, step % 4 === 0);
+
+    // piano comps a soft chord stab at the start of each new chord (every 4th
+    // step), using that chord's first 3 notes out of MUSIC_LOOP's arpeggio group
+    if(step % 4 === 0){
+      const chordDuration = (MUSIC_STEP_MS/1000) * 4 * 0.95; // roughly one full chord's worth
+      [MUSIC_LOOP[step], MUSIC_LOOP[step+1], MUSIC_LOOP[step+2]]
+        .forEach(freq => playPianoNote(freq, t0, chordDuration));
+    }
+
+    // the sax lead, synced to the same step grid
+    const saxNote = SAX_PATTERN[step];
+    if(saxNote) playSaxNote(saxNote.freq, t0, saxNote.dur);
+  }
+
+  // schedules every step whose time falls within the lookahead window (see
+  // the SCHEDULE_AHEAD_S/LOOKAHEAD_MS comment above)
+  function musicScheduler(){
+    if(!audioCtx || !musicOn) return;
+    while(nextNoteTime < audioCtx.currentTime + SCHEDULE_AHEAD_S){
+      const step = musicStepIndex % MUSIC_LOOP.length;
+      scheduleMusicStep(step, nextNoteTime);
+      nextNoteTime += MUSIC_STEP_MS / 1000;
+      musicStepIndex++;
+    }
+  }
+
+  function startMusic(){
+    if(musicTimer || !audioCtx) return;
+    nextNoteTime = audioCtx.currentTime + 0.05;
+    musicScheduler();
+    musicTimer = setInterval(musicScheduler, LOOKAHEAD_MS);
+  }
+  function stopMusic(){
+    clearInterval(musicTimer);
+    musicTimer = null;
+  }
+
+  // free upgrades, unlocked automatically by hitting a total-clicks milestone.
+  // "allcaps"-type tiers all do the same thing (fire every key + the mouse at
+  // once) — a higher one just replaces the lower one's interval, it's an upgrade.
+  const AUTO_TIERS = [
+    { threshold: 5000,    type:"keys",    rate: 1, slots: 1 },
+    { threshold: 15000,   type:"keys",    rate: 3, slots: 1 },
+    { threshold: 30000,   type:"keys",    rate: 5, slots: 2 },
+    { threshold: 50000,   type:"allcaps", intervalMs: 2000, label:"ALL CAPS" },
+    { threshold: 1000000, type:"allcaps", intervalMs: 500,  label:"ULTRA CAPS" }
+  ];
+
+  // damage upgrades: need BOTH a total-clicks milestone AND an all-time peak
+  // clicks/sec to unlock — each stacks a flat bonus onto every click's value
+  const DAMAGE_TIERS = [
+    { totalReq: 10000,  cpsReq: 30,  bonus: 1 },
+    { totalReq: 30000,  cpsReq: 50,  bonus: 3 },
+    { totalReq: 50000,  cpsReq: 65,  bonus: 5 },
+    { totalReq: 250000, cpsReq: 120, bonus: 7 }
+  ];
+
+  // supply upgrades: passive bonus clicks awarded for every N clicks you actually
+  // perform. only the highest-unlocked tier is active (it's an upgrade, not a stack).
+  const SUPPLY_TIERS = [
+    { threshold: 30000, per: 1000, bonus: 100 },
+    { threshold: 60000, per: 5000, bonus: 1000 }
+  ];
+
+  // golden touch: pick exactly one key that's worth a flat +250 bonus per press.
+  // the bonus is flat — it's added on top of the damage multiplier, not scaled by it.
+  const GOLDEN_THRESHOLD = 100000;
+  const GOLDEN_BONUS = 250;
+
+  // diamond bonus: needs a total, an all-time peak CPS, AND every single key at
+  // a minimum press count. pick 3 keys — each is worth a flat bonus per press.
+  const DIAMOND_THRESHOLD = 5000000;
+  const DIAMOND_CPS_REQ = 200;
+  const DIAMOND_MIN_PER_KEY = 10000;
+  const DIAMOND_SLOTS = 3;
+  const DIAMOND_BONUS = 10000;
+
+  // starter pick: free from click #0 — one key auto-clicks itself once every 10s
+  const STARTER_INTERVAL_MS = 10000;
+
+  const STORAGE_KEY = "clicker_game_save_v1";
+  let counts = {};
+  let mouseCounts = { left:0, middle:0, right:0 };
+  let total = 0;
+  let peakCps = 0;
+  let autoKeys = []; // {type:'key',id} or {type:'mouse',id} per unlocked auto-click slot
+  let supplyCounter = 0; // physical clicks banked toward the next supply bonus
+  let goldenKey = null; // the single key bound to Golden Touch, or null
+  let diamondKeys = [null, null, null]; // the 3 keys bound to Diamond Bonus
+  let starterKey = null; // the free key chosen at game start, 1 click/10s
+  let recentPresses = []; // timestamps for CPS
+  let cpsHistory = []; // rolling click-rate samples, for the live chart
+
+  // ---- load save ----
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      const data = JSON.parse(raw);
+      counts = data.counts || {};
+      mouseCounts = Object.assign({ left:0, middle:0, right:0 }, data.mouseCounts || {});
+      total = data.total || 0;
+      peakCps = data.peakCps || 0;
+      // autoKeys replaces the older single "autoKey" save field; normalize
+      // both that legacy string format and plain-string slot entries
+      const rawAutoKeys = data.autoKeys || (data.autoKey ? [data.autoKey] : []);
+      autoKeys = rawAutoKeys.map(t => !t ? null : (typeof t === "string" ? { type:"key", id:t } : t));
+      supplyCounter = data.supplyCounter || 0;
+      goldenKey = data.goldenKey || null;
+      diamondKeys = data.diamondKeys || [null, null, null];
+      starterKey = data.starterKey || null;
+      musicOn = data.musicOn !== false; // default on
+      sfxOn = data.sfxOn !== false; // default on
+    }
+  }catch(e){}
+
+  const keyboardEl = document.getElementById("keyboard");
+  const mouseWrapEl = document.getElementById("mouseWrap");
+  const totalEl = document.getElementById("total");
+  const cpsEl = document.getElementById("cps");
+  const topkeyEl = document.getElementById("topkey");
+  const keysusedEl = document.getElementById("keysused");
+  const mousetotalEl = document.getElementById("mousetotal");
+  const hintEl = document.getElementById("hint");
+  const saveFlashEl = document.getElementById("saveFlash");
+  const countEls = {};
+  const mouseEls = {};
+  const mouseCountEls = {};
+
+  mouseWrapEl.querySelectorAll("[data-btn]").forEach(el=>{
+    mouseEls[el.dataset.btn] = el;
+  });
+  mouseWrapEl.querySelectorAll("[data-count]").forEach(el=>{
+    mouseCountEls[el.dataset.count] = el;
+    el.textContent = mouseCounts[el.dataset.count] || 0;
+  });
+
+  LAYOUT.forEach(row=>{
+    const rowEl = document.createElement("div");
+    rowEl.className = "row";
+    row.forEach(([code,label,wclass])=>{
+      const keyEl = document.createElement("div");
+      keyEl.className = "key" + (wclass ? " "+wclass : "");
+      keyEl.dataset.code = code;
+
+      const labelEl = document.createElement("div");
+      labelEl.textContent = label;
+      keyEl.appendChild(labelEl);
+
+      const countEl = document.createElement("div");
+      countEl.className = "count";
+      countEl.textContent = counts[code] || 0;
+      keyEl.appendChild(countEl);
+
+      countEls[code] = countEl;
+      rowEl.appendChild(keyEl);
+    });
+    keyboardEl.appendChild(rowEl);
+  });
+
+  function updateStats(){
+    totalEl.textContent = total.toLocaleString();
+
+    let topLabel = null, topCount = 0, used = 0;
+    for(const c in counts){
+      if(counts[c] > 0) used++;
+      if(counts[c] > topCount){
+        topCount = counts[c];
+        const row = LAYOUT.flat().find(k=>k[0]===c);
+        topLabel = row ? row[1] : c;
+      }
+    }
+    for(const b in mouseCounts){
+      if(mouseCounts[b] > topCount){
+        topCount = mouseCounts[b];
+        topLabel = MOUSE_LABELS[b];
+      }
+    }
+    keysusedEl.textContent = used;
+    topkeyEl.textContent = topLabel ? (topLabel + " (" + topCount + ")") : "—";
+
+    const mouseTotal = mouseCounts.left + mouseCounts.middle + mouseCounts.right;
+    mousetotalEl.textContent = mouseTotal.toLocaleString();
+
+    checkAutoTierUnlocks();
+    checkDamageUnlocks();
+    checkSupplyUnlocks();
+    tickSupply();
+    checkGoldenUnlock();
+    checkDiamondUnlock();
+  }
+
+  function heatColor(n){
+    // more presses -> hotter border glow
+    if(n<=0) return null;
+    const t = Math.min(n/50,1);
+    const r = Math.round(51 + t*(244-51));
+    const g = Math.round(85 + t*(114-85));
+    const b = Math.round(102 + t*(182-102));
+    return `rgb(${r},${g},${b})`;
+  }
+
+  function spawnParticle(x,y,text){
+    const p = document.createElement("div");
+    p.className = "particle";
+    p.textContent = text;
+    p.style.left = (x - 6) + "px";
+    p.style.top = (y - 10) + "px";
+    document.body.appendChild(p);
+    setTimeout(()=>p.remove(), 720);
+  }
+
+  function bump(el){
+    el.classList.remove("bump");
+    void el.offsetWidth;
+    el.classList.add("bump");
+  }
+
+  let saveTimer = null;
+  function flashSaved(){
+    saveFlashEl.classList.add("show");
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(()=>saveFlashEl.classList.remove("show"), 1200);
+  }
+
+  function save(){
+    try{
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({counts, mouseCounts, total, peakCps, autoKeys, supplyCounter, goldenKey, diamondKeys, starterKey, musicOn, sfxOn}));
+      flashSaved();
+    }catch(e){}
+  }
+
+  function handlePress(code, opts={}){
+    unlockAudio();
+    const keyEl = keyboardEl.querySelector(`.key[data-code="${CSS.escape(code)}"]`);
+    if(!keyEl) return; // key not in our mini layout, ignore
+
+    const dmg = getDamageMultiplier();
+    // golden touch and diamond bonus are flat click-total bonuses — not scaled by the damage multiplier
+    const golden = (code === goldenKey) ? GOLDEN_BONUS : 0;
+    const diamond = (diamondKeys.includes(code) && isDiamondUnlocked()) ? DIAMOND_BONUS : 0;
+    const gained = dmg + golden + diamond;
+    counts[code] = (counts[code] || 0) + gained;
+    total += gained;
+    recentPresses.push(Date.now());
+
+    const countEl = countEls[code];
+    countEl.textContent = counts[code];
+
+    keyEl.classList.add("active");
+    setTimeout(()=>keyEl.classList.remove("active"), 110);
+
+    const border = heatColor(counts[code]);
+    if(border){ keyEl.style.borderColor = border; }
+
+    const rect = keyEl.getBoundingClientRect();
+    spawnParticle(rect.left + rect.width/2, rect.top, "+" + gained);
+
+    bump(totalEl);
+    hintEl.style.display = "none";
+    if(!opts.silent) playKeyClick(code, gained);
+
+    updateStats();
+  }
+
+  function handleMousePress(btn, x, y, opts={}){
+    unlockAudio();
+    const el = mouseEls[btn];
+    const countEl = mouseCountEls[btn];
+    if(!el || !countEl) return;
+
+    const dmg = getDamageMultiplier();
+    mouseCounts[btn] = (mouseCounts[btn] || 0) + dmg;
+    total += dmg;
+    recentPresses.push(Date.now());
+
+    countEl.textContent = mouseCounts[btn];
+
+    el.classList.add("active");
+    countEl.classList.add("active");
+    setTimeout(()=>{
+      el.classList.remove("active");
+      countEl.classList.remove("active");
+    }, 110);
+
+    const border = heatColor(mouseCounts[btn]);
+    if(border){ el.style.borderColor = border; }
+
+    spawnParticle(x, y, "+" + dmg);
+
+    bump(totalEl);
+    hintEl.style.display = "none";
+    if(!opts.silent) playMouseClick(btn, dmg);
+
+    updateStats();
+  }
+
+  // routes a key press (physical OR on-screen click) to whichever "pick a key"
+  // mode is currently armed, or to a normal press if none is armed. Sharing this
+  // between the keydown handler and the on-screen keyboard click handler is what
+  // lets binding a slot work from your real keyboard, not just by mouse-clicking
+  // the tiny on-screen key.
+  function routeKeyAction(code){
+    if(!LAYOUT.flat().some(k=>k[0]===code)){ handlePress(code); return; } // not one of our keys
+    if(pendingSlot !== null){ assignAutoKey(pendingSlot, { type:"key", id:code }); return; }
+    if(pendingGolden){ assignGoldenKey(code); return; }
+    if(pendingDiamondSlot !== null){ assignDiamondKey(pendingDiamondSlot, code); return; }
+    if(pendingStarter){ assignStarterKey(code); return; }
+    handlePress(code);
+  }
+
+  const pressedDown = new Set();
+  window.addEventListener("keydown", (e)=>{
+    if(pressedDown.has(e.code)) return; // ignore auto-repeat
+    pressedDown.add(e.code);
+    routeKeyAction(e.code);
+  });
+  window.addEventListener("keyup", (e)=>{
+    pressedDown.delete(e.code);
+  });
+
+  // allow clicking on-screen keys too — routes through the same picker logic
+  keyboardEl.addEventListener("mousedown", (e)=>{
+    const keyEl = e.target.closest(".key");
+    if(!keyEl) return;
+    routeKeyAction(keyEl.dataset.code);
+  });
+
+  // clicking the on-screen mouse widget while picking an auto-click slot
+  // binds that mouse button as the target (an auto-click pick doesn't have to be a key)
+  mouseWrapEl.addEventListener("mousedown", (e)=>{
+    if(pendingSlot === null) return;
+    const btnEl = e.target.closest("[data-btn]");
+    if(btnEl) assignAutoKey(pendingSlot, { type:"mouse", id:btnEl.dataset.btn });
+  });
+
+  // any real mouse click anywhere on the page counts toward the mouse widget
+  window.addEventListener("mousedown", (e)=>{
+    if(e.button === 1) e.preventDefault(); // stop middle-click autoscroll
+    const btn = MOUSE_BUTTON_MAP[e.button];
+    if(btn) handleMousePress(btn, e.clientX, e.clientY);
+  });
+  window.addEventListener("contextmenu", (e)=> e.preventDefault());
+
+  // ---------- Stats panel ----------
+  const statsOverlay = document.getElementById("statsOverlay");
+  const summaryGridEl = document.getElementById("summaryGrid");
+  const mouseBreakdownEl = document.getElementById("mouseBreakdown");
+  const keyBreakdownEl = document.getElementById("keyBreakdown");
+
+  function summaryCell(label, value){
+    const cell = document.createElement("div");
+    cell.className = "summaryCell";
+    const l = document.createElement("div");
+    l.className = "label";
+    l.textContent = label;
+    const v = document.createElement("div");
+    v.className = "value";
+    v.textContent = value;
+    cell.appendChild(l);
+    cell.appendChild(v);
+    return cell;
+  }
+
+  function barRow(label, count, maxCount){
+    const row = document.createElement("div");
+    row.className = "barRow";
+
+    const lab = document.createElement("div");
+    lab.className = "barLabel";
+    lab.textContent = label;
+
+    const track = document.createElement("div");
+    track.className = "barTrack";
+    const fill = document.createElement("div");
+    fill.className = "barFill";
+    fill.style.width = (maxCount > 0 ? (count / maxCount) * 100 : 0) + "%";
+    track.appendChild(fill);
+
+    const cnt = document.createElement("div");
+    cnt.className = "barCount";
+    cnt.textContent = count;
+
+    row.appendChild(lab);
+    row.appendChild(track);
+    row.appendChild(cnt);
+    return row;
+  }
+
+  function renderStats(){
+    const keyboardTotal = Object.values(counts).reduce((a,b)=>a+b, 0);
+    const mouseTotal = mouseCounts.left + mouseCounts.middle + mouseCounts.right;
+    const keysUsed = Object.values(counts).filter(n=>n>0).length;
+
+    summaryGridEl.innerHTML = "";
+    summaryGridEl.appendChild(summaryCell("TOTAL CLICKS", total.toLocaleString()));
+    summaryGridEl.appendChild(summaryCell("KEYBOARD", keyboardTotal.toLocaleString()));
+    summaryGridEl.appendChild(summaryCell("MOUSE", mouseTotal.toLocaleString()));
+    summaryGridEl.appendChild(summaryCell("KEYS USED", keysUsed));
+    summaryGridEl.appendChild(summaryCell("PEAK CLICKS/SEC", peakCps));
+
+    mouseBreakdownEl.innerHTML = "";
+    const mouseMax = Math.max(mouseCounts.left, mouseCounts.middle, mouseCounts.right, 1);
+    mouseBreakdownEl.appendChild(barRow("Left", mouseCounts.left, mouseMax));
+    mouseBreakdownEl.appendChild(barRow("Middle", mouseCounts.middle, mouseMax));
+    mouseBreakdownEl.appendChild(barRow("Right", mouseCounts.right, mouseMax));
+
+    keyBreakdownEl.innerHTML = "";
+    const pressed = Object.entries(counts)
+      .filter(([,n])=>n>0)
+      .sort((a,b)=>b[1]-a[1]);
+    if(pressed.length === 0){
+      const note = document.createElement("div");
+      note.className = "emptyNote";
+      note.textContent = "No keys pressed yet — go mash the keyboard.";
+      keyBreakdownEl.appendChild(note);
+    } else {
+      const keyMax = pressed[0][1];
+      pressed.forEach(([code,n])=>{
+        const row = LAYOUT.flat().find(k=>k[0]===code);
+        keyBreakdownEl.appendChild(barRow(row ? row[1] : code, n, keyMax));
+      });
+    }
+  }
+
+  // live click-rate chart, like a stock ticker / BPM monitor
+  const cpsChartCanvas = document.getElementById("cpsChart");
+  const chartNowEl = document.getElementById("chartNow");
+  const chartPeakEl = document.getElementById("chartPeak");
+  const chartChangeEl = document.getElementById("chartChange");
+  let chartTimer = null;
+
+  function drawChart(trend){
+    const rect = cpsChartCanvas.getBoundingClientRect();
+    if(rect.width === 0 || rect.height === 0) return; // hidden, nothing to draw
+
+    const dpr = window.devicePixelRatio || 1;
+    cpsChartCanvas.width = rect.width * dpr;
+    cpsChartCanvas.height = rect.height * dpr;
+    const ctx = cpsChartCanvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const w = rect.width, h = rect.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const data = cpsHistory.length ? cpsHistory : [0];
+    const maxVal = Math.max(...data, peakCps, 5) * 1.15;
+    const stepX = data.length > 1 ? w / (data.length - 1) : w;
+
+    // grid lines
+    ctx.strokeStyle = "rgba(255,255,255,0.06)";
+    ctx.lineWidth = 1;
+    for(let i=1; i<4; i++){
+      const y = (h/4) * i;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+      ctx.stroke();
+    }
+
+    const pts = data.map((v,i)=>({
+      x: data.length > 1 ? i * stepX : w/2,
+      y: h - (v / maxVal) * h * 0.9 - 4
+    }));
+
+    // green when the rate is climbing, red when falling — like a stock chart
+    const lineColor = trend > 0 ? "#4ade80" : trend < 0 ? "#f87171" : "#f472b6";
+    const fillColor = trend > 0 ? "74,222,128" : trend < 0 ? "248,113,113" : "244,114,182";
+
+    // filled area under the line
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, `rgba(${fillColor},0.35)`);
+    grad.addColorStop(1, `rgba(${fillColor},0)`);
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, h);
+    pts.forEach(p=>ctx.lineTo(p.x, p.y));
+    ctx.lineTo(pts[pts.length-1].x, h);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // glowing line, like a BPM / stock ticker monitor
+    ctx.beginPath();
+    pts.forEach((p,i)=> i===0 ? ctx.moveTo(p.x,p.y) : ctx.lineTo(p.x,p.y));
+    ctx.strokeStyle = lineColor;
+    ctx.lineWidth = 2;
+    ctx.shadowColor = `rgba(${fillColor},0.8)`;
+    ctx.shadowBlur = 8;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // current-value dot
+    const last = pts[pts.length-1];
+    ctx.beginPath();
+    ctx.arc(last.x, last.y, 3, 0, Math.PI*2);
+    ctx.fillStyle = lineColor;
+    ctx.fill();
+  }
+
+  function sampleAndDrawChart(){
+    const prev = cpsHistory.length ? cpsHistory[cpsHistory.length - 1] : 0;
+    cpsHistory.push(lastCps);
+    if(cpsHistory.length > 60) cpsHistory.shift();
+
+    const change = lastCps - prev;
+    const pct = prev > 0 ? Math.round((change / prev) * 100) : (lastCps > 0 ? 100 : 0);
+    const arrow = change > 0 ? "▲" : change < 0 ? "▼" : "▶";
+    const trendClass = change > 0 ? "up" : change < 0 ? "down" : "flat";
+
+    chartNowEl.firstChild.textContent = lastCps;
+    chartPeakEl.textContent = peakCps;
+    chartChangeEl.className = "change " + trendClass;
+    chartChangeEl.textContent = `${arrow} ${change >= 0 ? "+" : ""}${change} (${pct >= 0 ? "+" : ""}${pct}%)`;
+
+    drawChart(change);
+  }
+
+  function startChartLoop(){
+    sampleAndDrawChart();
+    chartTimer = setInterval(sampleAndDrawChart, 500);
+  }
+  function stopChartLoop(){
+    clearInterval(chartTimer);
+    chartTimer = null;
+  }
+
+  function openStats(){
+    renderStats();
+    statsOverlay.classList.remove("hidden");
+    startChartLoop();
+  }
+  function closeStats(){
+    statsOverlay.classList.add("hidden");
+    stopChartLoop();
+  }
+
+  // ---------- Music / SFX toggles ----------
+  const musicBtnEl = document.getElementById("musicBtn");
+  const sfxBtnEl = document.getElementById("sfxBtn");
+
+  function reflectMusicBtn(){
+    musicBtnEl.textContent = musicOn ? "🎵" : "🔇";
+    musicBtnEl.classList.toggle("muted", !musicOn);
+  }
+  function reflectSfxBtn(){
+    sfxBtnEl.textContent = sfxOn ? "🔊" : "🔈";
+    sfxBtnEl.classList.toggle("muted", !sfxOn);
+  }
+  reflectMusicBtn();
+  reflectSfxBtn();
+
+  musicBtnEl.addEventListener("click", ()=>{
+    musicOn = !musicOn;
+    unlockAudio(); // this click is itself a valid gesture to start audio
+    if(musicOn) startMusic(); else stopMusic();
+    reflectMusicBtn();
+    save();
+  });
+  sfxBtnEl.addEventListener("click", ()=>{
+    sfxOn = !sfxOn;
+    unlockAudio();
+    if(sfxOn) playBindSound(); // quick confirmation blip that sfx are back on
+    reflectSfxBtn();
+    save();
+  });
+
+  document.getElementById("statsBtn").addEventListener("click", openStats);
+  document.getElementById("closeStats").addEventListener("click", closeStats);
+  statsOverlay.addEventListener("mousedown", (e)=>{
+    if(e.target === statsOverlay) closeStats();
+  });
+
+  // ---------- Reset (custom confirm, no native dialog) ----------
+  const confirmOverlay = document.getElementById("confirmOverlay");
+
+  function openConfirm(){ confirmOverlay.classList.remove("hidden"); }
+  function closeConfirm(){ confirmOverlay.classList.add("hidden"); }
+
+  function doReset(){
+    playResetSound();
+    counts = {};
+    mouseCounts = { left:0, middle:0, right:0 };
+    total = 0;
+    peakCps = 0;
+    cpsHistory = [];
+    autoKeys = [];
+    clearInterval(autoInterval);
+    autoInterval = null;
+    clearInterval(allCapsInterval);
+    allCapsInterval = null;
+    pendingSlot = null;
+    keyboardEl.classList.remove("selecting");
+    knownTierIdx = -1;
+    updateAutoPanel();
+    damageAnnounced = DAMAGE_TIERS.map(()=>false);
+    renderDamagePanel();
+    supplyCounter = 0;
+    supplyAnnounced = SUPPLY_TIERS.map(()=>false);
+    renderSupplyPanel();
+    goldenKey = null;
+    pendingGolden = false;
+    goldenAnnounced = false;
+    renderGoldenPanel();
+    diamondKeys = [null, null, null];
+    pendingDiamondSlot = null;
+    diamondAnnounced = false;
+    renderDiamondPanel();
+    starterKey = null;
+    pendingStarter = false;
+    clearInterval(starterInterval);
+    starterInterval = null;
+    renderStarterPanel();
+    for(const code in countEls){
+      countEls[code].textContent = "0";
+      const keyEl = keyboardEl.querySelector(`.key[data-code="${CSS.escape(code)}"]`);
+      if(keyEl) keyEl.style.borderColor = "";
+    }
+    for(const btn in mouseEls){
+      mouseEls[btn].style.borderColor = "";
+    }
+    for(const btn in mouseCountEls){
+      mouseCountEls[btn].textContent = "0";
+    }
+    hintEl.style.display = "";
+    updateStats();
+    save();
+    showToast("⭐ Fresh start — pick your starter key again! Free, 1 click every 10 seconds.");
+    armStarter();
+  }
+
+  document.getElementById("resetBtn").addEventListener("click", openConfirm);
+  document.getElementById("closeConfirm").addEventListener("click", closeConfirm);
+  document.getElementById("confirmCancel").addEventListener("click", closeConfirm);
+  document.getElementById("confirmOk").addEventListener("click", ()=>{
+    doReset();
+    closeConfirm();
+  });
+  confirmOverlay.addEventListener("mousedown", (e)=>{
+    if(e.target === confirmOverlay) closeConfirm();
+  });
+
+  // ---------- Auto-clicker (free upgrades, unlocked by hitting a total-clicks milestone) ----------
+  const autoStatusEl = document.getElementById("autoStatus");
+  const autoProgressFillEl = document.getElementById("autoProgressFill");
+  const autoKeyListEl = document.getElementById("autoKeyList");
+  const toastEl = document.getElementById("toast");
+
+  let autoInterval = null;    // ticks the bound key/mouse auto-click slots
+  let allCapsInterval = null; // ticks the ALL CAPS everything-at-once burst
+  let pendingSlot = null;     // index of the slot currently being chosen, or null
+
+  // tiers of type "keys" (0-2): a rate + a number of pickable key/mouse slots.
+  // the last tier is type "allcaps": no picks, it just fires everything.
+  function getUnlockedTierIndex(t){
+    let idx = -1;
+    AUTO_TIERS.forEach((tier, i)=>{ if(t >= tier.threshold) idx = i; });
+    return idx;
+  }
+  function getKeyTierIndex(t){
+    let idx = -1;
+    AUTO_TIERS.forEach((tier, i)=>{ if(tier.type === "keys" && t >= tier.threshold) idx = i; });
+    return idx;
+  }
+  // the highest-unlocked "allcaps" tier is the active one (ULTRA CAPS replaces ALL CAPS)
+  function getAllCapsTier(t){
+    let tier = null;
+    AUTO_TIERS.forEach(tr=>{ if(tr.type === "allcaps" && t >= tr.threshold) tier = tr; });
+    return tier;
+  }
+  function allCapsRateLabel(tier){
+    return tier.intervalMs < 1000 ? `${1000/tier.intervalMs}x per second` : `every ${tier.intervalMs/1000}s`;
+  }
+
+  function labelForTarget(target){
+    if(!target) return "";
+    if(target.type === "mouse") return MOUSE_LABELS[target.id] || target.id;
+    const row = LAYOUT.flat().find(k=>k[0]===target.id);
+    return row ? row[1] : target.id;
+  }
+
+  // computed silently on load — no toast for tiers already unlocked in a past session
+  let knownTierIdx = getUnlockedTierIndex(total);
+
+  let toastTimer = null;
+  function showToast(text){
+    toastEl.textContent = text;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(()=> toastEl.classList.remove("show"), 4200);
+  }
+
+  function startAutoClicker(){
+    clearInterval(autoInterval);
+    autoInterval = null;
+    const idx = getKeyTierIndex(total);
+    if(idx < 0) return;
+    const rate = AUTO_TIERS[idx].rate;
+    const bound = autoKeys.filter(Boolean);
+    if(!bound.length) return;
+    autoInterval = setInterval(()=>{
+      bound.forEach(target=>{
+        if(target.type === "mouse"){
+          const el = mouseEls[target.id];
+          if(!el) return;
+          const rect = el.getBoundingClientRect();
+          handleMousePress(target.id, rect.left + rect.width/2, rect.top + rect.height/2);
+        } else {
+          handlePress(target.id);
+        }
+      });
+    }, 1000 / rate);
+  }
+
+  function triggerAllCapsBurst(){
+    // silent presses — one "whoosh" for the whole burst beats 60+ overlapping notes
+    LAYOUT.flat().forEach(([code])=> handlePress(code, {silent:true}));
+    Object.keys(mouseEls).forEach(btn=>{
+      const el = mouseEls[btn];
+      const rect = el.getBoundingClientRect();
+      handleMousePress(btn, rect.left + rect.width/2, rect.top + rect.height/2, {silent:true});
+    });
+    playBurstSound();
+  }
+  function startAllCapsBurst(){
+    clearInterval(allCapsInterval);
+    allCapsInterval = null;
+    const tier = getAllCapsTier(total);
+    if(tier){
+      allCapsInterval = setInterval(triggerAllCapsBurst, tier.intervalMs);
+    }
+  }
+
+  function armSelection(slotIdx){
+    pendingSlot = slotIdx;
+    keyboardEl.classList.add("selecting");
+    updateAutoPanel();
+  }
+  function disarmSelection(){
+    pendingSlot = null;
+    keyboardEl.classList.remove("selecting");
+    updateAutoPanel();
+  }
+
+  function assignAutoKey(slotIdx, target){
+    const dup = autoKeys.some((t,i)=> i !== slotIdx && t && t.type === target.type && t.id === target.id);
+    if(dup){
+      playError();
+      showToast(`"${labelForTarget(target)}" is already one of your picks — choose something else`);
+      return; // stay armed so they can try again
+    }
+    autoKeys[slotIdx] = target;
+    disarmSelection();
+    startAutoClicker();
+    save();
+    playBindSound();
+    showToast(`⚡ Auto-clicker bound to "${labelForTarget(target)}"`);
+  }
+
+  function updateAutoPanel(){
+    const overallIdx = getUnlockedTierIndex(total);
+    const keyIdx = getKeyTierIndex(total);
+
+    if(overallIdx < 0){
+      const remaining = AUTO_TIERS[0].threshold - total;
+      autoStatusEl.innerHTML = `Locked — <b>${remaining.toLocaleString()}</b> clicks to unlock`;
+      autoProgressFillEl.style.width = (total / AUTO_TIERS[0].threshold) * 100 + "%";
+      autoKeyListEl.innerHTML = "";
+      return;
+    }
+
+    if(overallIdx < AUTO_TIERS.length - 1){
+      const cur = AUTO_TIERS[overallIdx].threshold, next = AUTO_TIERS[overallIdx+1].threshold;
+      autoProgressFillEl.style.width = ((total - cur) / (next - cur)) * 100 + "%";
+    } else {
+      autoProgressFillEl.style.width = "100%";
+    }
+
+    let statusHtml = "";
+    const activeAllCapsTier = getAllCapsTier(total);
+    if(activeAllCapsTier){
+      statusHtml += `🔥 <b>${activeAllCapsTier.label}</b> — everything fires ${allCapsRateLabel(activeAllCapsTier)}<br>`;
+    }
+    statusHtml += pendingSlot !== null
+      ? "Click a key or mouse button to bind it"
+      : (overallIdx < AUTO_TIERS.length - 1
+          ? `<span style="color:var(--dim);font-size:10px;">next upgrade in ${(AUTO_TIERS[overallIdx+1].threshold - total).toLocaleString()} clicks</span>`
+          : `<span style="color:var(--dim);font-size:10px;">max upgrade reached</span>`);
+    autoStatusEl.innerHTML = statusHtml;
+
+    autoKeyListEl.innerHTML = "";
+    if(keyIdx >= 0){
+      const slots = AUTO_TIERS[keyIdx].slots;
+      const rate = AUTO_TIERS[keyIdx].rate;
+      for(let s=0; s<slots; s++){
+        const target = autoKeys[s];
+        const row = document.createElement("div");
+        row.className = "autoKeyRow" + (target ? "" : " empty") + (pendingSlot === s ? " selecting" : "");
+        if(target){
+          row.innerHTML = `<span>⚡ <b>${labelForTarget(target)}</b></span><span class="rate">${rate}/s</span>`;
+        } else {
+          row.textContent = pendingSlot === s ? "Click to bind…" : "+ pick key or mouse";
+        }
+        // mousedown, not click: a click that bubbles to the global click-tracker
+        // re-renders this row before its own "click" event would ever fire
+        row.addEventListener("mousedown", ()=>{
+          if(pendingSlot === s) disarmSelection();
+          else armSelection(s);
+        });
+        autoKeyListEl.appendChild(row);
+      }
+    }
+  }
+
+  function announceTier(idx){
+    const tier = AUTO_TIERS[idx];
+    playFanfare();
+
+    if(tier.type === "allcaps"){
+      showToast(`🔥 ${tier.threshold.toLocaleString()} clicks — ${tier.label} unlocked! Every key and your mouse now auto-fire ${allCapsRateLabel(tier)}.`);
+      return;
+    }
+
+    if(idx === 0){
+      showToast(`🎉 ${tier.threshold.toLocaleString()} clicks — free Auto-Clicker unlocked (1 click/sec)! Pick a key or mouse button.`);
+    } else {
+      const prevSlots = AUTO_TIERS[idx-1].slots;
+      showToast(tier.slots > prevSlots
+        ? `🎉 ${tier.threshold.toLocaleString()} clicks — Auto-Clicker upgraded to ${tier.rate} clicks/sec, plus a 2nd pick unlocked!`
+        : `🎉 ${tier.threshold.toLocaleString()} clicks — Auto-Clicker upgraded to ${tier.rate} clicks/sec!`);
+    }
+
+    // auto-arm the first empty slot this tier grants, if any
+    for(let s=0; s<tier.slots; s++){
+      if(!autoKeys[s]){ armSelection(s); break; }
+    }
+  }
+
+  function checkAutoTierUnlocks(){
+    const idx = getUnlockedTierIndex(total);
+    if(idx > knownTierIdx){
+      for(let i = knownTierIdx + 1; i <= idx; i++) announceTier(i);
+      knownTierIdx = idx;
+      startAutoClicker();
+      startAllCapsBurst();
+      save();
+    }
+    updateAutoPanel();
+  }
+
+  // ---------- Damage upgrades (need a total AND an all-time peak CPS to unlock) ----------
+  const dmgMultiplierEl = document.getElementById("dmgMultiplier");
+  const damageListEl = document.getElementById("damageList");
+
+  function isDamageTierUnlocked(tier){
+    return total >= tier.totalReq && peakCps >= tier.cpsReq;
+  }
+  function getDamageMultiplier(){
+    let mult = 1;
+    DAMAGE_TIERS.forEach(tier=>{ if(isDamageTierUnlocked(tier)) mult += tier.bonus; });
+    return mult;
+  }
+
+  // computed silently on load — no toast for tiers already unlocked in a past session
+  let damageAnnounced = DAMAGE_TIERS.map(tier => isDamageTierUnlocked(tier));
+
+  function renderDamagePanel(){
+    dmgMultiplierEl.textContent = `×${getDamageMultiplier()} per click`;
+    damageListEl.innerHTML = "";
+    DAMAGE_TIERS.forEach(tier=>{
+      const unlocked = isDamageTierUnlocked(tier);
+      const row = document.createElement("div");
+      row.className = "dmgRow" + (unlocked ? " unlocked" : "");
+
+      const main = document.createElement("div");
+      main.className = "dmgMain";
+      main.textContent = `${unlocked ? "⚡" : "🔒"} +${tier.bonus}x damage`;
+
+      const req = document.createElement("div");
+      req.className = "dmgReq";
+      req.textContent = `${(tier.totalReq/1000).toLocaleString()}K clicks + ${tier.cpsReq}+ cps peak`;
+
+      row.appendChild(main);
+      row.appendChild(req);
+      damageListEl.appendChild(row);
+    });
+  }
+
+  function checkDamageUnlocks(){
+    let changed = false;
+    DAMAGE_TIERS.forEach((tier, i)=>{
+      if(isDamageTierUnlocked(tier) && !damageAnnounced[i]){
+        damageAnnounced[i] = true;
+        changed = true;
+        playFanfare();
+        showToast(`💥 DAMAGE UPGRADE — +${tier.bonus}x damage unlocked! (${(tier.totalReq/1000).toLocaleString()}K clicks @ ${tier.cpsReq}+ cps)`);
+      }
+    });
+    if(changed) save();
+    renderDamagePanel();
+  }
+
+  // ---------- Supply upgrades (passive bonus clicks for every N clicks you do) ----------
+  const supplyStatusEl = document.getElementById("supplyStatus");
+  const supplyProgressFillEl = document.getElementById("supplyProgressFill");
+  const supplyListEl = document.getElementById("supplyList");
+
+  function getSupplyTierIndex(t){
+    let idx = -1;
+    SUPPLY_TIERS.forEach((tier, i)=>{ if(t >= tier.threshold) idx = i; });
+    return idx;
+  }
+
+  // computed silently on load — no toast for tiers already unlocked in a past session
+  let supplyAnnounced = SUPPLY_TIERS.map(tier => total >= tier.threshold);
+
+  function renderSupplyPanel(){
+    const idx = getSupplyTierIndex(total);
+
+    if(idx < 0){
+      const remaining = SUPPLY_TIERS[0].threshold - total;
+      supplyStatusEl.innerHTML = `Locked — <b>${remaining.toLocaleString()}</b> clicks to unlock`;
+      supplyProgressFillEl.style.width = "0%";
+    } else {
+      const tier = SUPPLY_TIERS[idx];
+      supplyStatusEl.innerHTML = `+<b>${tier.bonus.toLocaleString()}</b> clicks every ${tier.per.toLocaleString()}`;
+      supplyProgressFillEl.style.width = (supplyCounter / tier.per) * 100 + "%";
+    }
+
+    supplyListEl.innerHTML = "";
+    SUPPLY_TIERS.forEach((tier, i)=>{
+      const unlocked = total >= tier.threshold;
+      const active = i === idx;
+      const row = document.createElement("div");
+      row.className = "supplyRow" + (unlocked ? " unlocked" : "") + (active ? " active" : "");
+
+      const main = document.createElement("div");
+      main.className = "supplyMain";
+      main.textContent = `${active ? "📦" : unlocked ? "✓" : "🔒"} +${tier.bonus.toLocaleString()} / ${tier.per.toLocaleString()} clicks`;
+
+      const req = document.createElement("div");
+      req.className = "supplyReq";
+      req.textContent = `${(tier.threshold/1000).toLocaleString()}K clicks to unlock`;
+
+      row.appendChild(main);
+      row.appendChild(req);
+      supplyListEl.appendChild(row);
+    });
+  }
+
+  function checkSupplyUnlocks(){
+    let changed = false;
+    SUPPLY_TIERS.forEach((tier, i)=>{
+      if(total >= tier.threshold && !supplyAnnounced[i]){
+        supplyAnnounced[i] = true;
+        changed = true;
+        playFanfare();
+        showToast(`📦 SUPPLY UPGRADE — +${tier.bonus.toLocaleString()} clicks every ${tier.per.toLocaleString()} clicks unlocked!`);
+      }
+    });
+    if(changed) save();
+    renderSupplyPanel();
+  }
+
+  function tickSupply(){
+    const idx = getSupplyTierIndex(total);
+    if(idx < 0){ renderSupplyPanel(); return; }
+
+    const tier = SUPPLY_TIERS[idx];
+    supplyCounter++;
+
+    let awarded = 0;
+    while(supplyCounter >= tier.per){
+      supplyCounter -= tier.per;
+      total += tier.bonus;
+      awarded += tier.bonus;
+    }
+
+    if(awarded > 0){
+      totalEl.textContent = total.toLocaleString();
+      bump(totalEl);
+      playCoin();
+      showToast(`📦 Supply drop +${awarded.toLocaleString()} clicks!`);
+      checkAutoTierUnlocks();
+      checkDamageUnlocks();
+    }
+
+    renderSupplyPanel();
+  }
+
+  // ---------- Golden Touch (one key, worth a flat +250 bonus per press) ----------
+  const goldenStatusEl = document.getElementById("goldenStatus");
+  const goldenRowEl = document.getElementById("goldenRow");
+
+  let pendingGolden = false;
+  // computed silently on load — no toast if already unlocked in a past session
+  let goldenAnnounced = total >= GOLDEN_THRESHOLD;
+
+  function armGolden(){
+    pendingGolden = true;
+    keyboardEl.classList.add("selecting");
+    renderGoldenPanel();
+  }
+  function disarmGolden(){
+    pendingGolden = false;
+    keyboardEl.classList.remove("selecting");
+    renderGoldenPanel();
+  }
+
+  function assignGoldenKey(code){
+    goldenKey = code;
+    disarmGolden();
+    save();
+    playBindSound();
+    showToast(`✨ Golden Touch bound to "${labelForTarget({type:"key", id:code})}" — +${GOLDEN_BONUS} per click!`);
+    renderGoldenPanel();
+  }
+
+  function renderGoldenPanel(){
+    const unlocked = total >= GOLDEN_THRESHOLD;
+    goldenRowEl.innerHTML = "";
+
+    if(!unlocked){
+      const remaining = GOLDEN_THRESHOLD - total;
+      goldenStatusEl.innerHTML = `Locked — <b>${remaining.toLocaleString()}</b> clicks to unlock`;
+      return;
+    }
+    goldenStatusEl.textContent = "";
+
+    const row = document.createElement("div");
+    row.className = "goldenRow" + (goldenKey ? " set" : " empty") + (pendingGolden ? " selecting" : "");
+    if(goldenKey){
+      row.innerHTML = `<span>✨ <b>${labelForTarget({type:"key", id:goldenKey})}</b></span><span class="rate">+${GOLDEN_BONUS}</span>`;
+    } else {
+      row.textContent = pendingGolden ? "Click a key to bind…" : "+ pick your golden key";
+    }
+    // mousedown, not click: see the comment on the auto-clicker row above
+    row.addEventListener("mousedown", ()=>{
+      if(pendingGolden) disarmGolden();
+      else armGolden();
+    });
+    goldenRowEl.appendChild(row);
+  }
+
+  function checkGoldenUnlock(){
+    if(total >= GOLDEN_THRESHOLD && !goldenAnnounced){
+      goldenAnnounced = true;
+      playFanfare();
+      showToast(`✨ ${GOLDEN_THRESHOLD.toLocaleString()} clicks — GOLDEN TOUCH unlocked! Pick your key — it's worth +${GOLDEN_BONUS} per click.`);
+      if(!goldenKey) armGolden();
+      save();
+    }
+    renderGoldenPanel();
+  }
+
+  // ---------- Diamond Bonus (total + peak CPS + every key at a minimum, 3 picks) ----------
+  const diamondStatusEl = document.getElementById("diamondStatus");
+  const diamondListEl = document.getElementById("diamondList");
+
+  let pendingDiamondSlot = null;
+
+  function isDiamondUnlocked(){
+    if(total < DIAMOND_THRESHOLD) return false;
+    if(peakCps < DIAMOND_CPS_REQ) return false;
+    return LAYOUT.flat().every(([code]) => (counts[code] || 0) >= DIAMOND_MIN_PER_KEY);
+  }
+
+  // computed silently on load — no toast if already unlocked in a past session
+  let diamondAnnounced = isDiamondUnlocked();
+
+  function armDiamond(slotIdx){
+    pendingDiamondSlot = slotIdx;
+    keyboardEl.classList.add("selecting");
+    renderDiamondPanel();
+  }
+  function disarmDiamond(){
+    pendingDiamondSlot = null;
+    keyboardEl.classList.remove("selecting");
+    renderDiamondPanel();
+  }
+
+  function assignDiamondKey(slotIdx, code){
+    const dup = diamondKeys.some((k,i)=> i !== slotIdx && k === code);
+    if(dup){
+      playError();
+      showToast(`"${labelForTarget({type:"key", id:code})}" is already a diamond key — choose another`);
+      return; // stay armed
+    }
+    diamondKeys[slotIdx] = code;
+    disarmDiamond();
+    save();
+    playBindSound();
+    showToast(`💎 Diamond bound to "${labelForTarget({type:"key", id:code})}" — +${DIAMOND_BONUS.toLocaleString()} per click!`);
+    renderDiamondPanel();
+  }
+
+  function renderDiamondPanel(){
+    const unlocked = isDiamondUnlocked();
+    diamondListEl.innerHTML = "";
+
+    if(!unlocked){
+      const keysMeeting = LAYOUT.flat().filter(([code])=>(counts[code]||0) >= DIAMOND_MIN_PER_KEY).length;
+      const totalKeys = LAYOUT.flat().length;
+      diamondStatusEl.innerHTML =
+        `Locked — need <b>${DIAMOND_THRESHOLD.toLocaleString()}</b> clicks, ` +
+        `<b>${DIAMOND_CPS_REQ}+</b> cps peak, and <b>${DIAMOND_MIN_PER_KEY.toLocaleString()}+</b> on every key ` +
+        `(${keysMeeting}/${totalKeys} there so far)`;
+      return;
+    }
+    diamondStatusEl.textContent = "";
+
+    for(let s=0; s<DIAMOND_SLOTS; s++){
+      const code = diamondKeys[s];
+      const row = document.createElement("div");
+      row.className = "diamondRow" + (code ? " set" : " empty") + (pendingDiamondSlot === s ? " selecting" : "");
+      if(code){
+        row.innerHTML = `<span>💎 <b>${labelForTarget({type:"key", id:code})}</b></span><span class="rate">+${DIAMOND_BONUS.toLocaleString()}</span>`;
+      } else {
+        row.textContent = pendingDiamondSlot === s ? "Click a key to bind…" : "+ pick diamond key";
+      }
+      // mousedown, not click: see the comment on the auto-clicker row above
+      row.addEventListener("mousedown", ()=>{
+        if(pendingDiamondSlot === s) disarmDiamond();
+        else armDiamond(s);
+      });
+      diamondListEl.appendChild(row);
+    }
+  }
+
+  function checkDiamondUnlock(){
+    if(isDiamondUnlocked() && !diamondAnnounced){
+      diamondAnnounced = true;
+      playFanfare();
+      showToast(`💎 ${DIAMOND_THRESHOLD.toLocaleString()} clicks, ${DIAMOND_CPS_REQ}+ cps, and every key maxed — DIAMOND BONUS unlocked! Pick 3 keys, each worth +${DIAMOND_BONUS.toLocaleString()} per click.`);
+      for(let s=0; s<DIAMOND_SLOTS; s++){
+        if(!diamondKeys[s]){ armDiamond(s); break; }
+      }
+      save();
+    }
+    renderDiamondPanel();
+  }
+
+  // ---------- Starter Pick (free from click #0 — one key auto-fires every 10s) ----------
+  const starterRowEl = document.getElementById("starterRow");
+  let starterInterval = null;
+  let pendingStarter = false;
+
+  function startStarterClicker(){
+    clearInterval(starterInterval);
+    starterInterval = null;
+    if(starterKey){
+      starterInterval = setInterval(()=> handlePress(starterKey), STARTER_INTERVAL_MS);
+    }
+  }
+
+  function armStarter(){
+    pendingStarter = true;
+    keyboardEl.classList.add("selecting");
+    renderStarterPanel();
+  }
+  function disarmStarter(){
+    pendingStarter = false;
+    keyboardEl.classList.remove("selecting");
+    renderStarterPanel();
+  }
+
+  function assignStarterKey(code){
+    starterKey = code;
+    disarmStarter();
+    startStarterClicker();
+    save();
+    playBindSound();
+    showToast(`⭐ Starter key bound to "${labelForTarget({type:"key", id:code})}" — 1 free click every 10s!`);
+    renderStarterPanel();
+  }
+
+  function renderStarterPanel(){
+    starterRowEl.innerHTML = "";
+    const row = document.createElement("div");
+    row.className = "autoKeyRow" + (starterKey ? "" : " empty") + (pendingStarter ? " selecting" : "");
+    if(starterKey){
+      row.innerHTML = `<span>⭐ <b>${labelForTarget({type:"key", id:starterKey})}</b></span><span class="rate">1/10s</span>`;
+    } else {
+      row.textContent = pendingStarter ? "Click a key to bind…" : "+ pick your starter key";
+    }
+    // mousedown, not click: see the comment on the auto-clicker row above
+    row.addEventListener("mousedown", ()=>{
+      if(pendingStarter) disarmStarter();
+      else armStarter();
+    });
+    starterRowEl.appendChild(row);
+  }
+
+  // resume the auto-clicker (and reflect its state) immediately on load
+  startAutoClicker();
+  startAllCapsBurst();
+  updateAutoPanel();
+  renderDamagePanel();
+  renderSupplyPanel();
+  renderGoldenPanel();
+  renderDiamondPanel();
+
+  // starter pick: free from the very start, so prompt for it immediately if not yet chosen
+  startStarterClicker();
+  renderStarterPanel();
+  if(!starterKey){
+    showToast("⭐ Pick your starter key — it's free and gets 1 click every 10 seconds, right from the start!");
+    armStarter();
+  }
+
+  window.addEventListener("keydown", (e)=>{
+    if(e.key === "Escape"){
+      closeStats();
+      closeConfirm();
+      if(pendingSlot !== null) disarmSelection();
+      if(pendingGolden) disarmGolden();
+      if(pendingDiamondSlot !== null) disarmDiamond();
+      if(pendingStarter) disarmStarter();
+    }
+  });
+
+  // CPS ticker — also drives the HUD bar meter and tracks the all-time peak
+  const cpsMeterFillEl = document.getElementById("cpsMeterFill");
+  const CPS_METER_SCALE = 15; // clicks/sec that fills the bar to 100%
+  let lastCps = 0;
+
+  setInterval(()=>{
+    const now = Date.now();
+    recentPresses = recentPresses.filter(t=> now - t <= 1000);
+    lastCps = recentPresses.length;
+    cpsEl.textContent = lastCps;
+
+    if(lastCps > peakCps){
+      peakCps = lastCps;
+      checkDamageUnlocks(); // a new peak CPS can unlock a damage tier on its own
+    }
+
+    const pct = Math.min(lastCps / CPS_METER_SCALE, 1) * 100;
+    cpsMeterFillEl.style.width = pct + "%";
+    cpsMeterFillEl.classList.toggle("hot", lastCps >= CPS_METER_SCALE * 0.66);
+  }, 200);
+
+  // autosave every 30s
+  setInterval(save, 30000);
+  window.addEventListener("beforeunload", save);
+
+  updateStats();
+})();
+</script>
+
+</body>
+</html>

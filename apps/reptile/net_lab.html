@@ -1,0 +1,79 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "reptile", "home": "/coded-hub/", "apps": [{"id": "reptile", "pad": {"left": "wasd", "right": "arrows", "buttons": [["Space", "JUMP"], ["ShiftLeft", "RUN", "hold"], ["Enter", "OK"], ["Escape", "MENU"]]}}]};</script><script src="/coded-hub/kit.js"></script><meta charset="utf-8"><title>Reptile-Seek net lab</title>
+<style>html,body{margin:0;background:#000;overflow:hidden;font:13px system-ui;color:#fff}
+#hud{position:fixed;left:8px;top:8px;z-index:9;background:rgba(0,0,0,.5);padding:6px 8px;border-radius:6px;white-space:pre;max-width:60vw}</style>
+<script type="importmap">{ "imports": { "three": "./three/three.module.js", "three/addons/": "./three/addons/" } }</script></head><body>
+<div id="hud">net lab</div>
+<script type="module">
+// Test page for net.js: a tiny fake RS (World + one local Creature + camera + renderer + food list).
+// Query: ?sp=komodo&name=Ann&cam=follow|watch&auto=host|JOINCODE
+// Hooks: window.lab = { host(name,sp), join(code,name,sp), drive(mx,mz,secs,sprint), act(kind), chat(text), eat(id), info(), events }
+import * as THREE from 'three';
+import { World } from './js/world.js';
+import { Creature } from './js/creatures.js';
+import { Net } from './js/net.js';
+const q = new URLSearchParams(location.search);
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(innerWidth, innerHeight); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.appendChild(renderer.domElement);
+const world = new World(renderer, { quality: 'low' });
+world.setQuality && world.setQuality('low');
+const scene = world.scene;
+const sp = q.get('sp') || 'lizard';
+const player = new Creature(sp, { world });
+scene.add(player.root);
+let sx = -8, sz = -22; for (let i = 0; i < 50 && !world.isFree(sx, sz, .6); i++) sx += .7;
+player.reset(sx + (q.get('dx') ? +q.get('dx') : 0), sz, 0);
+const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, .005, 900);
+// food: 12 "bugs" in a row in front of the spawn
+const food = [];
+const bugGeo = new THREE.SphereGeometry(.02, 10, 8), bugMat = new THREE.MeshStandardMaterial({ color: 0x302010 });
+for (let i = 0; i < 12; i++) { const x = sx + (i - 6) * .4, z = sz + 1.2; const m = new THREE.Mesh(bugGeo, bugMat); m.position.set(x, world.height(x, z) + .03, z); scene.add(m); food.push({ id: 'b' + i, kind: 'bug', pos: m.position, alive: true, mesh: m }); }
+const events = [];
+const RS = window.RS = { THREE, world, scene, camera, renderer, player, audio: null, food, score: 0, hp: 100, alive: true,
+  eatFood(id, byRemote) { const f = food.find(o => o.id === id); if (!f || !f.alive) return false; f.alive = false; f.mesh.visible = false; events.push({ type: 'eatFood', id, byRemote: !!byRemote }); return true; },
+  caption() { }, toast(t) { console.log('toast', t) } };
+const net = RS.net = new Net(RS);
+net.onEvent(e => { events.push(e); console.log('net event', JSON.stringify(e)); });
+let drive = { mx: 0, mz: 0, sprint: false, until: 0 }, jump = false;
+const lab = window.lab = {
+  net, events, RS,
+  supported: () => ({ ok: net.supported(), reason: net.reason }),
+  host: async (name, s) => net.host(name, s || sp),
+  join: async (code, name, s) => net.join(code, name, s || sp),
+  drive(mx, mz, secs, sprint = false) { drive = { mx, mz, sprint, until: performance.now() + secs * 1000 }; },
+  act(kind) { if (kind === 'attack') player.attack(null); else if (kind === 'special') player.special(); else if (kind === 'jump') jump = true; },
+  chat: text => net.send('chat', { text }),
+  eat(id) { if (RS.eatFood(id, false)) { RS.score++; net.send('eat', { foodId: id }); return true; } return false; },
+  info() {
+    const peers = [...net.peers.values()].map(P => ({ id: P.id, name: P.name, species: P.species, score: P.score, alive: P.alive, got: P.got,
+      pos: P.creature ? [P.creature.pos.x, P.creature.pos.y, P.creature.pos.z] : null, tgt: P.buf.length ? [P.buf.at(-1).x, P.buf.at(-1).z] : null,
+      tag: P.tag ? { shown: P.tag.style.display !== 'none', text: P.tag.textContent, tf: P.tag.style.transform } : null, tongue: !!(P.creature && P.creature.act.tongue), display: P.creature ? P.creature.act.display || 0 : 0, hiss: P.creature ? P.creature.act.hiss || 0 : 0, lunge: P.creature ? P.creature.act.lunge || 0 : 0, air: P.creature ? P.creature.air : null }));
+    return { id: net.id, code: net.code, host: net.isHost, hostId: net.hostId, connected: net.connected, me: [player.pos.x, player.pos.y, player.pos.z], box: { ...world.box }, netBox: !!world.netBox, wtime: world.time, peers, board: net.scoreboard(), food: food.filter(f => f.alive).map(f => f.id) };
+  },
+};
+const camMode = q.get('cam') || 'follow';
+let last = performance.now(), frames = 0;
+function frame() {
+  const t = performance.now(), dt = Math.min(.05, (t - last) / 1000); last = t; frames++;
+  const on = t < drive.until;
+  player.update(dt, { mx: on ? drive.mx : 0, mz: on ? drive.mz : 0, sprint: on && drive.sprint, jump });
+  jump = false;
+  net.update(dt);
+  // camera
+  let focus = player, S = player.S;
+  if (camMode === 'watch') { const P = [...net.peers.values()].find(p => p.creature && p.got); if (P) { focus = P.creature; S = Math.max(S, focus.S); } }
+  const f = focus.root.position, yaw = focus.yaw, D = focus.S * 3.2;
+  camera.position.set(f.x - Math.sin(yaw) * D * .8 + Math.cos(yaw) * D * .7, f.y + focus.S * 1.1, f.z - Math.cos(yaw) * D * .8 - Math.sin(yaw) * D * .7);
+  camera.lookAt(f.x, f.y + focus.S * .15, f.z);
+  camera.near = Math.max(.002, focus.S * .02); camera.updateProjectionMatrix();
+  world.update(dt, player.pos, camera, S);
+  renderer.render(scene, camera);
+  if (frames % 15 === 0) document.getElementById('hud').textContent = `${net.connected ? (net.isHost ? 'HOST ' : 'CLIENT ') + net.code : 'offline'}  me=${net.id}  peers=${net.peers.size}  box=${world.box.target.toFixed(1)} st${world.box.stage}\n` + events.filter(e => e.type === 'chat').slice(-3).map(e => `${e.name}: ${e.data.text}`).join('\n');
+}
+setInterval(frame, 1000 / 60);   // not rAF: keeps running in background test pages
+const auto = q.get('auto');
+if (auto === 'host') lab.host(q.get('name') || 'Host').then(c => console.log('code', c));
+else if (auto) lab.join(auto, q.get('name') || 'Guest').then(c => console.log('joined', c));
+window.ready = true;
+</script></body></html>

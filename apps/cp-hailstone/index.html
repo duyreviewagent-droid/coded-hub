@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-hailstone", "home": "/coded-hub/", "apps": [{"id": "cp-hailstone", "pad": null}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Hailstone</title>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #000; }
+  body { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+         -webkit-tap-highlight-color: transparent; overscroll-behavior: none; color: #fff;
+         font-family: "Avenir Next", "AvenirNext-DemiBold", Avenir, "Segoe UI", Helvetica, Arial, sans-serif; font-weight: 600; }
+  canvas#c { display: block; position: fixed; left: 0; top: 0; width: 100%; height: 100%; touch-action: none; }
+  #vignette { position: fixed; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(0,0,0,0.38) 100%); }
+  .sh { text-shadow: 1.5px 1.5px 0 rgba(0,0,0,0.55); }
+  #hud { position: fixed; inset: 0; pointer-events: none; }
+  body.hudhidden #hud { display: none; }
+  #tl { position: absolute; left: 26px; top: 18px; }
+  #title { font-size: 22px; font-weight: 800; letter-spacing: 0.5px; }
+  .rule { font-size: 12px; font-weight: 400; color: #d9d9d9; margin-top: 2px; }
+  .lbl { font-size: 11px; color: #bfbfbf; margin-top: 16px; }
+  #seed { font-size: 44px; font-weight: 800; line-height: 46px; margin-left: -2px; pointer-events: auto; }
+  #seedInfo { font-size: 13px; font-weight: 400; color: #e6e6e6; margin-top: 4px; }
+  #tr { position: absolute; right: 26px; top: 20px; text-align: right; font-size: 14px; line-height: 21px; }
+  #s_flags { font-size: 13px; font-weight: 800; color: rgb(255,191,77); }
+  #bottom { position: absolute; left: 50%; bottom: 46px; transform: translateX(-50%); width: 548px; height: 154px; }
+  #graphbox { position: absolute; inset: 0; background: rgba(0,0,0,0.38); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; }
+  #graph { position: absolute; left: 0; top: 0; }
+  #graphTitle { position: absolute; left: 14px; top: 8px; font-size: 13px; }
+  #graphNow { position: absolute; right: 14px; top: 8px; font-size: 13px; font-family: Menlo, "Courier New", monospace; font-weight: 700; color: rgb(255,204,102); }
+  #hint { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); white-space: nowrap; font-size: 12px; font-weight: 400; color: #d9d9d9; }
+  #feed { position: absolute; left: 26px; bottom: 32px; display: flex; flex-direction: column-reverse; font-family: Menlo, monospace; font-weight: 700; font-size: 13px; line-height: 19px; }
+  body.narrow #feed { display: none; }
+  body.touch #feed { bottom: 164px; }
+  #toast { position: absolute; left: 0; right: 0; top: 28%; text-align: center; opacity: 0; }
+  #toastMain { font-size: 30px; font-weight: 800; }
+  #toastSub { font-size: 16px; color: #ebebeb; margin-top: 8px; padding: 0 140px; }
+  #saved { position: absolute; right: 26px; bottom: 18px; font-size: 14px; font-weight: 800; color: rgb(128,255,153); opacity: 0; }
+  #help { position: fixed; left: 50%; top: 50%; width: 640px; transform: translate(-50%, -50%); background: rgba(10,10,10,0.86);
+          border: 1px solid rgba(255,255,255,0.18); border-radius: 14px; padding: 22px 34px 18px; box-sizing: border-box; display: none; z-index: 5; }
+  #help h2 { margin: 0 0 14px; text-align: center; font-size: 20px; font-weight: 800; }
+  .hp { font-size: 14px; font-weight: 400; color: #ebebeb; line-height: 23px; }
+  .keys { border-collapse: collapse; font-family: Menlo, "Courier New", monospace; font-size: 12px; color: #ebebeb; width: 100%; }
+  .keys td { padding: 3px 6px 3px 0; white-space: nowrap; }
+  .keys td.k { color: rgb(255,214,120); }
+  .legend { display: flex; justify-content: space-between; margin-top: 16px; }
+  .lg { text-align: center; font-size: 10px; font-weight: 400; width: 56px; }
+  .dot { width: 22px; height: 22px; border-radius: 50%; margin: 0 auto 4px; border: 1px solid rgba(255,255,255,0.4); }
+  .tapclose { text-align: center; color: #999; font-size: 12px; margin-top: 8px; }
+  #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #0d0f16; font-size: 22px; font-weight: 800; letter-spacing: 3px; z-index: 20; }
+
+  /* touch controls */
+  #controls { display: none; }
+  body.touch #controls { display: block; }
+  .btn { position: absolute; pointer-events: auto; display: flex; align-items: center; justify-content: center; box-sizing: border-box;
+         background: rgba(12,14,20,0.62); border: 1px solid rgba(255,255,255,0.22); border-radius: 12px; color: #fff;
+         font-size: 14px; font-weight: 800; letter-spacing: 0.5px; touch-action: none; }
+  .btn.on { background: rgba(255,170,40,0.55); border-color: rgba(255,210,120,0.8); }
+  .btn:active, .btn.pressed { background: rgba(255,255,255,0.3); }
+  #seedpad { position: absolute; left: 18px; bottom: 22px; width: 258px; height: 124px; }
+  .op { font-family: Helvetica, Arial, sans-serif; font-weight: 700; font-size: 1.25em; margin-right: 1px; }
+  #seedpad .btn { width: 78px; height: 56px; font-size: 17px; }
+  #toolbar { position: absolute; right: 16px; top: 186px; width: 70px; }
+  #toolbar .btn { position: relative; width: 70px; height: 42px; margin-bottom: 7px; font-size: 12px; }
+  #dropbtn { right: 22px; bottom: 22px; width: 132px; height: 132px; border-radius: 50%; font-size: 26px;
+             background: radial-gradient(circle at 40% 35%, rgba(255,205,70,0.95), rgba(220,140,20,0.92)); border: 2px solid rgba(255,240,190,0.9); color: #2a1a00; }
+  #dropbtn small { display: block; font-size: 11px; font-weight: 700; }
+  #drop5 { right: 166px; bottom: 30px; width: 62px; height: 52px; font-size: 16px; }
+  #letgo { left: 50%; bottom: 212px; transform: translateX(-50%); width: 150px; height: 40px; border-radius: 20px; display: none; }
+  #keypad { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 330px; background: rgba(10,12,18,0.94);
+            border: 1px solid rgba(255,255,255,0.2); border-radius: 16px; padding: 16px; box-sizing: border-box; display: none; z-index: 10; pointer-events: auto; }
+  #kpdisp { font-size: 40px; font-weight: 800; text-align: right; padding: 6px 10px; background: rgba(255,255,255,0.06); border-radius: 10px; margin-bottom: 12px; min-height: 50px; color: rgb(255,217,115); }
+  #kpgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  #kpgrid .btn { position: relative; height: 58px; font-size: 24px; }
+  #kpgrid .btn.wide { font-size: 15px; }
+</style>
+<script type="importmap">{ "imports": { "three": "./three/three.module.js" } }</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="vignette"></div>
+<div id="hud">
+  <div id="tl" class="sh">
+    <div id="title">HAILSTONE</div>
+    <div class="rule">n → n/2 if even &nbsp;·&nbsp; n → 3n+1 if odd &nbsp;·&nbsp; every bounce spawns the next number</div>
+    <div class="lbl">NEXT SEED</div>
+    <div id="seed">27</div>
+    <div id="seedInfo"></div>
+  </div>
+  <div id="tr" class="sh">
+    <div id="s_balls"></div><div id="s_running"></div><div id="s_longest"></div><div id="s_highest"></div><div id="s_spawned"></div><div id="s_flags"></div>
+  </div>
+  <div id="bottom">
+    <div id="graphbox"></div>
+    <canvas id="graph"></canvas>
+    <div id="graphTitle" class="sh"></div>
+    <div id="graphNow" class="sh"></div>
+  </div>
+  <div id="hint" class="sh"></div>
+  <div id="feed" class="sh"></div>
+  <div id="toast" class="sh"><div id="toastMain"></div><div id="toastSub"></div></div>
+  <div id="saved">SAVED</div>
+</div>
+<div id="help"><h2>HOW THE MACHINE WORKS</h2><div id="helpbody"></div></div>
+<div id="controls">
+  <div id="seedpad">
+    <div class="btn" data-act="minus" style="left:0;top:0">−1</div>
+    <div class="btn" data-act="plus" style="left:90px;top:0">+1</div>
+    <div class="btn" data-act="random" style="left:180px;top:0">RND</div>
+    <div class="btn" data-act="half" style="left:0;top:68px"><span class="op">÷</span>2</div>
+    <div class="btn" data-act="double" style="left:90px;top:68px"><span class="op">×</span>2</div>
+    <div class="btn" data-act="keypad" style="left:180px;top:68px">123</div>
+  </div>
+  <div id="toolbar">
+    <div class="btn" data-act="auto" id="b_auto">AUTO</div>
+    <div class="btn" data-act="slow" id="b_slow">SLOW</div>
+    <div class="btn" data-act="cine" id="b_cine">CINE</div>
+    <div class="btn" data-act="music" id="b_music">MUSIC</div>
+    <div class="btn" data-act="voldown">VOL −</div>
+    <div class="btn" data-act="volup">VOL +</div>
+    <div class="btn" data-act="clear">CLEAR</div>
+    <div class="btn" data-act="hud" id="b_hud">HUD</div>
+    <div class="btn" data-act="help">HELP</div>
+  </div>
+  <div class="btn" id="drop5" data-act="drop5">×5</div>
+  <div class="btn" id="dropbtn" data-act="drop"><div style="text-align:center">DROP<small id="dropseed">27</small></div></div>
+  <div class="btn" id="letgo" data-act="letgo">LET GO</div>
+</div>
+<div id="keypad">
+  <div id="kpdisp"></div>
+  <div id="kpgrid">
+    <div class="btn" data-k="7">7</div><div class="btn" data-k="8">8</div><div class="btn" data-k="9">9</div>
+    <div class="btn" data-k="4">4</div><div class="btn" data-k="5">5</div><div class="btn" data-k="6">6</div>
+    <div class="btn" data-k="1">1</div><div class="btn" data-k="2">2</div><div class="btn" data-k="3">3</div>
+    <div class="btn" data-k="back">⌫</div><div class="btn" data-k="0">0</div><div class="btn wide" data-k="ok">SET</div>
+    <div class="btn wide" data-k="cancel">CANCEL</div><div class="btn wide" data-k="clear">CLR</div><div class="btn wide" data-k="drop" style="background:rgba(230,150,30,0.8)">DROP</div>
+  </div>
+</div>
+<div id="loading">HAILSTONE</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

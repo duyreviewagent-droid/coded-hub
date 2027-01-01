@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-shared-audio", "home": "/coded-hub/", "apps": [{"id": "cp-shared-audio", "pad": null}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guitar Song Demo</title>
+<style>
+  :root{
+    --bg:#0b0d14; --panel:#151827; --border:#333955;
+    --text:#e8ebf5; --dim:#8890ab; --accent:#7dd3fc; --accent2:#f472b6; --gold:#facc15;
+  }
+  *{ box-sizing:border-box; }
+  body{
+    margin:0; min-height:100vh;
+    background:radial-gradient(circle at 30% 20%, #171b2c 0%, var(--bg) 60%);
+    color:var(--text); font-family:system-ui,-apple-system,sans-serif;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:22px; padding:32px 16px;
+  }
+  h1{ font-size:13px; letter-spacing:4px; color:var(--dim); font-weight:600; margin:0; }
+
+  /* -------- guitar profile illustration -------- */
+  /* the transform lives on this plain wrapper, not directly on a filtered
+     element — animating transform + filter on the same element makes some
+     browsers rasterize a drop-shadow once and leave it behind as the element
+     moves, reading as a static smudge. keeping them on separate elements avoids that. */
+  #guitarWrap{ position:relative; width:130px; height:300px; }
+  /* traces a square path once per measure (16 steps × 420ms = 6.72s) while playing */
+  /* only the guitar moves — the square outline stays put as a fixed frame */
+  #guitarWrap.playing #guitar{ animation:guitarSquare 6.72s linear infinite; }
+  @keyframes guitarSquare{
+    0%   { transform:translate(0px,   0px); }
+    25%  { transform:translate(26px,  0px); }
+    50%  { transform:translate(26px, 26px); }
+    75%  { transform:translate(0px,  26px); }
+    100% { transform:translate(0px,   0px); }
+  }
+  /* the white square backdrop, bigger than the guitar, riding along behind it */
+  #guitarSquare{
+    position:absolute;
+    top:50%; left:50%;
+    width:320px; height:320px;
+    background:none;
+    border:3px solid #ffffff;
+    transform:translate(-50%,-50%);
+    z-index:0;
+  }
+  #guitar{ position:relative; z-index:1; display:block; }
+  #guitarWrap.playing .string{ animation:strum 0.42s ease-in-out infinite; }
+  .string:nth-child(2){ animation-delay:.02s !important; }
+  .string:nth-child(3){ animation-delay:.04s !important; }
+  .string:nth-child(4){ animation-delay:.06s !important; }
+  .string:nth-child(5){ animation-delay:.08s !important; }
+  .string:nth-child(6){ animation-delay:.1s !important; }
+  @keyframes strum{
+    0%{ opacity:.5; } 30%{ opacity:1; } 100%{ opacity:.5; }
+  }
+
+  /* -------- play button -------- */
+  #btn{
+    font-size:15px; font-weight:700; letter-spacing:1px;
+    padding:14px 28px; border-radius:12px;
+    border:1px solid var(--border); background:var(--panel); color:var(--text);
+    cursor:pointer;
+  }
+  #btn:hover{ border-color:var(--accent); }
+  #btn.playing{ border-color:var(--accent2); color:var(--accent2); }
+
+  /* -------- scrollable song timeline -------- */
+  #timelineWrap{ width:min(700px, 92vw); }
+  #timelineLabel{ font-size:10px; letter-spacing:3px; color:var(--dim); margin-bottom:8px; text-align:center; }
+  #timeline{
+    display:flex; gap:8px; overflow-x:auto; padding:6px 4px 14px;
+    scroll-snap-type:x proximity;
+  }
+  #timeline::-webkit-scrollbar{ height:6px; }
+  #timeline::-webkit-scrollbar-thumb{ background:var(--border); border-radius:3px; }
+  .step{
+    flex:0 0 auto; width:58px;
+    background:var(--panel); border:1px solid var(--border); border-radius:10px;
+    padding:8px 6px; text-align:center; cursor:pointer; scroll-snap-align:center;
+    transition:border-color .15s ease, transform .15s ease, box-shadow .15s ease;
+  }
+  .step:hover{ border-color:var(--accent); }
+  .step.active{
+    border-color:var(--gold); transform:translateY(-4px);
+    box-shadow:0 0 16px rgba(250,204,21,0.45);
+  }
+  .step .chord{ font-size:9px; font-weight:800; color:var(--gold); min-height:11px; }
+  .step .idx{ font-size:9px; color:var(--dim); margin-bottom:4px; }
+  .step .icons{ font-size:13px; line-height:1.5; letter-spacing:1px; }
+  .step .icons .on{ color:var(--accent); }
+  .step .icons .off{ color:var(--border); }
+  .step .sax{ color:var(--accent2); }
+
+  #legend{
+    display:flex; gap:16px; flex-wrap:wrap; justify-content:center;
+    font-size:11px; color:var(--dim); margin-top:4px;
+  }
+  #legend b{ color:var(--text); }
+</style>
+</head>
+<body>
+
+  <h1>GUITAR SONG DEMO</h1>
+
+  <div id="guitarWrap">
+  <div id="guitarSquare"></div>
+  <svg id="guitar" width="130" height="300" viewBox="0 0 160 340">
+    <!-- headstock -->
+    <path d="M56,0 L104,0 L112,28 L48,28 Z" fill="#2a1c10" stroke="#160d06" stroke-width="2"/>
+    <circle cx="58" cy="9" r="4" fill="#c9c9c9"/>
+    <circle cx="58" cy="20" r="4" fill="#c9c9c9"/>
+    <circle cx="102" cy="9" r="4" fill="#c9c9c9"/>
+    <circle cx="102" cy="20" r="4" fill="#c9c9c9"/>
+    <!-- neck -->
+    <rect x="68" y="26" width="24" height="128" fill="#3a2a1a" stroke="#20140a" stroke-width="2"/>
+    <g stroke="#5a4128" stroke-width="1.5">
+      <line x1="68" y1="46"  x2="92" y2="46"/>
+      <line x1="68" y1="66"  x2="92" y2="66"/>
+      <line x1="68" y1="86"  x2="92" y2="86"/>
+      <line x1="68" y1="106" x2="92" y2="106"/>
+      <line x1="68" y1="126" x2="92" y2="126"/>
+      <line x1="68" y1="146" x2="92" y2="146"/>
+    </g>
+    <!-- body -->
+    <path d="M80,150 C50,150 25,175 25,205 C25,225 35,240 45,248
+             C30,258 20,275 20,300 C20,325 45,345 80,345
+             C115,345 140,325 140,300 C140,275 130,258 115,248
+             C125,240 135,225 135,205 C135,175 110,150 80,150 Z"
+          fill="#8a5a2e" stroke="#4a2f18" stroke-width="3" transform="translate(0,-15)"/>
+    <circle cx="80" cy="240" r="19" fill="#160d06" stroke="#4a2f18" stroke-width="3"/>
+    <rect x="63" y="278" width="34" height="9" rx="3" fill="#20140a"/>
+    <!-- strings -->
+    <g class="strings">
+      <line class="string" x1="70" y1="2" x2="70" y2="282" stroke="#e8ebf5" stroke-width="1"/>
+      <line class="string" x1="74.4" y1="2" x2="74.4" y2="282" stroke="#e8ebf5" stroke-width="1"/>
+      <line class="string" x1="78.8" y1="2" x2="78.8" y2="282" stroke="#e8ebf5" stroke-width="1"/>
+      <line class="string" x1="83.2" y1="2" x2="83.2" y2="282" stroke="#e8ebf5" stroke-width="1"/>
+      <line class="string" x1="87.6" y1="2" x2="87.6" y2="282" stroke="#e8ebf5" stroke-width="1"/>
+      <line class="string" x1="92"   y1="2" x2="92"   y2="282" stroke="#e8ebf5" stroke-width="1"/>
+    </g>
+  </svg>
+  </div>
+
+  <button id="btn">▶ Play the song</button>
+
+  <div id="timelineWrap">
+    <div id="timelineLabel">SCROLL THROUGH THE SONG — click a step to jump there</div>
+    <div id="timeline"></div>
+    <div id="legend">
+      <span><b class="on-dot">●</b> kick</span>
+      <span><b>■</b> snare</span>
+      <span><b>·</b> hat</span>
+      <span><b>♪</b> piano chord</span>
+      <span><b style="color:#f472b6">🎷</b> sax</span>
+    </div>
+  </div>
+
+  <script src="guitar-song.js"></script>
+  <script>
+    const btn = document.getElementById("btn");
+    const guitarEl = document.getElementById("guitarWrap");
+    const timelineEl = document.getElementById("timeline");
+
+    function reflectPlaying(playing){
+      btn.textContent = playing ? "⏸ Stop" : "▶ Play the song";
+      btn.classList.toggle("playing", playing);
+      guitarEl.classList.toggle("playing", playing);
+    }
+
+    btn.addEventListener("click", ()=> reflectPlaying(Song.toggle()));
+
+    // build the scrollable timeline from the song's own data — no duplication
+    const pattern = Song.getPattern();
+    const cells = [];
+    for(let i=0; i<pattern.stepCount; i++){
+      const beat = pattern.drums[i] || {};
+      const sax = pattern.sax[i];
+      const isChordStart = i % 4 === 0;
+
+      const cell = document.createElement("div");
+      cell.className = "step";
+      cell.innerHTML = `
+        <div class="chord">${isChordStart ? pattern.chordNames[i/4] : ""}</div>
+        <div class="idx">${i+1}</div>
+        <div class="icons">
+          <span class="${beat.kick ? "on" : "off"}">●</span>
+          <span class="${beat.snare ? "on" : "off"}">■</span>
+          <span class="${beat.hat ? "on" : "off"}">·</span>
+          ${isChordStart ? '<span class="on">♪</span>' : '<span class="off">♪</span>'}
+          <span class="sax" style="opacity:${sax ? 1 : .15}">🎷</span>
+        </div>
+      `;
+      cell.addEventListener("click", ()=>{
+        Song.seekTo(i);
+        highlightStep(i);
+      });
+      timelineEl.appendChild(cell);
+      cells.push(cell);
+    }
+
+    function highlightStep(i){
+      cells.forEach((c,idx)=> c.classList.toggle("active", idx === i));
+      const active = cells[i];
+      if(active) active.scrollIntoView({ behavior:"smooth", inline:"center", block:"nearest" });
+    }
+
+    Song.onStep(highlightStep);
+    highlightStep(0);
+  </script>
+</body>
+</html>

@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-minigames", "home": "/coded-hub/", "apps": [{"id": "cp-minigames", "pad": {"left": "arrows", "buttons": [["Space", "SPACE"], ["ShiftLeft", "SHIFT", "hold"], ["Enter", "OK"]]}}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Gemstones Trivia</title>
+<style>
+:root{
+  --bg-1:#0e0a18; --bg-2:#180f28;
+  --panel:rgba(255,255,255,0.05); --panel-border:rgba(255,255,255,0.09);
+  --text:#eef1ff; --sub:#b0a3d8;
+  --accent:#e070ff; --accent2:#70f0e0;
+  --good:#4ade80; --bad:#f87171; --gold:#fbbf24;
+  --shadow:0 10px 30px rgba(0,0,0,0.45);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  margin:0; font-family:'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  background:
+    radial-gradient(circle at 15% 0%, #3a1a58 0%, transparent 45%),
+    radial-gradient(circle at 85% 100%, #123a48 0%, transparent 45%),
+    linear-gradient(180deg, var(--bg-1), var(--bg-2));
+  color:var(--text); overflow:hidden; height:100vh; display:flex; flex-direction:column; user-select:none;
+}
+#app{ display:flex; flex-direction:column; height:100%; max-width:900px; margin:0 auto; width:100%; position:relative; }
+#topbar{ display:flex; align-items:center; gap:10px; padding:12px 14px; background:linear-gradient(180deg, rgba(255,255,255,0.04), transparent); border-bottom:1px solid var(--panel-border); flex-shrink:0; position:relative; z-index:20; }
+#titleText{ font-size:15px; font-weight:800; letter-spacing:3px; margin:0; flex:1; text-align:center; background:linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.iconBtn{ background:var(--panel); border:1px solid var(--panel-border); color:var(--text); width:36px;height:36px; border-radius:10px; font-size:16px; display:flex;align-items:center;justify-content:center; cursor:pointer; text-decoration:none; flex-shrink:0; transition:transform .12s ease; }
+.iconBtn:active{ transform:scale(0.9); }
+.iconBtn.muted{ opacity:0.4; }
+#saveFlash{ position:absolute; top:52px; right:14px; background:rgba(74,222,128,0.15); border:1px solid rgba(74,222,128,0.4); color:var(--good); font-size:11px; font-weight:700; letter-spacing:1px; padding:4px 10px; border-radius:20px; opacity:0; pointer-events:none; transform:translateY(-6px); transition:opacity .3s ease, transform .3s ease; z-index:30; }
+#saveFlash.show{ opacity:1; transform:translateY(0); }
+main{ flex:1; position:relative; padding:16px; overflow-y:auto; display:flex; flex-direction:column; min-height:0; }
+.hud{ display:flex; justify-content:space-between; align-items:center; padding:4px 4px 14px; font-size:13px; color:var(--sub); flex-wrap:wrap; gap:8px; }
+.hud .stat{ background:var(--panel); border:1px solid var(--panel-border); padding:6px 12px; border-radius:10px; }
+.hud .stat b{ color:var(--text); font-size:15px; }
+.stage{ flex:1; position:relative; border-radius:20px; border:1px solid var(--panel-border); background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.15)); overflow:hidden; box-shadow:inset 0 0 40px rgba(0,0,0,0.3); min-height:280px; }
+.overlay{ position:absolute; inset:0; background:rgba(6,8,18,0.72); backdrop-filter:blur(4px); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; padding:20px; z-index:15; }
+.overlay.hidden{ display:none; }
+.overlay h2{ margin:0; font-size:22px; }
+.overlay p{ margin:0; color:var(--sub); font-size:13px; max-width:340px; }
+.overlay .bigScore{ font-size:40px; font-weight:800; color:var(--gold); margin:4px 0; text-shadow:0 0 20px rgba(251,191,36,0.4); }
+.btn{ background:linear-gradient(135deg, var(--accent), var(--accent2)); color:#0a0e1c; border:none; font-weight:800; font-size:14px; padding:12px 26px; border-radius:14px; cursor:pointer; box-shadow:0 6px 18px rgba(94,231,255,0.25); transition:transform .12s ease; letter-spacing:.4px; }
+.btn:active{ transform:scale(0.95); }
+.btn.secondary{ background:var(--panel); color:var(--text); border:1px solid var(--panel-border); box-shadow:none; }
+.particle{ position:absolute; width:6px; height:6px; border-radius:50%; pointer-events:none; }
+::-webkit-scrollbar{ width:0; height:0; }
+input, textarea, select { font-size:16px; }
+button, a, .btn, .iconBtn { touch-action: manipulation; }
+#topbar { padding-top: calc(12px + env(safe-area-inset-top)); }
+#app { padding-bottom: env(safe-area-inset-bottom); }
+@media (max-width:480px){
+  .overlay h2{ font-size:19px; }
+  .overlay .bigScore{ font-size:32px; }
+  .btn{ padding:13px 22px; font-size:14px; }
+}
+
+/* gemstones-specific: faceted shimmer sweep */
+.stage::before{
+  content:''; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(115deg, transparent 20%, rgba(255,255,255,0.10) 35%, transparent 50%);
+  background-size:250% 250%;
+  animation:shimmerSweep 5s ease-in-out infinite;
+}
+@keyframes shimmerSweep{ 0%{ background-position:0% 0%; } 100%{ background-position:100% 100%; } }
+#quizArea{ display:flex; flex-direction:column; height:100%; padding:6px; gap:14px; position:relative; z-index:1; }
+#catBadge{ align-self:flex-start; background:rgba(224,112,255,0.15); border:1px solid rgba(224,112,255,0.4); color:var(--accent); font-size:11px; font-weight:700; letter-spacing:1px; padding:4px 10px; border-radius:20px; text-transform:uppercase; }
+#timerBarWrap{ height:8px; background:rgba(255,255,255,0.08); border-radius:10px; overflow:hidden; flex-shrink:0; }
+#timerBar{ height:100%; width:100%; background:linear-gradient(90deg, var(--accent), var(--accent2)); border-radius:10px; transition:width 0.1s linear; }
+#questionText{ font-size:19px; font-weight:700; line-height:1.4; margin:0; }
+#choicesGrid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:auto; }
+@media (max-width:480px){ #choicesGrid{ grid-template-columns:1fr; } }
+.choiceBtn{
+  background:var(--panel); border:1px solid var(--panel-border); color:var(--text);
+  font-size:14px; font-weight:600; padding:14px 12px; cursor:pointer;
+  text-align:left; transition:transform .1s ease, background .2s ease, border-color .2s ease;
+  min-height:44px; touch-action:manipulation;
+  clip-path:polygon(6% 0%, 100% 0%, 100% 82%, 94% 100%, 0% 100%, 0% 18%);
+}
+.choiceBtn:active{ transform:scale(0.97); }
+.choiceBtn.correct{ background:rgba(74,222,128,0.25); border-color:var(--good); color:#eafff0; }
+.choiceBtn.wrong{ background:rgba(248,113,113,0.25); border-color:var(--bad); color:#fff0f0; }
+.choiceBtn.disabledChoice{ pointer-events:none; opacity:0.6; }
+.choiceBtn.correct, .choiceBtn.wrong{ opacity:1; }
+#feedbackPop{ position:absolute; top:14px; right:14px; font-weight:800; font-size:15px; padding:6px 12px; border-radius:10px; opacity:0; pointer-events:none; z-index:25; transition:opacity .2s ease, transform .2s ease; }
+#feedbackPop.show{ opacity:1; }
+.shakeStage{ animation:shakeAnim 0.35s ease; }
+@keyframes shakeAnim{ 10%,90%{transform:translateX(-2px);} 20%,80%{transform:translateX(4px);} 30%,50%,70%{transform:translateX(-8px);} 40%,60%{transform:translateX(8px);} }
+#streakBadge{ position:absolute; top:14px; left:14px; background:rgba(112,240,224,0.18); border:1px solid rgba(112,240,224,0.5); color:var(--accent2); font-size:11px; font-weight:800; padding:4px 10px; border-radius:20px; z-index:25; opacity:0; transition:opacity .25s ease, transform .25s ease; transform:translateY(-4px); }
+#streakBadge.show{ opacity:1; transform:translateY(0); }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <a class="iconBtn" href="../index.html" aria-label="Back to Minigames">←</a>
+    <h1 id="titleText">GEMSTONES TRIVIA</h1>
+    <button id="musicBtn" class="iconBtn" aria-label="Toggle music">🎵</button>
+    <button id="sfxBtn" class="iconBtn" aria-label="Toggle sound effects">🔊</button>
+    <div id="saveFlash">SAVED</div>
+  </header>
+  <main>
+    <div class="hud">
+      <div class="stat">Question <b id="qNumStat">1</b>/<b id="qTotalStat">15</b></div>
+      <div class="stat">Carats <b id="scoreStat">0</b></div>
+      <div class="stat">Best <b id="bestStat">0</b></div>
+    </div>
+    <div class="stage" id="stage">
+      <div id="quizArea">
+        <div id="catBadge">💎 Types</div>
+        <div id="timerBarWrap"><div id="timerBar"></div></div>
+        <p id="questionText">Question text goes here?</p>
+        <div id="choicesGrid"></div>
+      </div>
+      <div id="feedbackPop"></div>
+      <div id="streakBadge">🔥 Streak x2</div>
+
+      <div class="overlay" id="startOverlay">
+        <h2>💎 Gemstones Trivia</h2>
+        <p>Dig into 15 multiple-choice questions about gemstone types, formation, properties, history and famous stones. Answer fast for a speed bonus! You have 12 seconds per question.</p>
+        <p id="bestStartText">Best score: 0</p>
+        <button class="btn" id="startBtn">Start Mining</button>
+      </div>
+      <div class="overlay hidden" id="overOverlay">
+        <h2 id="overTitle">Vault Complete!</h2>
+        <div class="bigScore" id="finalScore">0</div>
+        <p id="bestText">Best: 0</p>
+        <button class="btn" id="retryBtn">Play Again</button>
+        <a class="btn secondary" href="../index.html">Home</a>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+// ===== Shared Audio Engine =====
+const Audio1 = (function(){
+  let ctx = null, master, musicGain, sfxGain;
+  let musicMuted = false, sfxMuted = false;
+  let musicVol = 0.3, sfxVol = 0.6;
+  let musicPlaying = false;
+  let schedulerTimer = null;
+  let nextStepTime = 0, stepCounter = 0;
+  const stepDur = 60 / 100 / 4;
+
+  const chords = [
+    { root: 220.00, notes: [220.00, 261.63, 329.63] },
+    { root: 174.61, notes: [174.61, 220.00, 261.63] },
+    { root: 261.63, notes: [261.63, 329.63, 392.00] },
+    { root: 196.00, notes: [196.00, 246.94, 293.66] },
+  ];
+
+  function ensure(){
+    if(ctx) return;
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain(); master.gain.value = 1; master.connect(ctx.destination);
+    musicGain = ctx.createGain(); musicGain.gain.value = musicMuted ? 0 : musicVol; musicGain.connect(master);
+    sfxGain = ctx.createGain(); sfxGain.gain.value = sfxMuted ? 0 : sfxVol; sfxGain.connect(master);
+  }
+  function resume(){ ensure(); if(ctx.state === 'suspended') ctx.resume(); }
+
+  function playTone(when, freq, dur, type, vol, gainNode, slideTo){
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, when);
+    if(slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), when + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0005, vol), when + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    osc.connect(g); g.connect(gainNode);
+    osc.start(when); osc.stop(when + dur + 0.03);
+  }
+  function playNoise(when, dur, vol, gainNode){
+    const bufferSize = Math.floor(ctx.sampleRate * dur);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for(let i=0;i<bufferSize;i++){ data[i] = (Math.random()*2-1) * (1 - i/bufferSize); }
+    const src = ctx.createBufferSource(); src.buffer = buffer;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, when);
+    g.gain.exponentialRampToValueAtTime(0.0005, when + dur);
+    src.connect(g); g.connect(gainNode);
+    src.start(when);
+  }
+  function tone(opts){
+    ensure();
+    const when = ctx.currentTime + (opts.start || 0);
+    playTone(when, opts.freq, opts.dur !== undefined ? opts.dur : 0.15, opts.type || 'sine', opts.vol !== undefined ? opts.vol : 0.4, sfxGain, opts.slideTo);
+  }
+  function noise(opts){
+    ensure();
+    const when = ctx.currentTime + (opts.start || 0);
+    playNoise(when, opts.dur !== undefined ? opts.dur : 0.2, opts.vol !== undefined ? opts.vol : 0.4, sfxGain);
+  }
+
+  const sfx = {
+    click(){ tone({freq:700, dur:0.05, type:'square', vol:0.22}); },
+    select(){ tone({freq:340, dur:0.06, type:'sine', vol:0.22}); },
+    success(){ [523.25,659.25,783.99].forEach((f,i)=>tone({freq:f, start:i*0.08, dur:0.15, type:'triangle', vol:0.28})); },
+    fail(){ tone({freq:220, slideTo:80, dur:0.25, type:'sawtooth', vol:0.28}); },
+    win(){ [523.25,659.25,783.99,1046.5].forEach((f,i)=>tone({freq:f, start:i*0.1, dur:0.2, type:'triangle', vol:0.32})); },
+    gameOver(){ [392,329.63,261.63,196].forEach((f,i)=>tone({freq:f, start:i*0.12, dur:0.18, type:'sawtooth', vol:0.28})); },
+    countdownGo(){ tone({freq:880, dur:0.2, type:'square', vol:0.32}); },
+    tick(){ tone({freq:1000, dur:0.03, type:'square', vol:0.12}); },
+    timeout(){ tone({freq:180, slideTo:60, dur:0.3, type:'sawtooth', vol:0.3}); },
+    sparkle(){ [1400,1800,2200].forEach((f,i)=>tone({freq:f, start:i*0.04, dur:0.08, type:'sine', vol:0.18})); },
+    streak(){ [440,554.37,659.25].forEach((f,i)=>tone({freq:f, start:i*0.06, dur:0.12, type:'square', vol:0.24})); },
+  };
+
+  function scheduleStep(idx, when){
+    const barIndex = Math.floor(idx/16) % chords.length;
+    const chord = chords[barIndex];
+    const pos = idx % 16;
+    if(pos === 0) chord.notes.forEach(f => playTone(when, f, stepDur*15.2, 'sine', 0.05, musicGain));
+    if(pos === 0 || pos === 8) playTone(when, chord.root/2, stepDur*3.4, 'triangle', 0.11, musicGain);
+    if(pos % 2 === 0){
+      const arpIdx = (pos/2) % chord.notes.length;
+      playTone(when, chord.notes[arpIdx]*2, stepDur*0.85, 'triangle', 0.07, musicGain);
+    }
+  }
+  function schedulerTick(){
+    while(nextStepTime < ctx.currentTime + 0.2){
+      scheduleStep(stepCounter, nextStepTime);
+      nextStepTime += stepDur;
+      stepCounter++;
+    }
+  }
+  function startMusic(){
+    ensure(); resume();
+    if(musicPlaying) return;
+    musicPlaying = true;
+    stepCounter = 0;
+    nextStepTime = ctx.currentTime + 0.1;
+    schedulerTick();
+    schedulerTimer = setInterval(schedulerTick, 50);
+  }
+  function stopMusic(){ musicPlaying = false; if(schedulerTimer){ clearInterval(schedulerTimer); schedulerTimer = null; } }
+  function setMusicMuted(m){ musicMuted = m; if(musicGain) musicGain.gain.value = m ? 0 : musicVol; }
+  function setSfxMuted(m){ sfxMuted = m; if(sfxGain) sfxGain.gain.value = m ? 0 : sfxVol; }
+
+  return { ensure, resume, sfx, startMusic, stopMusic, setMusicMuted, setSfxMuted };
+})();
+
+let musicOn = true, sfxOn = true;
+document.getElementById('musicBtn').addEventListener('click', ()=>{
+  Audio1.resume();
+  musicOn = !musicOn;
+  Audio1.setMusicMuted(!musicOn);
+  document.getElementById('musicBtn').classList.toggle('muted', !musicOn);
+  document.getElementById('musicBtn').textContent = musicOn ? '🎵' : '🔇';
+});
+document.getElementById('sfxBtn').addEventListener('click', ()=>{
+  Audio1.resume();
+  sfxOn = !sfxOn;
+  Audio1.setSfxMuted(!sfxOn);
+  document.getElementById('sfxBtn').classList.toggle('muted', !sfxOn);
+  if(sfxOn) Audio1.sfx.click();
+});
+let musicStarted = false;
+function kickstartAudio(){
+  if(musicStarted) return;
+  musicStarted = true;
+  Audio1.resume();
+  Audio1.startMusic();
+  window.removeEventListener('pointerdown', kickstartAudio);
+  window.removeEventListener('keydown', kickstartAudio);
+}
+window.addEventListener('pointerdown', kickstartAudio, {once:true});
+window.addEventListener('keydown', kickstartAudio, {once:true});
+
+// ===== Shared Save Engine =====
+const SAVE_KEY = 'minigames-save-v1';
+function loadAll(){ try{ return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; }catch(e){ return {}; } }
+function saveField(field, value){
+  const all = loadAll();
+  all[field] = value;
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(all)); }catch(e){}
+}
+let dirty = false;
+function markDirty(){ dirty = true; }
+function flashSaved(){
+  const el = document.getElementById('saveFlash');
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), 1400);
+}
+setInterval(()=>{ if(dirty){ dirty = false; flashSaved(); } }, 30000);
+
+// ===== Particle helper =====
+function burstParticles(container, x, y, color, count){
+  count = count || 10;
+  for(let i=0;i<count;i++){
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = x+'px'; p.style.top = y+'px';
+    p.style.background = color; p.style.boxShadow = '0 0 6px '+color;
+    container.appendChild(p);
+    const angle = Math.random()*Math.PI*2;
+    const dist = 30 + Math.random()*50;
+    const dx = Math.cos(angle)*dist, dy = Math.sin(angle)*dist;
+    const dur = 400 + Math.random()*300;
+    p.animate([
+      { transform:'translate(0,0) scale(1)', opacity:1 },
+      { transform:`translate(${dx}px, ${dy}px) scale(0)`, opacity:0 }
+    ], { duration:dur, easing:'cubic-bezier(.2,.7,.3,1)' });
+    setTimeout(()=>p.remove(), dur+50);
+  }
+}
+
+// ===== Trivia game data: Gemstones =====
+const QUESTION_BANK = [
+  {cat:'Types', q:'What gemstone is famous for its deep green color and is a variety of beryl?', choices:['Emerald','Ruby','Sapphire','Topaz'], answer:0},
+  {cat:'Types', q:'What red gemstone is a variety of the mineral corundum?', choices:['Ruby','Sapphire','Garnet','Spinel'], answer:0},
+  {cat:'Types', q:'What gemstone, often blue, is also a variety of corundum like ruby?', choices:['Sapphire','Emerald','Amethyst','Topaz'], answer:0},
+  {cat:'Types', q:'What is the hardest known natural mineral, prized as a clear gemstone?', choices:['Diamond','Ruby','Quartz','Topaz'], answer:0},
+  {cat:'Types', q:'What purple variety of quartz is a popular affordable gemstone?', choices:['Amethyst','Citrine','Garnet','Peridot'], answer:0},
+  {cat:'Types', q:'What yellow to orange variety of quartz is often used as an affordable alternative to topaz?', choices:['Citrine','Amethyst','Peridot','Opal'], answer:0},
+  {cat:'Types', q:'What gemstone displays a unique play of rainbow colors within it, unlike most other gems?', choices:['Opal','Diamond','Ruby','Garnet'], answer:0},
+  {cat:'Types', q:'What deep blue gemstone, often flecked with gold-colored pyrite, was prized in ancient Egypt?', choices:['Lapis lazuli','Turquoise','Sapphire','Aquamarine'], answer:0},
+  {cat:'Types', q:'What blue-green gemstone is closely associated with Southwestern American and Native American jewelry?', choices:['Turquoise','Lapis lazuli','Jade','Aquamarine'], answer:0},
+  {cat:'Types', q:'What pale blue-green gemstone shares its name with a color and is a variety of beryl, like emerald?', choices:['Aquamarine','Sapphire','Peridot','Topaz'], answer:0},
+  {cat:'Types', q:'What green gemstone is highly valued in East Asian cultures, especially in China?', choices:['Jade','Emerald','Peridot','Malachite'], answer:0},
+  {cat:'Types', q:'What deep red gemstone shares its name with a fruit seed and comes in many colors besides red?', choices:['Garnet','Ruby','Spinel','Tourmaline'], answer:0},
+  {cat:'Formation', q:'Where do most diamonds form, requiring extremely high pressure and heat?', choices:['Deep within the Earth’s mantle','On the ocean floor','In tree resin','In river sand only'], answer:0},
+  {cat:'Formation', q:'What natural process brings diamonds from deep underground closer to the surface?', choices:['Volcanic eruptions (kimberlite pipes)','Rainfall','Wind erosion only','Ocean currents'], answer:0},
+  {cat:'Formation', q:'What term describes a mineral that has grown into a well-defined geometric shape?', choices:['Crystal','Alloy','Ore','Sediment'], answer:0},
+  {cat:'Formation', q:'What organic gemstone forms inside oysters and other mollusks, not from minerals?', choices:['Pearl','Opal','Amber','Jade'], answer:0},
+  {cat:'Formation', q:'What organic gem material is fossilized tree resin, sometimes containing trapped insects?', choices:['Amber','Pearl','Coral','Jet'], answer:0},
+  {cat:'Formation', q:'What gem material forms from the skeletons of tiny marine organisms and is often red or pink?', choices:['Coral','Pearl','Amber','Opal'], answer:0},
+  {cat:'Properties', q:'What scale is commonly used to measure the hardness of gemstones and minerals?', choices:['Mohs scale','Richter scale','Beaufort scale','Fujita scale'], answer:0},
+  {cat:'Properties', q:'What unit of weight is standard for measuring gemstones, especially diamonds?', choices:['Carat','Gram only','Ounce only','Karat is for gold purity'], answer:0},
+  {cat:'Properties', q:'What quality factor of a diamond refers to how well it reflects light, related to its cut?', choices:['Brilliance/cut quality','Color only','Clarity only','Carat weight only'], answer:0},
+  {cat:'Properties', q:'What are the "Four Cs" commonly used to grade diamond quality?', choices:['Cut, Color, Clarity, Carat','Cut, Color, Cost, Carat','Clarity, Class, Cut, Cost','Color, Class, Carat, Cut'], answer:0},
+  {cat:'Properties', q:'What optical property causes some gemstones to change color depending on the lighting?', choices:['The alexandrite effect / pleochroism','Refraction only','Cleavage','Luster only'], answer:0},
+  {cat:'Properties', q:'What term describes the way a gemstone’s surface reflects light, such as glassy or metallic?', choices:['Luster','Cleavage','Fracture','Streak'], answer:0},
+  {cat:'History', q:'Which ancient civilization was famous for using lapis lazuli and turquoise extensively in jewelry and burial masks?', choices:['Ancient Egyptians','Ancient Romans','Ancient Vikings','Ancient Aztecs'], answer:0},
+  {cat:'History', q:'What famous large blue diamond is known for its supposed curse and is housed in the Smithsonian?', choices:['The Hope Diamond','The Koh-i-Noor','The Cullinan Diamond','The Star of Africa'], answer:0},
+  {cat:'History', q:'What famous large diamond, once the largest ever found, was mined in South Africa in 1905?', choices:['The Cullinan Diamond','The Hope Diamond','The Koh-i-Noor','The Regent Diamond'], answer:0},
+  {cat:'History', q:'What ancient South Asian region is historically one of the earliest known sources of diamonds?', choices:['India','Australia','Brazil','Canada'], answer:0},
+  {cat:'History', q:'What country is currently one of the largest producers of diamonds by volume, alongside Botswana and Canada?', choices:['Russia','Brazil','Egypt','Mexico'], answer:0},
+  {cat:'Famous Stones', q:'What large famous diamond is part of the British Crown Jewels and was once the largest cut diamond in the world?', choices:['Cullinan I (the Great Star of Africa)','Hope Diamond','Koh-i-Noor','Tiffany Diamond'], answer:0},
+  {cat:'Famous Stones', q:'What legendary diamond has passed through many rulers in India, Persia and Britain and is now part of the Crown Jewels?', choices:['Koh-i-Noor','Cullinan Diamond','Hope Diamond','Regent Diamond'], answer:0},
+  {cat:'Birthstones', q:'What is the traditional birthstone for the month of April?', choices:['Diamond','Ruby','Emerald','Sapphire'], answer:0},
+  {cat:'Birthstones', q:'What is the traditional birthstone for the month of July?', choices:['Ruby','Emerald','Sapphire','Amethyst'], answer:0},
+  {cat:'Birthstones', q:'What is the traditional birthstone for the month of September?', choices:['Sapphire','Ruby','Topaz','Garnet'], answer:0},
+  {cat:'Birthstones', q:'What is the traditional birthstone for the month of May?', choices:['Emerald','Pearl','Peridot','Opal'], answer:0},
+  {cat:'Birthstones', q:'What is the traditional birthstone for the month of December?', choices:['Turquoise','Ruby','Emerald','Amethyst'], answer:0},
+  {cat:'Types', q:'What greenish-yellow gemstone is sometimes called the "evening emerald" for its glow in artificial light?', choices:['Peridot','Citrine','Topaz','Aquamarine'], answer:0},
+  {cat:'Types', q:'What multicolored gemstone can show many different colors, including pink, green and blue, within a single crystal?', choices:['Tourmaline','Garnet','Amethyst','Peridot'], answer:0},
+  {cat:'Properties', q:'What term describes how clear a gemstone is, free of visible inclusions or flaws?', choices:['Clarity','Cut','Carat','Color'], answer:0},
+  {cat:'Properties', q:'What term describes a natural flaw or tiny trapped material inside a gemstone?', choices:['Inclusion','Facet','Luster','Cleavage'], answer:0},
+  {cat:'Formation', q:'What term describes gemstones formed from extreme heat and pressure deep within the Earth, like diamonds and many others?', choices:['Formed under geological heat and pressure','Grown in a laboratory only','Created by ocean waves','Formed from volcanic ash only'], answer:0},
+  {cat:'History', q:'What ancient trade route helped spread gemstones like jade and precious stones between Asia and Europe?', choices:['The Silk Road','The Oregon Trail','The Pony Express route','The Panama Canal'], answer:0}
+];
+
+const TOTAL_QUESTIONS = 15;
+const TIME_PER_Q = 12; // seconds
+const FIELD = 'trivia_gemstones';
+
+let roundQuestions = [];
+let qIndex = 0;
+let score = 0;
+let best = loadAll()[FIELD] || 0;
+let timeLeft = TIME_PER_Q;
+let timerInterval = null;
+let answered = false;
+let questionStartTime = 0;
+let streak = 0;
+
+const stage = document.getElementById('stage');
+const catBadge = document.getElementById('catBadge');
+const timerBar = document.getElementById('timerBar');
+const questionText = document.getElementById('questionText');
+const choicesGrid = document.getElementById('choicesGrid');
+const qNumStat = document.getElementById('qNumStat');
+const qTotalStat = document.getElementById('qTotalStat');
+const scoreStat = document.getElementById('scoreStat');
+const bestStat = document.getElementById('bestStat');
+const feedbackPop = document.getElementById('feedbackPop');
+const streakBadge = document.getElementById('streakBadge');
+const startOverlay = document.getElementById('startOverlay');
+const overOverlay = document.getElementById('overOverlay');
+const finalScore = document.getElementById('finalScore');
+const bestText = document.getElementById('bestText');
+const bestStartText = document.getElementById('bestStartText');
+const overTitle = document.getElementById('overTitle');
+
+const catIcons = {
+  'Types':'💎','Formation':'⛏️','Properties':'🔬','History':'⏳','Famous Stones':'👑','Birthstones':'✨'
+};
+
+qTotalStat.textContent = TOTAL_QUESTIONS;
+bestStat.textContent = best;
+bestStartText.textContent = 'Best score: ' + best;
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function pickRound(){
+  const shuffled = shuffle(QUESTION_BANK);
+  return shuffled.slice(0, TOTAL_QUESTIONS).map(q => {
+    const correctText = q.choices[q.answer];
+    const shuffledChoices = shuffle(q.choices);
+    const newAnswer = shuffledChoices.indexOf(correctText);
+    return { cat:q.cat, q:q.q, choices:shuffledChoices, answer:newAnswer };
+  });
+}
+
+function showFeedback(text, color){
+  feedbackPop.textContent = text;
+  feedbackPop.style.color = color;
+  feedbackPop.style.background = 'rgba(0,0,0,0.3)';
+  feedbackPop.classList.add('show');
+  setTimeout(()=>feedbackPop.classList.remove('show'), 700);
+}
+
+function showStreak(){
+  if(streak >= 3){
+    streakBadge.textContent = '🔥 Streak x' + streak;
+    streakBadge.classList.add('show');
+    setTimeout(()=>streakBadge.classList.remove('show'), 1100);
+  }
+}
+
+function startTimer(){
+  clearInterval(timerInterval);
+  timeLeft = TIME_PER_Q;
+  timerBar.style.width = '100%';
+  timerBar.style.background = 'linear-gradient(90deg, var(--accent), var(--accent2))';
+  questionStartTime = Date.now();
+  timerInterval = setInterval(()=>{
+    const elapsed = (Date.now() - questionStartTime) / 1000;
+    const remain = Math.max(0, TIME_PER_Q - elapsed);
+    timeLeft = remain;
+    const pct = (remain / TIME_PER_Q) * 100;
+    timerBar.style.width = pct + '%';
+    if(pct < 30) timerBar.style.background = 'var(--bad)';
+    else if(pct < 60) timerBar.style.background = 'var(--gold)';
+    if(remain <= 0){
+      clearInterval(timerInterval);
+      if(!answered) handleTimeout();
+    }
+  }, 50);
+}
+
+function loadQuestion(){
+  answered = false;
+  const item = roundQuestions[qIndex];
+  catBadge.textContent = (catIcons[item.cat] || '💎') + ' ' + item.cat;
+  questionText.textContent = item.q;
+  qNumStat.textContent = qIndex + 1;
+  choicesGrid.innerHTML = '';
+  item.choices.forEach((choice, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'choiceBtn';
+    btn.textContent = choice;
+    btn.addEventListener('click', () => handleAnswer(idx, btn));
+    choicesGrid.appendChild(btn);
+  });
+  startTimer();
+}
+
+function handleTimeout(){
+  answered = true;
+  streak = 0;
+  Audio1.sfx.timeout();
+  stage.classList.add('shakeStage');
+  setTimeout(()=>stage.classList.remove('shakeStage'), 350);
+  const item = roundQuestions[qIndex];
+  const btns = choicesGrid.querySelectorAll('.choiceBtn');
+  btns.forEach((b, idx) => {
+    b.classList.add('disabledChoice');
+    if(idx === item.answer) b.classList.add('correct');
+  });
+  showFeedback('Time up!', 'var(--bad)');
+  setTimeout(nextQuestion, 1300);
+}
+
+function handleAnswer(idx, btnEl){
+  if(answered) return;
+  answered = true;
+  clearInterval(timerInterval);
+  const item = roundQuestions[qIndex];
+  const btns = choicesGrid.querySelectorAll('.choiceBtn');
+  btns.forEach(b => b.classList.add('disabledChoice'));
+
+  if(idx === item.answer){
+    const rect = btnEl.getBoundingClientRect();
+    const stageRect = stage.getBoundingClientRect();
+    burstParticles(stage, rect.left - stageRect.left + rect.width/2, rect.top - stageRect.top + rect.height/2, 'var(--good)', 14);
+    btnEl.classList.add('correct');
+    const speedBonus = timeLeft > TIME_PER_Q * 0.6 ? 1 : (timeLeft > TIME_PER_Q * 0.3 ? 0.5 : 0);
+    const gained = 1 + speedBonus;
+    score += gained;
+    streak++;
+    scoreStat.textContent = Math.round(score * 10) / 10;
+    if(streak >= 3){ Audio1.sfx.streak(); showStreak(); } else { Audio1.sfx.success(); }
+    showFeedback('+' + (Math.round(gained*10)/10) + (speedBonus>0 ? ' (speed bonus!)' : ''), 'var(--good)');
+  } else {
+    btnEl.classList.add('wrong');
+    btns[item.answer].classList.add('correct');
+    stage.classList.add('shakeStage');
+    setTimeout(()=>stage.classList.remove('shakeStage'), 350);
+    streak = 0;
+    Audio1.sfx.fail();
+    showFeedback('Wrong!', 'var(--bad)');
+  }
+  setTimeout(nextQuestion, 1300);
+}
+
+function nextQuestion(){
+  qIndex++;
+  if(qIndex >= roundQuestions.length){
+    endRound();
+  } else {
+    loadQuestion();
+  }
+}
+
+function endRound(){
+  clearInterval(timerInterval);
+  const finalScoreVal = Math.round(score * 10) / 10;
+  const isNewBest = finalScoreVal > best;
+  if(isNewBest){
+    best = finalScoreVal;
+    saveField(FIELD, best);
+    markDirty();
+  }
+  overTitle.textContent = isNewBest ? '🎉 New Best!' : 'Vault Complete!';
+  finalScore.textContent = finalScoreVal;
+  bestText.textContent = 'Best: ' + best;
+  bestStat.textContent = best;
+  if(finalScoreVal >= TOTAL_QUESTIONS * 0.6) Audio1.sfx.win();
+  else Audio1.sfx.gameOver();
+  overOverlay.classList.remove('hidden');
+}
+
+function startGame(){
+  Audio1.resume();
+  score = 0;
+  qIndex = 0;
+  streak = 0;
+  scoreStat.textContent = 0;
+  roundQuestions = pickRound();
+  startOverlay.classList.add('hidden');
+  overOverlay.classList.add('hidden');
+  loadQuestion();
+}
+
+document.getElementById('startBtn').addEventListener('click', () => {
+  Audio1.sfx.sparkle();
+  startGame();
+});
+document.getElementById('retryBtn').addEventListener('click', () => {
+  Audio1.sfx.click();
+  startGame();
+});
+</script>
+</body>
+</html>

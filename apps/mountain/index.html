@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "mountain", "home": "/coded-hub/", "apps": [{"id": "mountain", "pad": {"left": "wasd", "buttons": [["Space", "JUMP"], ["ShiftLeft", "RUN", "hold"], ["KeyN", "N"], ["KeyM", "M"]]}}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Mountain-Of-Death?</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color: #eee; user-select: none; -webkit-user-select: none;
+    font-family: -apple-system, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  canvas#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #load { position: fixed; inset: 0; display: grid; place-content: center; gap: 14px; text-align: center; background: #000; transition: opacity 1.2s; z-index: 9; }
+  body.ready #load { opacity: 0; pointer-events: none; }
+  #load .bar { width: 200px; height: 1px; background: #222; }
+  #loadbar { height: 1px; width: 0; background: #c33; transition: width .2s; }
+  #loadtext { font-size: 11px; letter-spacing: .3em; color: #777; text-transform: uppercase; }
+
+  .screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; z-index: 5; transition: opacity 1s; pointer-events: none; }
+  .screen.hide { opacity: 0; }
+  #title { background: radial-gradient(ellipse at 50% 60%, rgba(0,0,0,0) 20%, rgba(0,0,0,.55) 100%); }
+  #title h1 { margin: 0; font-weight: 900; font-size: clamp(44px, 8.5vw, 120px); letter-spacing: .02em; color: #c4140e; text-shadow: 0 6px 30px rgba(0,0,0,.6), 0 2px 0 #300; font-family: "Avenir Next Condensed", "Helvetica Neue", sans-serif; font-stretch: condensed; }
+  #title .sub { margin-top: 10px; font-size: 15px; letter-spacing: .32em; text-transform: uppercase; color: #f2efe9; text-shadow: 0 1px 8px #000; }
+  #title .go { margin-top: 18vh; font-size: 13px; letter-spacing: .4em; text-transform: uppercase; color: #fff; animation: breathe 2.4s ease-in-out infinite; text-shadow: 0 1px 8px #000; }
+  .keys { margin-top: 18px; font-size: 11px; letter-spacing: .14em; color: #d7d2ca; text-transform: uppercase; line-height: 2.1; text-shadow: 0 1px 6px #000; }
+  kbd { font: inherit; color: #fff; border: 1px solid rgba(255,255,255,.35); border-radius: 3px; padding: 0 5px; margin: 0 2px; background: rgba(0,0,0,.25); }
+  @keyframes breathe { 50% { opacity: .35; } }
+
+  #dead { background: rgba(40,0,0,.35); }
+  #dead h2 { margin: 0; font-size: clamp(60px, 11vw, 150px); font-weight: 900; color: #b10d08; letter-spacing: .04em; font-family: "Avenir Next Condensed", sans-serif; text-shadow: 0 6px 30px #000; }
+  #dead .why { font-size: 22px; color: #fff; margin-top: 4px; text-shadow: 0 1px 8px #000; }
+  #dead .stats { margin-top: 16px; font-size: 13px; letter-spacing: .16em; text-transform: uppercase; color: #ddd; text-shadow: 0 1px 6px #000; }
+  #dead .go { margin-top: 12vh; font-size: 13px; letter-spacing: .4em; text-transform: uppercase; animation: breathe 2.4s ease-in-out infinite; }
+
+  .hud { position: fixed; pointer-events: none; opacity: 0; transition: opacity .8s; text-shadow: 0 1px 6px rgba(0,0,0,.9); z-index: 4; }
+  body.playing .hud { opacity: 1; }
+  #dist { left: 28px; top: 22px; font-size: 38px; font-weight: 800; font-family: "Avenir Next Condensed", sans-serif; }
+  #best { left: 30px; top: 70px; font-size: 12px; letter-spacing: .2em; color: #ddd; text-transform: uppercase; }
+  #bars { left: 28px; bottom: 26px; width: 260px; font-size: 10px; letter-spacing: .25em; color: #eee; }
+  .bar2 { height: 9px; background: rgba(0,0,0,.45); margin: 4px 0 12px; border: 1px solid rgba(255,255,255,.15); }
+  .bar2 div { height: 100%; transition: width .15s; }
+  #hp div { background: linear-gradient(#e2372c, #a3140d); }
+  #st div { background: linear-gradient(#f3d35a, #c99a1c); }
+  #sn { left: 50%; top: 18px; transform: translateX(-50%); text-align: center; width: 520px; }
+  #snline { font-size: 14px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: #ffd9d2; }
+  #snmeter { width: 320px; height: 5px; margin: 7px auto 0; background: rgba(0,0,0,.45); }
+  #snmeter div { height: 100%; background: #ff4a33; }
+  #ammo { margin-top: 8px; height: 22px; display: flex; gap: 5px; justify-content: center; align-items: center; font-size: 11px; letter-spacing: .2em; color: #ddd; }
+  .bullet { width: 6px; height: 18px; border-radius: 3px 3px 1px 1px; background: linear-gradient(90deg, #8c6a2c, #e2c06a, #8c6a2c); box-shadow: 0 1px 3px #000; }
+  .bullet.spent { background: rgba(255,255,255,.15); box-shadow: none; }
+  #warn { left: 50%; top: 104px; transform: translateX(-50%); font-size: 26px; font-weight: 900; color: #ff2a1a; letter-spacing: .06em; font-family: "Avenir Next Condensed", sans-serif; white-space: nowrap; }
+  #rear { right: 22px; top: 22px; width: 300px; height: 170px; border: 2px solid rgba(255,255,255,.75); box-shadow: 0 2px 14px rgba(0,0,0,.6); border-radius: 3px; }
+  #rear span { position: absolute; right: 0; bottom: -20px; font-size: 10px; letter-spacing: .3em; color: #eee; }
+  #vig { position: fixed; inset: 0; pointer-events: none; z-index: 3; opacity: 0; background: radial-gradient(ellipse at center, rgba(120,0,0,0) 45%, rgba(130,0,0,.85) 100%); }
+  #flash { position: fixed; inset: 0; pointer-events: none; z-index: 3; opacity: 0; background: #8a0000; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="load"><div class="bar"><div id="loadbar"></div></div><div id="loadtext">loading</div></div>
+
+<div id="vig"></div><div id="flash"></div>
+
+<div class="screen hide" id="title">
+  <h1>MOUNTAIN-OF-DEATH?</h1>
+  <div class="sub">A sniper is hunting you. Run up the mountain. Don't stop.</div>
+  <div class="go">press space to run</div>
+  <div class="keys"><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> move &nbsp; <kbd>Space</kbd> jump &nbsp; <kbd>S</kbd> / <kbd>↓</kbd> slide &nbsp; <kbd>Shift</kbd> sprint &nbsp; <kbd>M</kbd> music &nbsp; <kbd>N</kbd> sound<br>
+  when the red laser finds you — side-step out of it before he fires · don't run off the edge</div>
+</div>
+
+<div class="screen hide" id="dead">
+  <h2>YOU DIED</h2>
+  <div class="why" id="why"></div>
+  <div class="stats" id="dstats"></div>
+  <div class="go">press space to try again</div>
+</div>
+
+<div class="hud" id="dist">0 m</div>
+<div class="hud" id="best">best 0 m</div>
+<div class="hud" id="bars">HEALTH<div class="bar2" id="hp"><div></div></div>STAMINA<div class="bar2" id="st"><div></div></div></div>
+<div class="hud" id="sn"><div id="snline"></div><div id="snmeter"><div></div></div><div id="ammo"></div></div>
+<div class="hud" id="warn"></div>
+<div class="hud" id="rear"><span>REAR VIEW</span></div>
+
+<script type="importmap">{ "imports": { "three": "./three/three.module.js", "three/addons/": "./three/addons/" } }</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

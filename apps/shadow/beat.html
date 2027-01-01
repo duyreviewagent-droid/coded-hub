@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "shadow", "home": "/coded-hub/", "apps": [{"id": "shadow", "pad": null}]};</script><script src="/coded-hub/kit.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Beat Lab</title>
+<style>
+:root{--ink:#111;--mut:#8a8a8a;--line:#e6e6e6;--cell:#f1f1f1;--on:#111;--acc:#e0301e;--bg:#fff}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,sans-serif}
+main{max-width:980px;margin:0 auto;padding:22px 16px 60px}
+header{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h1{font:700 22px system-ui;letter-spacing:.22em;margin:0}
+.sub{color:var(--mut);font-size:13px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:18px 0 14px;padding:12px 0;border-top:1.5px solid var(--ink);border-bottom:1px solid var(--line)}
+button{font:600 12px system-ui;letter-spacing:.1em;padding:9px 14px;border:1.5px solid var(--ink);background:#fff;color:var(--ink);border-radius:6px;cursor:pointer}
+button:hover{background:#f3f3f3}
+button.primary{background:var(--ink);color:#fff;min-width:96px}
+button.primary:hover{background:#333}
+label.ctl{display:flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.06em;color:#444}
+label.ctl input[type=range]{width:110px;accent-color:var(--ink)}
+label.ctl output{font-variant-numeric:tabular-nums;min-width:44px;color:var(--ink)}
+.presets{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 16px}
+.presets button{font-weight:500;letter-spacing:.04em;padding:7px 11px}
+.presets button.sel{background:var(--ink);color:#fff}
+#wave{width:100%;height:70px;display:block;margin:4px 0 2px;background:#fafafa;border-radius:6px}
+.legend{display:flex;justify-content:space-between;color:var(--mut);font-size:11px;letter-spacing:.06em;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:86px repeat(16,minmax(0,1fr)) 64px;gap:4px;align-items:center}
+.lab{font:600 11px system-ui;letter-spacing:.12em}
+.cell{aspect-ratio:1/1;max-height:44px;background:var(--cell);border:0;border-radius:5px;padding:0;cursor:pointer;position:relative}
+.cell.q{background:#e4e4e4}
+.cell.on{background:var(--on)}
+.cell.acc{background:var(--on);box-shadow:inset 0 0 0 3px var(--acc)}
+.cell.ph{outline:2px solid var(--acc);outline-offset:1px}
+.vol{width:60px;accent-color:var(--ink)}
+.steps{display:contents}
+.grp{grid-column:1/-1;font:700 11px system-ui;letter-spacing:.24em;padding:12px 0 4px;border-bottom:1px solid var(--line);margin-bottom:2px}
+.grp.g-hardtekk{color:#e0301e}.grp.g-funk{color:#b8860b}
+.num{font-size:10px;color:var(--mut);text-align:center}
+.foot{margin-top:18px;color:var(--mut);font-size:12px;line-height:1.6}
+.row-fill{display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px;margin-top:14px;font-size:12px}
+#status{font-size:12px;color:var(--mut)}
+@media (max-width:640px){
+  .grid{grid-template-columns:52px repeat(16,minmax(0,1fr));gap:2px}
+  .vol,.grid>.tail{display:none}
+  .lab{font-size:9px;letter-spacing:.04em}
+  .cell{border-radius:3px}
+}
+</style>
+</head><body>
+<main>
+  <header>
+    <h1>BEAT LAB</h1>
+    <span class="sub">a beat for “Bass Loop” — 6 bars of 4, ~124.7 BPM, locked to the bass’s own hand-played bars. <b>The beat you make here is the one that plays in the game.</b></span>
+  </header>
+
+  <div class="bar">
+    <button class="primary" id="play">▶ PLAY</button>
+    <button id="bassBtn">BASS: ON</button>
+    <label class="ctl">SWING <input type="range" id="swing" min="0" max="60" value="12"><output id="swingO">12%</output></label>
+    <label class="ctl">NUDGE <input type="range" id="nudge" min="-60" max="60" value="0"><output id="nudgeO">0 ms</output></label>
+    <label class="ctl">VOLUME <input type="range" id="vol" min="0" max="100" value="80"><output id="volO">80</output></label>
+    <button id="copy">COPY LINK</button>
+    <button id="wav">DOWNLOAD WAV</button>
+    <span id="status">loading the bass…</span>
+  </div>
+
+  <div class="presets" id="presets"></div>
+
+  <canvas id="wave"></canvas>
+  <div class="legend"><span>bass loop — the red line is where you are</span><span id="barNo">bar –</span></div>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="row-fill">
+    <label class="ctl"><input type="checkbox" id="fill" checked> CATCH-UP FILL at the end of every loop (bar 6)</label>
+    <label class="ctl"><input type="checkbox" id="hyper"> <b>HYPER</b> — hats, shaker, rumble, zaps and wah go double-time</label>
+  </div>
+
+  <p class="foot">
+    Click a square to turn a hit on, click again for an <b>accent</b>, again to turn it off.
+    The 16 squares are one bar; the pattern plays in all 6 bars, stretched to fit each bar exactly as the bass was played.
+    Everything you change is saved in this page’s link — <b>COPY LINK</b> to keep or share your beat — and the game plays your latest beat (reload the game to hear changes).
+    Space plays / stops.
+  </p>
+</main>
+
+<script type="module">
+// the sounds and the sequencer live in beatengine.js (the game plays the very same beat)
+import { LOOP, BAR_STARTS, TRACKS, PRESETS, S, loadPreset, toHash, applyHash, preview, renderLoop, wavBlob,
+         startPlayback, stopPlayback, setMaster, setBass, loadBass, queue, E, STORE_KEY } from './beatengine.js?v=20261202f';
+
+if (!applyHash(location.hash)){ try { applyHash(localStorage.getItem(STORE_KEY)); } catch {} }   // no link? open the last beat you made
+// the link holds the beat; the game picks up whatever was saved here last
+const save = () => { const h = toHash(); history.replaceState(null, '', h); try { localStorage.setItem(STORE_KEY, h); } catch {} };
+
+// ---------------- UI ----------------
+const $ = id => document.getElementById(id);
+const grid = $('grid'), cells = {}, GROUPS = ['DRUMS', 'HARDTEKK', 'FUNK'];
+function buildGrid(){
+  grid.innerHTML = '';
+  grid.append(Object.assign(document.createElement('div')));
+  for (let s = 0; s < 16; s++){ const n = document.createElement('div'); n.className = 'num'; n.textContent = s % 4 === 0 ? (s/4 + 1) : '·'; grid.append(n); }
+  { const tail = document.createElement('div'); tail.className = 'tail'; grid.append(tail); }
+  let lastGroup = null;
+  for (const t of [...TRACKS].sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group))){
+    if (t.group !== lastGroup){ lastGroup = t.group; const h = document.createElement('div'); h.className = 'grp g-' + t.group.toLowerCase(); h.textContent = t.group; grid.append(h); }
+    const l = document.createElement('div'); l.className = 'lab'; l.textContent = t.name; grid.append(l);
+    cells[t.id] = [];
+    for (let s = 0; s < 16; s++){
+      const b = document.createElement('button'); b.className = 'cell' + (Math.floor(s/4) % 2 ? ' q' : '');
+      b.setAttribute('aria-label', `${t.name} step ${s+1}`);
+      b.onclick = () => { const c = S.pat[t.id][s]; S.pat[t.id][s] = c === '.' ? 'x' : c === 'x' ? 'X' : '.'; paint(); save(); markPreset(); if (S.pat[t.id][s] !== '.') preview(t.id, S.pat[t.id][s] === 'X'); };
+      grid.append(b); cells[t.id].push(b);
+    }
+    const v = document.createElement('input'); v.type = 'range'; v.min = 0; v.max = 100; v.value = S.vol[t.id]; v.className = 'vol'; v.title = t.name + ' volume';
+    v.oninput = () => { S.vol[t.id] = +v.value; save(); }; grid.append(v);
+  }
+}
+function paint(){
+  for (const t of TRACKS) cells[t.id].forEach((b, s) => {
+    const c = S.pat[t.id][s];
+    b.classList.toggle('on', c !== '.'); b.classList.toggle('acc', c === 'X');
+  });
+}
+function markPreset(){
+  for (const b of $('presets').children){
+    const p = PRESETS[b.dataset.p]; b.classList.toggle('sel', TRACKS.every(t => ((p[t.id] || '') + '................').slice(0,16) === S.pat[t.id].join('')));
+  }
+}
+for (const name of Object.keys(PRESETS)){
+  const b = document.createElement('button'); b.textContent = name; b.dataset.p = name;
+  b.onclick = () => { loadPreset(name); paint(); save(); markPreset(); syncHyper(); };
+  $('presets').append(b);
+}
+buildGrid(); paint(); markPreset();
+const bindRange = (id, key, fmt) => { const r = $(id), o = $(id+'O'); r.value = S[key]; o.textContent = fmt(S[key]);
+  r.oninput = () => { S[key] = +r.value; o.textContent = fmt(S[key]); save(); if (key === 'master') setMaster(S.master); }; };
+bindRange('swing', 'swing', v => v + '%'); bindRange('nudge', 'nudge', v => (v > 0 ? '+' : '') + v + ' ms'); bindRange('vol', 'master', v => v);
+$('fill').checked = S.fill; $('fill').onchange = () => { S.fill = $('fill').checked; save(); };
+const syncHyper = () => $('hyper').checked = S.hyper; syncHyper(); $('hyper').onchange = () => { S.hyper = $('hyper').checked; save(); };
+const bassLabel = () => $('bassBtn').textContent = 'BASS: ' + (S.bass ? 'ON' : 'OFF');
+bassLabel(); $('bassBtn').onclick = () => { setBass(!S.bass); bassLabel(); save(); };
+$('copy').onclick = async () => { save(); try { await navigator.clipboard.writeText(location.href); $('copy').textContent = 'COPIED ✓'; } catch { prompt('Copy this link:', location.href); } setTimeout(() => $('copy').textContent = 'COPY LINK', 1500); };
+
+
+// ---------------- play / stop / export ----------------
+async function start(){
+  if (!E.ac) $('status').textContent = 'loading the bass…';
+  await startPlayback(); save();
+  $('status').textContent = 'playing — this beat is also what plays in the game';
+  $('play').textContent = '■ STOP'; drawWave();
+}
+function stop(){ stopPlayback(); $('play').textContent = '▶ PLAY'; clearPlayhead(); }
+$('play').onclick = () => E.playing ? stop() : start();
+addEventListener('keydown', e => { if (e.code === 'Space' && e.target.tagName !== 'INPUT'){ e.preventDefault(); E.playing ? stop() : start(); } });
+$('wav').onclick = async () => {
+  $('wav').textContent = 'RENDERING…';
+  try { const buf = await renderLoop(); const a = document.createElement('a'); a.href = URL.createObjectURL(wavBlob(buf)); a.download = 'beat-lab-loop.wav'; a.click(); }
+  catch (e) { alert('Could not render: ' + e.message); }
+  $('wav').textContent = 'DOWNLOAD WAV';
+};
+window.__renderLoop = async () => { const b = await renderLoop(); return [b.getChannelData(0), b.getChannelData(1), b.sampleRate]; };
+window.__preset = name => { loadPreset(name); paint(); markPreset(); syncHyper(); };
+
+// ---------------- playhead + bass picture ----------------
+const wave = $('wave'), wctx = wave.getContext('2d');
+let peaks = null;
+function drawWave(){
+  const W = wave.width = wave.clientWidth*devicePixelRatio, H = wave.height = 70*devicePixelRatio;
+  if (E.bassBuf && !peaks){
+    const d = E.bassBuf.getChannelData(0), sr = E.bassBuf.sampleRate; peaks = [];
+    for (let i = 0; i < 600; i++){ const a = Math.floor((E.downOff + LOOP*i/600)*sr), b = Math.floor((E.downOff + LOOP*(i+1)/600)*sr); let m = 0; for (let k = a; k < b && k < d.length; k++) m = Math.max(m, Math.abs(d[k])); peaks.push(m); }
+  }
+  wctx.clearRect(0, 0, W, H);
+  wctx.fillStyle = '#cfcfcf';
+  for (let b = 0; b < 6; b++){ const x = BAR_STARTS[b]/LOOP*W; wctx.fillRect(x, 0, 1.5*devicePixelRatio, H); }
+  if (peaks){ wctx.fillStyle = '#111'; const bw = W/peaks.length; peaks.forEach((p, i) => { const h = p*H*0.9; wctx.fillRect(i*bw, (H-h)/2, Math.max(1, bw-0.5), h); }); }
+}
+addEventListener('resize', drawWave); drawWave();
+let lastCell = null;
+function clearPlayhead(){ if (lastCell) lastCell.forEach(b => b.classList.remove('ph')); lastCell = null; drawWave(); $('barNo').textContent = 'bar –'; }
+function frame(){
+  if (E.playing && E.ac){
+    const now = E.ac.currentTime;
+    while (queue.length > 1 && queue[1][0] <= now) queue.shift();
+    const q = queue[0];
+    if (q && q[0] <= now){
+      const col = TRACKS.map(t => cells[t.id][q[2]]);
+      if (!lastCell || lastCell[0] !== col[0]){ if (lastCell) lastCell.forEach(b => b.classList.remove('ph')); col.forEach(b => b.classList.add('ph')); lastCell = col; }
+      $('barNo').textContent = `bar ${q[1] + 1} / 6`;
+      // red line on the bass picture
+      const pos = ((now - E.passStart - E.downOff) % LOOP + LOOP) % LOOP;
+      drawWave(); const W = wave.width, H = wave.height; wctx.fillStyle = '#e0301e'; wctx.fillRect(pos/LOOP*W, 0, 2*devicePixelRatio, H);
+    }
+  }
+  requestAnimationFrame(frame);
+}
+frame();
+$('status').textContent = 'press play';
+</script>
+</body></html>

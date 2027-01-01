@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-minigames", "home": "/coded-hub/", "apps": [{"id": "cp-minigames", "pad": {"left": "arrows", "buttons": [["Space", "SPACE"], ["ShiftLeft", "SHIFT", "hold"], ["Enter", "OK"]]}}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Mythology: True or False</title>
+<style>
+:root{
+  --bg-1:#0b0714; --bg-2:#160c26;
+  --panel:rgba(255,255,255,0.05); --panel-border:rgba(255,255,255,0.1);
+  --text:#f3ecff; --sub:#a898c4;
+  --accent:#c084fc; --accent2:#fbbf24;
+  --good:#4ade80; --bad:#f87171; --gold:#fbbf24;
+  --shadow:0 10px 30px rgba(0,0,0,0.45);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  margin:0; font-family:'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  background:
+    radial-gradient(circle at 15% 0%, #33195a 0%, transparent 45%),
+    radial-gradient(circle at 85% 100%, #4a1548 0%, transparent 45%),
+    linear-gradient(180deg, var(--bg-1), var(--bg-2));
+  color:var(--text); overflow:hidden; height:100vh; display:flex; flex-direction:column; user-select:none;
+}
+#app{ display:flex; flex-direction:column; height:100%; max-width:900px; margin:0 auto; width:100%; position:relative; }
+#topbar{ display:flex; align-items:center; gap:10px; padding:12px 14px; background:linear-gradient(180deg, rgba(255,255,255,0.04), transparent); border-bottom:1px solid var(--panel-border); flex-shrink:0; position:relative; z-index:20; }
+#titleText{ font-size:15px; font-weight:800; letter-spacing:3px; margin:0; flex:1; text-align:center; background:linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.iconBtn{ background:var(--panel); border:1px solid var(--panel-border); color:var(--text); width:36px;height:36px; border-radius:10px; font-size:16px; display:flex;align-items:center;justify-content:center; cursor:pointer; text-decoration:none; flex-shrink:0; transition:transform .12s ease; }
+.iconBtn:active{ transform:scale(0.9); }
+.iconBtn.muted{ opacity:0.4; }
+#saveFlash{ position:absolute; top:52px; right:14px; background:rgba(74,222,128,0.15); border:1px solid rgba(74,222,128,0.4); color:var(--good); font-size:11px; font-weight:700; letter-spacing:1px; padding:4px 10px; border-radius:20px; opacity:0; pointer-events:none; transform:translateY(-6px); transition:opacity .3s ease, transform .3s ease; z-index:30; }
+#saveFlash.show{ opacity:1; transform:translateY(0); }
+main{ flex:1; position:relative; padding:16px; overflow-y:auto; display:flex; flex-direction:column; min-height:0; }
+.hud{ display:flex; justify-content:space-between; align-items:center; padding:4px 4px 14px; font-size:13px; color:var(--sub); flex-wrap:wrap; gap:8px; }
+.hud .stat{ background:var(--panel); border:1px solid var(--panel-border); padding:6px 12px; border-radius:10px; }
+.hud .stat b{ color:var(--text); font-size:15px; }
+.stage{ flex:1; position:relative; border-radius:20px; border:1px solid var(--panel-border); background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.15)); overflow:hidden; box-shadow:inset 0 0 40px rgba(0,0,0,0.3); min-height:280px; }
+.overlay{ position:absolute; inset:0; background:rgba(10,7,18,0.72); backdrop-filter:blur(4px); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; padding:20px; z-index:15; }
+.overlay.hidden{ display:none; }
+.overlay h2{ margin:0; font-size:22px; }
+.overlay p{ margin:0; color:var(--sub); font-size:13px; max-width:340px; }
+.overlay .bigScore{ font-size:40px; font-weight:800; color:var(--gold); margin:4px 0; text-shadow:0 0 20px rgba(251,191,36,0.4); }
+.btn{ background:linear-gradient(135deg, var(--accent), var(--accent2)); color:#0a0e1c; border:none; font-weight:800; font-size:14px; padding:12px 26px; border-radius:14px; cursor:pointer; box-shadow:0 6px 18px rgba(192,132,252,0.25); transition:transform .12s ease; letter-spacing:.4px; }
+.btn:active{ transform:scale(0.95); }
+.btn.secondary{ background:var(--panel); color:var(--text); border:1px solid var(--panel-border); box-shadow:none; }
+.particle{ position:absolute; width:6px; height:6px; border-radius:50%; pointer-events:none; }
+::-webkit-scrollbar{ width:0; height:0; }
+
+/* MOBILE-HARDENING */
+input, textarea, select { font-size:16px; }
+button, a, .btn, .iconBtn { touch-action: manipulation; }
+#topbar { padding-top: calc(12px + env(safe-area-inset-top)); }
+#app { padding-bottom: env(safe-area-inset-bottom); }
+@media (max-width:480px){
+  .overlay h2{ font-size:19px; }
+  .overlay .bigScore{ font-size:32px; }
+  .btn{ padding:13px 22px; font-size:14px; }
+}
+
+/* game-specific */
+.decorLayer{ position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:1; }
+.decorItem{ position:absolute; font-size:22px; opacity:0.28; animation:floatUp linear infinite; filter:drop-shadow(0 0 6px rgba(0,0,0,0.3)); }
+@keyframes floatUp{ from{ transform:translateY(115%) rotate(-6deg); } to{ transform:translateY(-150%) rotate(12deg); } }
+.lightningFlash{ position:absolute; inset:0; background:rgba(192,132,252,0.35); opacity:0; pointer-events:none; z-index:5; }
+.lightningFlash.flash{ animation:flashPulse 0.35s ease; }
+@keyframes flashPulse{ 0%{ opacity:0.7; } 100%{ opacity:0; } }
+#tfWrap{ position:relative; z-index:2; flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:26px; padding:20px; }
+#statementCard{
+  background:var(--panel); border:1px solid var(--panel-border); border-radius:20px;
+  padding:26px 22px; font-size:19px; font-weight:600; line-height:1.5; text-align:center;
+  max-width:520px; width:100%; transition:background .2s ease, border-color .2s ease;
+}
+#statementCard.flashGood{ background:rgba(74,222,128,0.18); border-color:var(--good); }
+#statementCard.flashBad{ background:rgba(248,113,113,0.18); border-color:var(--bad); }
+#topicTag{ font-size:11px; letter-spacing:2px; text-transform:uppercase; color:var(--accent); margin-bottom:10px; display:block; }
+#tfButtons{ display:flex; gap:16px; width:100%; max-width:440px; }
+.tfBtn{
+  flex:1; font-size:20px; font-weight:800; padding:20px 10px; border-radius:18px; cursor:pointer;
+  touch-action:manipulation; min-height:56px; border:2px solid; transition:transform .1s ease, filter .15s ease;
+}
+.tfBtn:active{ transform:scale(0.94); }
+#trueBtn{ background:rgba(74,222,128,0.14); border-color:var(--good); color:var(--good); }
+#falseBtn{ background:rgba(248,113,113,0.14); border-color:var(--bad); color:var(--bad); }
+.stage.shake{ animation:shakeIt .3s ease; }
+@keyframes shakeIt{
+  10%,90%{ transform:translateX(-3px); }
+  20%,80%{ transform:translateX(6px); }
+  30%,50%,70%{ transform:translateX(-9px); }
+  40%,60%{ transform:translateX(9px); }
+}
+#streakBadge{ font-size:12px; color:var(--gold); font-weight:700; min-height:16px; }
+#explainBox{ background:var(--panel); border:1px solid var(--panel-border); border-radius:12px; padding:10px 14px; font-size:12px; color:var(--sub); max-width:340px; }
+#explainBox b{ color:var(--text); }
+@media (max-width:480px){
+  #statementCard{ font-size:16px; padding:20px 16px; }
+  .tfBtn{ font-size:17px; padding:18px 8px; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <a class="iconBtn" href="../index.html" aria-label="Back to Minigames">←</a>
+    <h1 id="titleText">MYTHOLOGY: TRUE OR FALSE</h1>
+    <button id="musicBtn" class="iconBtn" aria-label="Toggle music">🎵</button>
+    <button id="sfxBtn" class="iconBtn" aria-label="Toggle sound effects">🔊</button>
+    <div id="saveFlash">SAVED</div>
+  </header>
+  <main>
+    <div class="hud">
+      <div class="stat">Streak: <b id="streakVal">0</b></div>
+      <div class="stat">Score: <b id="scoreVal">0</b></div>
+      <div class="stat">Best Streak: <b id="bestVal">0</b></div>
+    </div>
+    <div class="stage" id="stage">
+      <div class="decorLayer" id="decorLayer"></div>
+      <div class="lightningFlash" id="lightningFlash"></div>
+      <div id="tfWrap">
+        <div id="statementCard">
+          <span id="topicTag">Legends</span>
+          <span id="statementText">Loading…</span>
+        </div>
+        <div id="tfButtons">
+          <button class="tfBtn" id="trueBtn">TRUE</button>
+          <button class="tfBtn" id="falseBtn">FALSE</button>
+        </div>
+        <div id="streakBadge"></div>
+      </div>
+      <div class="overlay" id="startOverlay">
+        <h2>⚡ Mythology: True or False</h2>
+        <p>Read the myth or legend and tap TRUE or FALSE. Keep a correct streak going for bonus points — one wrong answer ends the tale and reveals the right answer with a quick explanation.</p>
+        <button class="btn" id="startBtn">Start</button>
+      </div>
+      <div class="overlay hidden" id="overOverlay">
+        <h2 id="overTitle">Tale Over</h2>
+        <div class="bigScore" id="finalScore">0</div>
+        <p id="bestText">Best Streak: 0</p>
+        <div id="explainBox"></div>
+        <button class="btn" id="retryBtn">Play Again</button>
+        <a class="btn secondary" href="../index.html">Home</a>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+const Audio1 = (function(){
+  let ctx = null, master, musicGain, sfxGain;
+  let musicMuted = false, sfxMuted = false;
+  let musicVol = 0.3, sfxVol = 0.6;
+  let musicPlaying = false;
+  let schedulerTimer = null;
+  let nextStepTime = 0, stepCounter = 0;
+  const stepDur = 60 / 100 / 4;
+
+  const chords = [
+    { root: 220.00, notes: [220.00, 261.63, 329.63] },
+    { root: 174.61, notes: [174.61, 220.00, 261.63] },
+    { root: 261.63, notes: [261.63, 329.63, 392.00] },
+    { root: 196.00, notes: [196.00, 246.94, 293.66] },
+  ];
+
+  function ensure(){
+    if(ctx) return;
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain(); master.gain.value = 1; master.connect(ctx.destination);
+    musicGain = ctx.createGain(); musicGain.gain.value = musicMuted ? 0 : musicVol; musicGain.connect(master);
+    sfxGain = ctx.createGain(); sfxGain.gain.value = sfxMuted ? 0 : sfxVol; sfxGain.connect(master);
+  }
+  function resume(){ ensure(); if(ctx.state === 'suspended') ctx.resume(); }
+
+  function playTone(when, freq, dur, type, vol, gainNode, slideTo){
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, when);
+    if(slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), when + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0005, vol), when + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    osc.connect(g); g.connect(gainNode);
+    osc.start(when); osc.stop(when + dur + 0.03);
+  }
+  function playNoise(when, dur, vol, gainNode){
+    const bufferSize = Math.floor(ctx.sampleRate * dur);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for(let i=0;i<bufferSize;i++){ data[i] = (Math.random()*2-1) * (1 - i/bufferSize); }
+    const src = ctx.createBufferSource(); src.buffer = buffer;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, when);
+    g.gain.exponentialRampToValueAtTime(0.0005, when + dur);
+    src.connect(g); g.connect(gainNode);
+    src.start(when);
+  }
+  function tone(opts){
+    ensure();
+    const when = ctx.currentTime + (opts.start || 0);
+    playTone(when, opts.freq, opts.dur !== undefined ? opts.dur : 0.15, opts.type || 'sine', opts.vol !== undefined ? opts.vol : 0.4, sfxGain, opts.slideTo);
+  }
+  function noise(opts){
+    ensure();
+    const when = ctx.currentTime + (opts.start || 0);
+    playNoise(when, opts.dur !== undefined ? opts.dur : 0.2, opts.vol !== undefined ? opts.vol : 0.4, sfxGain);
+  }
+
+  const sfx = {
+    click(){ tone({freq:700, dur:0.05, type:'square', vol:0.22}); },
+    select(){ tone({freq:340, dur:0.06, type:'sine', vol:0.22}); },
+    success(){ [523.25,659.25,783.99].forEach((f,i)=>tone({freq:f, start:i*0.08, dur:0.15, type:'triangle', vol:0.28})); },
+    fail(){ tone({freq:220, slideTo:80, dur:0.25, type:'sawtooth', vol:0.28}); },
+    win(){ [523.25,659.25,783.99,1046.5].forEach((f,i)=>tone({freq:f, start:i*0.1, dur:0.2, type:'triangle', vol:0.32})); },
+    gameOver(){ [392,329.63,261.63,196].forEach((f,i)=>tone({freq:f, start:i*0.12, dur:0.18, type:'sawtooth', vol:0.28})); },
+    countdownGo(){ tone({freq:880, dur:0.2, type:'square', vol:0.32}); },
+    streak(){ tone({freq:988, dur:0.09, type:'triangle', vol:0.3}); },
+    thunder(){ noise({dur:0.4, vol:0.3}); tone({freq:70, dur:0.4, type:'sine', vol:0.35}); },
+    zap(){ tone({freq:1600, dur:0.06, type:'sawtooth', vol:0.22, slideTo:200}); },
+  };
+
+  function scheduleStep(idx, when){
+    const barIndex = Math.floor(idx/16) % chords.length;
+    const chord = chords[barIndex];
+    const pos = idx % 16;
+    if(pos === 0) chord.notes.forEach(f => playTone(when, f, stepDur*15.2, 'sine', 0.05, musicGain));
+    if(pos === 0 || pos === 8) playTone(when, chord.root/2, stepDur*3.4, 'triangle', 0.11, musicGain);
+    if(pos % 2 === 0){
+      const arpIdx = (pos/2) % chord.notes.length;
+      playTone(when, chord.notes[arpIdx]*2, stepDur*0.85, 'triangle', 0.07, musicGain);
+    }
+  }
+  function schedulerTick(){
+    while(nextStepTime < ctx.currentTime + 0.2){
+      scheduleStep(stepCounter, nextStepTime);
+      nextStepTime += stepDur;
+      stepCounter++;
+    }
+  }
+  function startMusic(){
+    ensure(); resume();
+    if(musicPlaying) return;
+    musicPlaying = true;
+    stepCounter = 0;
+    nextStepTime = ctx.currentTime + 0.1;
+    schedulerTick();
+    schedulerTimer = setInterval(schedulerTick, 50);
+  }
+  function stopMusic(){ musicPlaying = false; if(schedulerTimer){ clearInterval(schedulerTimer); schedulerTimer = null; } }
+  function setMusicMuted(m){ musicMuted = m; if(musicGain) musicGain.gain.value = m ? 0 : musicVol; }
+  function setSfxMuted(m){ sfxMuted = m; if(sfxGain) sfxGain.gain.value = m ? 0 : sfxVol; }
+
+  return { ensure, resume, sfx, startMusic, stopMusic, setMusicMuted, setSfxMuted };
+})();
+
+let musicOn = true, sfxOn = true;
+document.getElementById('musicBtn').addEventListener('click', ()=>{
+  Audio1.resume();
+  musicOn = !musicOn;
+  Audio1.setMusicMuted(!musicOn);
+  document.getElementById('musicBtn').classList.toggle('muted', !musicOn);
+  document.getElementById('musicBtn').textContent = musicOn ? '🎵' : '🔇';
+});
+document.getElementById('sfxBtn').addEventListener('click', ()=>{
+  Audio1.resume();
+  sfxOn = !sfxOn;
+  Audio1.setSfxMuted(!sfxOn);
+  document.getElementById('sfxBtn').classList.toggle('muted', !sfxOn);
+  if(sfxOn) Audio1.sfx.click();
+});
+let musicStarted = false;
+function kickstartAudio(){
+  if(musicStarted) return;
+  musicStarted = true;
+  Audio1.resume();
+  Audio1.startMusic();
+  window.removeEventListener('pointerdown', kickstartAudio);
+  window.removeEventListener('keydown', kickstartAudio);
+}
+window.addEventListener('pointerdown', kickstartAudio, {once:true});
+window.addEventListener('keydown', kickstartAudio, {once:true});
+
+const SAVE_KEY = 'minigames-save-v1';
+function loadAll(){ try{ return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; }catch(e){ return {}; } }
+function saveField(field, value){
+  const all = loadAll();
+  all[field] = value;
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(all)); }catch(e){}
+}
+let dirty = false;
+function markDirty(){ dirty = true; }
+function flashSaved(){
+  const el = document.getElementById('saveFlash');
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), 1400);
+}
+setInterval(()=>{ if(dirty){ dirty = false; flashSaved(); } }, 30000);
+
+function burstParticles(container, x, y, color, count){
+  count = count || 10;
+  for(let i=0;i<count;i++){
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = x+'px'; p.style.top = y+'px';
+    p.style.background = color; p.style.boxShadow = '0 0 6px '+color;
+    container.appendChild(p);
+    const angle = Math.random()*Math.PI*2;
+    const dist = 30 + Math.random()*50;
+    const dx = Math.cos(angle)*dist, dy = Math.sin(angle)*dist;
+    const dur = 400 + Math.random()*300;
+    p.animate([
+      { transform:'translate(0,0) scale(1)', opacity:1 },
+      { transform:`translate(${dx}px, ${dy}px) scale(0)`, opacity:0 }
+    ], { duration:dur, easing:'cubic-bezier(.2,.7,.3,1)' });
+    setTimeout(()=>p.remove(), dur+50);
+  }
+}
+
+/* ---------------- decorative background: drifting mythic emblems ---------------- */
+const DECOR_EMOJI = ['🏛️','🔱','🐉','🦅','🌩️'];
+(function spawnDecor(){
+  const layer = document.getElementById('decorLayer');
+  for(let i=0;i<5;i++){
+    const s = document.createElement('span');
+    s.className = 'decorItem';
+    s.textContent = DECOR_EMOJI[i % DECOR_EMOJI.length];
+    s.style.left = (Math.random()*90 + 2) + '%';
+    s.style.animationDuration = (18 + Math.random()*10) + 's';
+    s.style.animationDelay = (-Math.random()*24) + 's';
+    layer.appendChild(s);
+  }
+})();
+
+/* ---------------- Mythology True or False content ---------------- */
+
+const STATEMENTS = [
+  { topic:'Greek', text:"In Greek mythology, Zeus is the king of the gods on Mount Olympus.", answer:true, explain:"Zeus ruled as the chief god of the Greek pantheon, residing atop Mount Olympus." },
+  { topic:'Norse', text:"Thor is a god from Egyptian mythology.", answer:false, explain:"Thor is a major god in Norse mythology, associated with thunder and lightning, not Egyptian belief." },
+  { topic:'Greek', text:"In Greek mythology, Medusa had snakes for hair and could turn people to stone with her gaze.", answer:true, explain:"Medusa was a Gorgon whose serpent hair and petrifying gaze made her one of Greek mythology's most famous monsters." },
+  { topic:'Egyptian', text:"Anubis, associated with mummification and the afterlife, comes from Egyptian mythology.", answer:true, explain:"Anubis, often depicted with a jackal's head, guided souls through the afterlife in Egyptian belief." },
+  { topic:'Norse', text:"In Norse mythology, Odin is often depicted as having only one eye.", answer:true, explain:"Odin famously sacrificed one eye in exchange for wisdom, and is often depicted as one-eyed." },
+  { topic:'Greek/Roman', text:"Hercules is the Roman name; his Greek equivalent is called Heracles.", answer:true, explain:"The hero known as Heracles in Greek mythology became known as Hercules in Roman tradition." },
+  { topic:'Greek', text:"According to Greek mythology, Pandora opened a container that released evil into the world.", answer:true, explain:"In the popular telling, Pandora opened a box (originally described as a jar) that unleashed troubles upon humanity." },
+  { topic:'Norse', text:"In Norse mythology, Loki is known purely as a benevolent, entirely trustworthy god with no trickster tendencies.", answer:false, explain:"Loki is famously depicted as a cunning trickster god, often causing mischief and conflict among the gods." },
+  { topic:'Egyptian', text:"The Sphinx in Egyptian mythology has the body of a lion and the head of a human.", answer:true, explain:"The Great Sphinx of Giza and mythological sphinxes are typically shown with a lion's body and a human head." },
+  { topic:'Greek', text:"In Greek mythology, Poseidon is the god of the sea.", answer:true, explain:"Poseidon ruled over the sea, storms, and earthquakes in Greek mythology." },
+  { topic:'Egyptian', text:"Ra is the sun god in ancient Egyptian mythology.", answer:true, explain:"Ra was one of the most important Egyptian deities, closely associated with the sun and creation." },
+  { topic:'Norse', text:"According to Norse mythology, Valhalla is a majestic hall where warriors who died in battle may go after death.", answer:true, explain:"Valhalla, overseen by Odin, was said to house warriors chosen to have died gloriously in combat." },
+  { topic:'Greek', text:"In Greek mythology, the Titans were the ruling gods before the Olympians overthrew them.", answer:true, explain:"The Titans ruled during an earlier era before being overthrown by Zeus and the Olympian gods." },
+  { topic:'Greek', text:"Cerberus, from Greek mythology, is typically depicted as a three-headed dog guarding the underworld.", answer:true, explain:"Cerberus guarded the entrance to the underworld, preventing the dead from leaving and the living from entering." },
+  { topic:'Egyptian', text:"In Egyptian mythology, Osiris is the god of the underworld and the afterlife.", answer:true, explain:"Osiris ruled over the underworld and judged the souls of the dead in Egyptian belief." },
+  { topic:'Norse', text:"Norse mythology describes the world tree, called Yggdrasil, as connecting different realms.", answer:true, explain:"Yggdrasil was the immense tree said to link the Nine Worlds together in Norse cosmology." },
+  { topic:'Greek', text:"In Greek mythology, Achilles was invulnerable everywhere on his body, including his heel.", answer:false, explain:"Achilles was famously vulnerable at his heel, the one spot untouched when his mother dipped him in the River Styx." },
+  { topic:'Greek', text:"Ares is the Greek god associated with war.", answer:true, explain:"Ares was the Greek god of war, known for his violent and combative nature." },
+  { topic:'Egyptian', text:"The Egyptian god Horus is often depicted with the head of a falcon.", answer:true, explain:"Horus, a major sky and kingship deity, is commonly shown with a falcon's head." },
+  { topic:'Norse', text:"According to Norse mythology, Ragnarök refers to a prophesied apocalyptic battle among the gods.", answer:true, explain:"Ragnarök describes a foretold series of events leading to a great battle and the world's destruction and rebirth." },
+  { topic:'Roman', text:"In Roman mythology, Jupiter is the equivalent of the Greek god Zeus.", answer:true, explain:"Jupiter served as the king of the Roman gods, paralleling Zeus's role in Greek mythology." },
+  { topic:'Greek', text:"Athena, the Greek goddess of wisdom, was said to have been born from her mother's womb like other gods.", answer:false, explain:"According to myth, Athena sprang fully formed and armored from the head of her father, Zeus." },
+  { topic:'Egyptian', text:"In Egyptian mythology, the god Set is often associated with chaos and the desert.", answer:true, explain:"Set was linked to chaos, storms, and the harsh desert in Egyptian mythology." },
+  { topic:'Norse', text:"Norse mythology's Thor is known for wielding a powerful hammer named Mjölnir.", answer:true, explain:"Mjölnir was Thor's signature weapon, said to return to his hand after being thrown." },
+  { topic:'Greek', text:"In Greek mythology, the Minotaur was a creature with the body of a man and the head of a bull.", answer:true, explain:"The Minotaur, imprisoned in a labyrinth, had a bull's head atop a human body." },
+  { topic:'Greek', text:"According to Greek mythology, Prometheus was punished by the gods for giving fire to humanity.", answer:true, explain:"Prometheus was chained and punished by Zeus for stealing fire and giving it to mortals." },
+  { topic:'Roman', text:"In Roman mythology, Neptune is the god of the sea, equivalent to the Greek god Poseidon.", answer:true, explain:"Neptune held the same domain over the sea in Roman mythology as Poseidon did in Greek mythology." },
+  { topic:'Egyptian', text:"Egyptian mythology's goddess Isis is associated with magic and motherhood.", answer:true, explain:"Isis was widely revered as a powerful goddess of magic, protection, and motherhood." },
+  { topic:'Norse', text:"In Norse mythology, Freya is a goddess associated with love, beauty, and fertility.", answer:true, explain:"Freya was closely tied to love, beauty, fertility, and also aspects of war and death." },
+  { topic:'Greek', text:"Greek mythology describes Hades as ruling over the underworld, though he is not typically considered an evil 'devil' figure.", answer:true, explain:"Hades governed the underworld but is generally portrayed as stern and just rather than purely villainous." },
+  { topic:'Egyptian', text:"In Egyptian mythology, the scarab beetle was strictly considered a symbol of destruction and death, with no positive associations.", answer:false, explain:"The scarab beetle was actually associated with rebirth, renewal, and the sun god in ancient Egyptian belief." },
+  { topic:'Norse', text:"According to Norse mythology, the Norns are beings who control the fate of gods and men.", answer:true, explain:"The Norns were female figures who shaped destiny, often described as weaving or carving fate." },
+  { topic:'Greek', text:"In Greek mythology, the Nine Muses were goddesses who inspired art, music, and literature.", answer:true, explain:"The Muses were said to inspire poets, musicians, and artists in their respective creative domains." },
+  { topic:'Roman', text:"Roman mythology's Mars, the god of war, lends his name to a planet in our solar system.", answer:true, explain:"The planet Mars was named after the Roman god of war, likely due to its reddish, blood-like color." },
+  { topic:'Egyptian', text:"In Egyptian mythology, the Nile River was closely tied to the god Hapi, associated with its annual flooding.", answer:true, explain:"Hapi was the deity linked to the Nile's yearly flooding, which was vital for Egyptian agriculture." },
+  { topic:'Greek', text:"According to Greek mythology, the phoenix is a bird that dies in flames and is reborn from its own ashes.", answer:true, explain:"The phoenix myth describes a bird that cyclically burns up and is reborn, symbolizing renewal." },
+  { topic:'Norse', text:"In Norse mythology, the Aesir and Vanir are two groups of gods who eventually formed a truce.", answer:true, explain:"After a conflict, the Aesir and Vanir god groups made peace and exchanged members, according to Norse myth." },
+  { topic:'Greek', text:"Greek mythology's Icarus flew too close to the sun with wings made of feathers and wax, causing them to melt.", answer:true, explain:"Icarus ignored his father Daedalus's warnings, flew too near the sun, and fell when the wax holding his wings melted." },
+  { topic:'Egyptian', text:"The Egyptian god Thoth is associated with wisdom, writing, and knowledge.", answer:true, explain:"Thoth was regarded as the god of writing, wisdom, and record-keeping in Egyptian mythology." },
+  { topic:'Roman', text:"In Roman mythology, Venus is the goddess of love and beauty, corresponding to the Greek Aphrodite.", answer:true, explain:"Venus held the same domain of love and beauty in Roman mythology that Aphrodite held for the Greeks." },
+  { topic:'Greek', text:"According to Greek mythology, the Fates (Moirai) were three sisters who controlled the thread of human life.", answer:true, explain:"The three Fates were said to spin, measure, and cut the thread representing each person's life." },
+  { topic:'Norse', text:"Norse mythology holds that the god Baldr was completely invulnerable to absolutely everything, with no weaknesses at all.", answer:false, explain:"Baldr was vulnerable to mistletoe specifically, which was ultimately used to cause his death." },
+  { topic:'Greek', text:"In Greek mythology, Persephone spends part of the year in the underworld as the wife of Hades.", answer:true, explain:"Persephone's time split between the underworld and the surface world was linked to the changing seasons in myth." },
+  { topic:'Egyptian', text:"Egyptian mythology's Ma'at represents truth, balance, and cosmic order.", answer:true, explain:"Ma'at embodied the concepts of truth, justice, and cosmic balance central to Egyptian belief." },
+];
+
+const statementText = document.getElementById('statementText');
+const topicTag = document.getElementById('topicTag');
+const statementCard = document.getElementById('statementCard');
+const streakVal = document.getElementById('streakVal');
+const scoreVal = document.getElementById('scoreVal');
+const bestVal = document.getElementById('bestVal');
+const streakBadge = document.getElementById('streakBadge');
+const stage = document.getElementById('stage');
+const startOverlay = document.getElementById('startOverlay');
+const overOverlay = document.getElementById('overOverlay');
+const overTitle = document.getElementById('overTitle');
+const finalScore = document.getElementById('finalScore');
+const bestText = document.getElementById('bestText');
+const explainBox = document.getElementById('explainBox');
+const startBtn = document.getElementById('startBtn');
+const retryBtn = document.getElementById('retryBtn');
+const trueBtn = document.getElementById('trueBtn');
+const falseBtn = document.getElementById('falseBtn');
+const lightningFlash = document.getElementById('lightningFlash');
+
+let best = loadAll()['truefalse_mythology'] || 0;
+bestVal.textContent = best;
+
+let streak = 0, score = 0, playing = false, roundLocked = false, currentStatement = null;
+let deck = [], deckPos = 0;
+let roundTimeouts = [];
+function clearRoundTimeouts(){ roundTimeouts.forEach(id=>clearTimeout(id)); roundTimeouts = []; }
+function after(ms, fn){ const id = setTimeout(fn, ms); roundTimeouts.push(id); return id; }
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function refillDeck(){
+  deck = shuffle(STATEMENTS);
+  deckPos = 0;
+}
+
+function updateHud(){
+  streakVal.textContent = streak;
+  scoreVal.textContent = score;
+  streakBadge.textContent = streak >= 3 ? ('🔥 ' + streak + ' in a row!') : '';
+}
+
+function nextStatement(){
+  if(deckPos >= deck.length) refillDeck();
+  currentStatement = deck[deckPos++];
+  topicTag.textContent = currentStatement.topic;
+  statementText.textContent = currentStatement.text;
+  statementCard.classList.remove('flashGood','flashBad');
+  roundLocked = false;
+}
+
+function answer(choice){
+  if(!playing || roundLocked) return;
+  roundLocked = true;
+  const correct = choice === currentStatement.answer;
+  const rect = statementCard.getBoundingClientRect();
+  const stageRect = stage.getBoundingClientRect();
+  const cx = rect.left + rect.width/2 - stageRect.left;
+  const cy = rect.top + rect.height/2 - stageRect.top;
+
+  if(correct){
+    streak += 1;
+    score += 10 + Math.min(streak,15)*3;
+    statementCard.classList.add('flashGood');
+    burstParticles(stage, cx, cy, 'var(--good)', 14);
+    if(sfxOn){ Audio1.sfx.success(); Audio1.sfx.zap(); if(streak>=3 && streak%3===0) Audio1.sfx.streak(); }
+    updateHud();
+    after(420, ()=>{ if(playing) nextStatement(); });
+  } else {
+    statementCard.classList.add('flashBad');
+    stage.classList.add('shake');
+    lightningFlash.classList.remove('flash');
+    void lightningFlash.offsetWidth;
+    lightningFlash.classList.add('flash');
+    burstParticles(stage, cx, cy, 'var(--bad)', 12);
+    if(sfxOn){ Audio1.sfx.fail(); Audio1.sfx.thunder(); }
+    after(400, ()=>stage.classList.remove('shake'));
+    after(650, endGame);
+  }
+}
+
+trueBtn.addEventListener('pointerdown', ()=>answer(true));
+falseBtn.addEventListener('pointerdown', ()=>answer(false));
+
+function startGame(){
+  clearRoundTimeouts();
+  streak = 0; score = 0; playing = true;
+  refillDeck();
+  updateHud();
+  startOverlay.classList.add('hidden');
+  overOverlay.classList.add('hidden');
+  nextStatement();
+  if(sfxOn) Audio1.sfx.countdownGo();
+}
+
+function endGame(){
+  playing = false;
+  clearRoundTimeouts();
+  const wasStatement = currentStatement;
+  if(streak > best){
+    best = streak;
+    saveField('truefalse_mythology', best);
+    markDirty();
+    bestVal.textContent = best;
+    overTitle.textContent = '🎉 New Best Streak!';
+  } else {
+    overTitle.textContent = 'Tale Over';
+  }
+  finalScore.textContent = streak;
+  bestText.textContent = 'Best Streak: ' + best;
+  if(wasStatement){
+    explainBox.innerHTML = 'Correct answer: <b>' + (wasStatement.answer ? 'TRUE' : 'FALSE') + '</b><br>' + wasStatement.explain;
+  } else {
+    explainBox.innerHTML = '';
+  }
+  overOverlay.classList.remove('hidden');
+  if(sfxOn) Audio1.sfx.gameOver();
+}
+
+startBtn.addEventListener('click', ()=>{ Audio1.resume(); startGame(); });
+retryBtn.addEventListener('click', ()=>{ Audio1.resume(); startGame(); });
+</script>
+</body>
+</html>

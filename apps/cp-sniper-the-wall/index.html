@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-sniper-the-wall", "home": "/coded-hub/", "apps": [{"id": "cp-sniper-the-wall", "pad": null}]};</script><script src="/coded-hub/kit.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>S.T.W — Sniper: The Wall</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { background: #0a0b0d; height: 100%; overflow: hidden; font-family: 'Courier New', monospace; }
+  body { display: flex; justify-content: center; align-items: center; }
+  #app { display: flex; width: 1280px; height: 680px; max-width: 100vw; max-height: 100vh; background: #111318; box-shadow: 0 0 60px rgba(0,0,0,0.8); }
+
+  /* ---------- CANVAS / HUD ---------- */
+  #gameWrap { position: relative; width: 1000px; height: 680px; background: #000; border-right: 2px solid #2a2d34; }
+  #gameCanvas { display: block; cursor: crosshair; }
+  #hud { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+
+  #logo { position: absolute; top: 12px; left: 16px; color: #d99a3d; font-size: 20px; font-weight: 900; letter-spacing: 3px; text-shadow: 0 0 12px rgba(217,154,61,0.6); }
+  #logo span { color: #7a7f8a; font-size: 11px; display: block; letter-spacing: 2px; font-weight: normal; margin-top: 2px; }
+
+  #topStats { position: absolute; top: 12px; right: 16px; text-align: right; color: #e8e8e8; font-size: 13px; text-shadow: 1px 1px 2px #000; line-height: 1.6; }
+  #topStats b { color: #f1c40f; }
+
+  #muteBtn { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.5); color: #ccc; border: 1px solid #444; padding: 5px 12px; cursor: pointer; font-family: 'Courier New'; font-size: 12px; border-radius: 3px; pointer-events: all; letter-spacing: 1px; }
+  #muteBtn:hover { background: rgba(80,80,80,0.6); }
+
+  #autoBadge { position: absolute; top: 44px; left: 50%; transform: translateX(-50%); background: rgba(90,60,10,0.55); color: #ffcf7a; border: 1px solid #a97a2a; padding: 3px 10px; font-size: 10.5px; letter-spacing: 1.5px; border-radius: 3px; display: none; text-shadow: 0 0 6px rgba(255,207,122,0.7); }
+  #autoBadge.active { animation: autoPulse 1.4s infinite; }
+  @keyframes autoPulse { 0%,100% { opacity: 0.7; } 50% { opacity: 1; } }
+
+  #wallHpWrap, #wallHpWrap2 { position: absolute; top: 86px; right: 16px; width: 190px; }
+  #wallHpWrap2 { top: 122px; }
+  #wallHpLabel, #wallHpLabel2 { color: #ff8888; font-size: 11px; text-shadow: 1px 1px 2px #000; margin-bottom: 3px; letter-spacing: 1px; }
+  #wallHpOuter, #wallHpOuter2 { width: 100%; height: 12px; background: rgba(0,0,0,0.6); border: 1px solid #663; border-radius: 3px; overflow: hidden; }
+  #wallHpInner, #wallHpInner2 { height: 100%; width: 100%; background: linear-gradient(90deg,#e74c3c,#ff6b4a); transition: width 0.2s; }
+
+  #rarityPopup { position: absolute; top: 30%; left: 50%; transform: translate(-50%,-50%); font-size: 30px; font-weight: 900; letter-spacing: 3px; opacity: 0; text-align: center; pointer-events: none; text-shadow: 0 0 14px currentColor; }
+  #evolveBanner { position: absolute; top: 40%; left: 0; width: 100%; text-align: center; font-size: 40px; font-weight: 900; letter-spacing: 5px; color: #f1c40f; text-shadow: 0 0 24px #f1c40f; opacity: 0; pointer-events: none; }
+  #evolveBanner small { display:block; font-size: 16px; color: #fff; letter-spacing: 2px; margin-top: 6px; }
+
+  #gunBar { position: absolute; bottom: 14px; left: 16px; width: 400px; }
+  #gunName { color: #9adcf0; font-size: 14px; text-shadow: 1px 1px 2px #000; margin-bottom: 4px; letter-spacing: 1px; }
+  #gunProgOuter { width: 100%; height: 10px; background: rgba(0,0,0,0.6); border: 1px solid #345; border-radius: 3px; overflow: hidden; }
+  #gunProgInner { height: 100%; width: 0%; background: linear-gradient(90deg,#3498db,#9adcf0); transition: width 0.2s; }
+
+  #savedFlash { position: absolute; bottom: 14px; right: 16px; color: #6fdc7a; font-size: 12px; letter-spacing: 2px; opacity: 0; transition: opacity 0.4s; text-shadow: 0 0 8px #6fdc7a; }
+
+  #startScreen, #confirmReset { position: absolute; top:0; left:0; width:100%; height:100%; background: rgba(5,5,8,0.94); display:flex; flex-direction:column; align-items:center; justify-content:center; z-index: 20; pointer-events: all; }
+  #startScreen h1 { color: #d99a3d; font-size: 58px; font-weight: 900; letter-spacing: 6px; text-shadow: 0 0 30px rgba(217,154,61,0.7); }
+  #startScreen h1 span { color: #eee; }
+  #startScreen p { color: #999; font-size: 14px; margin: 5px 0; max-width: 560px; text-align: center; line-height: 1.6; }
+  #startBtn { margin-top: 26px; padding: 14px 46px; background: #d99a3d; color: #100c02; border: none; font-size: 20px; font-family: 'Courier New'; font-weight: bold; cursor: pointer; border-radius: 4px; letter-spacing: 3px; }
+  #startBtn:hover { background: #f0b154; }
+  #confirmReset { display: none; }
+  #confirmReset .box { background: #1a1c22; border: 1px solid #444; padding: 24px 30px; border-radius: 6px; text-align: center; }
+  #confirmReset p { color: #ddd; margin-bottom: 16px; font-size: 14px; }
+  #confirmReset button { margin: 0 6px; padding: 8px 18px; font-family: 'Courier New'; cursor: pointer; border: none; border-radius: 3px; font-size: 13px; }
+  #confirmYes { background: #c0392b; color: #fff; }
+  #confirmNo { background: #444; color: #eee; }
+
+  /* ---------- SIDEBAR ---------- */
+  #sidebar { width: 280px; height: 680px; background: #14161b; color: #ddd; overflow-y: auto; padding: 14px; }
+  #sidebar::-webkit-scrollbar { width: 6px; }
+  #sidebar::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+  .secTitle { color: #d99a3d; font-size: 12px; letter-spacing: 2px; margin: 14px 0 8px; border-bottom: 1px solid #2a2d34; padding-bottom: 4px; }
+  .statRow { display:flex; justify-content: space-between; font-size: 12px; color: #b9b9b9; margin: 4px 0; }
+  .statRow b { color: #f1c40f; }
+
+  .upCard { background: #1c1f26; border: 1px solid #2a2d34; border-radius: 5px; padding: 8px 10px; margin-bottom: 8px; }
+  .upTop { display:flex; justify-content: space-between; align-items: center; margin-bottom: 3px; }
+  .upName { font-size: 12.5px; color: #eee; font-weight: bold; letter-spacing: 0.5px; }
+  .upLvl { font-size: 10.5px; color: #7a7f8a; }
+  .upDesc { font-size: 10.5px; color: #8a8f9a; margin-bottom: 6px; line-height: 1.4; }
+  .upBtn { width: 100%; padding: 6px; background: #2a5f2f; color: #d8ffd8; border: none; border-radius: 3px; font-family: 'Courier New'; font-size: 11.5px; font-weight: bold; cursor: pointer; letter-spacing: 1px; }
+  .upBtn:hover:not(:disabled) { background: #337a3a; }
+  .upBtn:disabled { background: #333844; color: #666; cursor: not-allowed; }
+
+  #resetBtn { margin-top: 10px; width: 100%; padding: 6px; background: transparent; border: 1px solid #452; color: #a55; font-size: 10.5px; cursor: pointer; border-radius: 3px; font-family: 'Courier New'; letter-spacing: 1px; }
+  #resetBtn:hover { background: rgba(200,60,60,0.15); }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="gameWrap">
+    <canvas id="gameCanvas" width="1000" height="680"></canvas>
+    <div id="hud">
+      <div id="logo">S.T.W<span>SNIPER : THE WALL</span></div>
+      <div id="topStats">
+        Coins: <b id="coinsVal">0</b><br>
+        Bullets Fired: <b id="bulletsVal">0</b><br>
+        Wall Breaks: <b id="breaksVal">0</b>
+      </div>
+      <button id="muteBtn">MUTE</button>
+      <div id="autoBadge">🤖 AUTO-TURRET</div>
+      <div id="wallHpWrap">
+        <div id="wallHpLabel">TOP TARGET</div>
+        <div id="wallHpOuter"><div id="wallHpInner"></div></div>
+      </div>
+      <div id="wallHpWrap2">
+        <div id="wallHpLabel2">BOTTOM TARGET</div>
+        <div id="wallHpOuter2"><div id="wallHpInner2"></div></div>
+      </div>
+      <div id="rarityPopup"></div>
+      <div id="evolveBanner"></div>
+      <div id="gunBar">
+        <div id="gunName">— </div>
+        <div id="gunProgOuter"><div id="gunProgInner"></div></div>
+      </div>
+      <div id="savedFlash">SAVED</div>
+    </div>
+    <div id="startScreen">
+      <h1>S.T.W <span>— SNIPER: THE WALL</span></h1>
+      <p>Aim with your mouse and click to fire. Bullets bounce between two walls — every bounce
+      is rolled for rarity, from Common to Mythic. Bounces pay out in coins. Aim up, straight,
+      or down to send your shot down the top, middle, or bottom path — top and bottom feed their
+      own Target Wall, the middle path splashes both at once. Full-auto guns let you hold to fire.
+      Spend coins on upgrades, tighten the walls, boost your income, and evolve your weapon all
+      the way to the Singularity Cannon.</p>
+      <button id="startBtn">LOAD RIFLE</button>
+    </div>
+    <div id="confirmReset">
+      <div class="box">
+        <p>Wipe all progress? This cannot be undone.</p>
+        <button id="confirmYes">RESET</button>
+        <button id="confirmNo">CANCEL</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="sidebar">
+    <div class="secTitle">STATS</div>
+    <div class="statRow"><span>Total Bounces</span><b id="statBounces">0</b></div>
+    <div class="statRow"><span>Wall Gap Tightened</span><b id="statTighten">0%</b></div>
+    <div class="statRow"><span>Gun Tier</span><b id="statTier">1 / 6</b></div>
+
+    <div class="secTitle">UPGRADES</div>
+
+    <div class="upCard">
+      <div class="upTop"><span class="upName">⚡ Faster Bullets</span><span class="upLvl" id="lvlFaster">Lv 0</span></div>
+      <div class="upDesc">+8% bullet travel speed per level.</div>
+      <button class="upBtn" id="buyFaster">BUY — <span id="costFaster">10</span> 🪙</button>
+    </div>
+
+    <div class="upCard">
+      <div class="upTop"><span class="upName">🔧 Wall Tightener</span><span class="upLvl" id="lvlTighten">Lv 0</span></div>
+      <div class="upDesc">Each bounce has a chance to permanently tighten the wall gap (first success -10%, then +5% each time). Leveling raises the odds.</div>
+      <button class="upBtn" id="buyTighten">BUY — <span id="costTighten">50</span> 🪙</button>
+    </div>
+
+    <div class="upCard">
+      <div class="upTop"><span class="upName">🔩 Gun Smithing</span><span class="upLvl" id="lvlSmith">Lv 0</span></div>
+      <div class="upDesc">Reduces bullets needed for the next gun evolution and speeds up fire rate.</div>
+      <button class="upBtn" id="buySmith">BUY — <span id="costSmith">30</span> 🪙</button>
+    </div>
+
+    <div class="upCard">
+      <div class="upTop"><span class="upName">🧲 Bouncer Walls</span><span class="upLvl" id="lvlBouncer">Lv 0</span></div>
+      <div class="upDesc">+1 flat coin per bounce, plus a growing chance for a double-coin "super bounce".</div>
+      <button class="upBtn" id="buyBouncer">BUY — <span id="costBouncer">20</span> 🪙</button>
+    </div>
+
+    <div class="upCard">
+      <div class="upTop"><span class="upName">💥 Bigger Bullets</span><span class="upLvl" id="lvlBigger">Lv 0</span></div>
+      <div class="upDesc">+12% damage dealt to the target wall per level.</div>
+      <button class="upBtn" id="buyBigger">BUY — <span id="costBigger">25</span> 🪙</button>
+    </div>
+
+    <div class="upCard">
+      <div class="upTop"><span class="upName">🤖 Auto Gun</span><span class="upLvl" id="lvlAutoGun">Lv 0</span></div>
+      <div class="upDesc">Mounts an auto-turret that fires and sweeps on its own whenever you're not aiming — no clicking required. Each level speeds up its fire rate, catching up to your manual rate at max level.</div>
+      <button class="upBtn" id="buyAutoGun">BUY — <span id="costAutoGun">150</span> 🪙</button>
+    </div>
+
+    <div class="upCard">
+      <div class="upTop"><span class="upName">🍀 Lucky Charm</span><span class="upLvl" id="lvlLucky">Lv 0</span></div>
+      <div class="upDesc">Biases every bounce roll away from Common and toward Uncommon, Rare, Epic, Legendary — even the ultra-rare Mythic tier.</div>
+      <button class="upBtn" id="buyLucky">BUY — <span id="costLucky">80</span> 🪙</button>
+    </div>
+
+    <div class="upCard">
+      <div class="upTop"><span class="upName">💰 Money Multiplier</span><span class="upLvl" id="lvlMoney">Lv 0</span></div>
+      <div class="upDesc">+10% to all coin income per level — bounces, detonations, and target-wall payouts alike.</div>
+      <button class="upBtn" id="buyMoney">BUY — <span id="costMoney">40</span> 🪙</button>
+    </div>
+
+    <div class="upCard">
+      <div class="upTop"><span class="upName">🧬 Fragment Rounds</span><span class="upLvl" id="lvlFragment">Lv 0</span></div>
+      <div class="upDesc">Very expensive. When a bullet fully detonates, it shatters into more bullets that scatter and bounce on their own until they die too. Each level adds one more fragment.</div>
+      <button class="upBtn" id="buyFragment">BUY — <span id="costFragment">600</span> 🪙</button>
+    </div>
+
+    <div class="secTitle" id="overdriveTitle" style="display:none; color:#ff3fd0;">⚠ OVERDRIVE — ALL UPGRADES MAXED</div>
+    <div class="upDesc" id="overdriveDesc" style="display:none; margin-bottom:10px;">The corridor to the target walls has stretched far longer, rarity rolls are luckier than ever, and Death Walls now spawn on the top/bottom paths — bounce into one and the bullet is destroyed for nothing. Watch the ☠ zones.</div>
+
+    <button id="resetBtn">RESET PROGRESS</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* ============================================================
+   AUDIO ENGINE — fully procedural, no external assets
+   ============================================================ */
+const AC = new (window.AudioContext || window.webkitAudioContext)();
+const masterGain = AC.createGain();
+masterGain.gain.value = 0.75;
+masterGain.connect(AC.destination);
+const musicGain = AC.createGain();
+musicGain.gain.value = 0.22;
+musicGain.connect(AC.destination);
+let muted = false;
+
+function setMuted(m) {
+  muted = m;
+  masterGain.gain.value = m ? 0 : 0.75;
+  musicGain.gain.value = m ? 0 : 0.22;
+  document.getElementById('muteBtn').textContent = m ? 'UNMUTE' : 'MUTE';
+}
+document.getElementById('muteBtn').addEventListener('click', () => setMuted(!muted));
+
+function noiseBuffer(duration) {
+  const buf = AC.createBuffer(1, Math.max(1, Math.floor(AC.sampleRate * duration)), AC.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  return buf;
+}
+
+function playFire(tier) {
+  const now = AC.currentTime;
+  const osc = AC.createOscillator(); const g = AC.createGain();
+  osc.type = 'sawtooth';
+  const baseFreq = 90 + tier * 12;
+  osc.frequency.setValueAtTime(baseFreq, now);
+  osc.frequency.exponentialRampToValueAtTime(20, now + 0.1);
+  g.gain.setValueAtTime(0.5 + tier * 0.05, now);
+  g.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+  osc.connect(g); g.connect(masterGain); osc.start(now); osc.stop(now + 0.14);
+
+  const src = AC.createBufferSource(); src.buffer = noiseBuffer(0.06);
+  const gn = AC.createGain(); const filt = AC.createBiquadFilter();
+  filt.type = 'highpass'; filt.frequency.value = 900 + tier * 200;
+  gn.gain.setValueAtTime(0.35, now); gn.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+  src.connect(filt); filt.connect(gn); gn.connect(masterGain); src.start(now); src.stop(now + 0.06);
+}
+
+function playBounce(rarityIdx) {
+  const now = AC.currentTime;
+  const pitch = 700 + rarityIdx * 220 + Math.random() * 60;
+  const osc = AC.createOscillator(); const g = AC.createGain();
+  osc.type = 'triangle'; osc.frequency.setValueAtTime(pitch, now);
+  osc.frequency.exponentialRampToValueAtTime(pitch * 0.4, now + 0.09);
+  g.gain.setValueAtTime(0.18 + rarityIdx * 0.05, now);
+  g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+  osc.connect(g); g.connect(masterGain); osc.start(now); osc.stop(now + 0.12);
+  if (rarityIdx >= 3) {
+    const osc2 = AC.createOscillator(); const g2 = AC.createGain();
+    osc2.type = 'sine'; osc2.frequency.setValueAtTime(pitch * 2, now);
+    g2.gain.setValueAtTime(0.1, now); g2.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+    osc2.connect(g2); g2.connect(masterGain); osc2.start(now); osc2.stop(now + 0.2);
+  }
+}
+
+function playDetonate(rarityIdx) {
+  const now = AC.currentTime;
+  const src = AC.createBufferSource(); src.buffer = noiseBuffer(0.25 + rarityIdx * 0.08);
+  const g = AC.createGain(); const filt = AC.createBiquadFilter();
+  filt.type = 'lowpass'; filt.frequency.setValueAtTime(2200, now);
+  filt.frequency.exponentialRampToValueAtTime(200, now + 0.3);
+  g.gain.setValueAtTime(0.3 + rarityIdx * 0.12, now);
+  g.gain.exponentialRampToValueAtTime(0.001, now + 0.3 + rarityIdx * 0.08);
+  src.connect(filt); filt.connect(g); g.connect(masterGain); src.start(now); src.stop(now + 0.4 + rarityIdx * 0.08);
+  if (rarityIdx >= 4) {
+    for (let i = 0; i < 3; i++) {
+      const d = 0.08 * (i + 1);
+      const o = AC.createOscillator(); const og = AC.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(440 - i * 60, now + d);
+      og.gain.setValueAtTime(0.001, now + d);
+      og.gain.linearRampToValueAtTime(0.14, now + d + 0.02);
+      og.gain.exponentialRampToValueAtTime(0.001, now + d + 0.3);
+      o.connect(og); og.connect(masterGain); o.start(now + d); o.stop(now + d + 0.3);
+    }
+  }
+}
+
+function playWallHit() {
+  const now = AC.currentTime;
+  const osc = AC.createOscillator(); const g = AC.createGain();
+  osc.type = 'square'; osc.frequency.setValueAtTime(160, now);
+  osc.frequency.exponentialRampToValueAtTime(40, now + 0.15);
+  g.gain.setValueAtTime(0.3, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+  osc.connect(g); g.connect(masterGain); osc.start(now); osc.stop(now + 0.18);
+  const src = AC.createBufferSource(); src.buffer = noiseBuffer(0.1);
+  const gn = AC.createGain(); gn.gain.setValueAtTime(0.25, now); gn.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+  src.connect(gn); gn.connect(masterGain); src.start(now); src.stop(now + 0.1);
+}
+
+function playWallBreak() {
+  const now = AC.currentTime;
+  const src = AC.createBufferSource(); src.buffer = noiseBuffer(0.6);
+  const g = AC.createGain(); const filt = AC.createBiquadFilter();
+  filt.type = 'lowpass'; filt.frequency.setValueAtTime(3000, now);
+  filt.frequency.exponentialRampToValueAtTime(100, now + 0.6);
+  g.gain.setValueAtTime(0.55, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
+  src.connect(filt); filt.connect(g); g.connect(masterGain); src.start(now); src.stop(now + 0.7);
+  for (let i = 0; i < 6; i++) {
+    const t = now + i * 0.05;
+    const o = AC.createOscillator(); const og = AC.createGain();
+    o.type = 'square'; o.frequency.setValueAtTime(1400 + Math.random() * 300, t);
+    og.gain.setValueAtTime(0.08, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+    o.connect(og); og.connect(masterGain); o.start(t); o.stop(t + 0.06);
+  }
+}
+
+function playUpgrade() {
+  const now = AC.currentTime;
+  [0, 0.07].forEach((d, i) => {
+    const o = AC.createOscillator(); const g = AC.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(520 + i * 220, now + d);
+    g.gain.setValueAtTime(0.2, now + d); g.gain.exponentialRampToValueAtTime(0.001, now + d + 0.15);
+    o.connect(g); g.connect(masterGain); o.start(now + d); o.stop(now + d + 0.15);
+  });
+}
+
+function playTighten() {
+  const now = AC.currentTime;
+  const src = AC.createBufferSource(); src.buffer = noiseBuffer(0.4);
+  const g = AC.createGain(); const filt = AC.createBiquadFilter();
+  filt.type = 'bandpass'; filt.Q.value = 8;
+  filt.frequency.setValueAtTime(300, now); filt.frequency.linearRampToValueAtTime(900, now + 0.4);
+  g.gain.setValueAtTime(0.2, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+  src.connect(filt); filt.connect(g); g.connect(masterGain); src.start(now); src.stop(now + 0.4);
+}
+
+function playDeathZap() {
+  const now = AC.currentTime;
+  const osc = AC.createOscillator(); const g = AC.createGain();
+  osc.type = 'sawtooth'; osc.frequency.setValueAtTime(1200, now);
+  osc.frequency.exponentialRampToValueAtTime(60, now + 0.22);
+  g.gain.setValueAtTime(0.3, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+  osc.connect(g); g.connect(masterGain); osc.start(now); osc.stop(now + 0.24);
+  const src = AC.createBufferSource(); src.buffer = noiseBuffer(0.18);
+  const gn = AC.createGain(); const filt = AC.createBiquadFilter();
+  filt.type = 'highpass'; filt.frequency.value = 1500;
+  gn.gain.setValueAtTime(0.25, now); gn.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+  src.connect(filt); filt.connect(gn); gn.connect(masterGain); src.start(now); src.stop(now + 0.18);
+}
+
+function playFragmentSplit() {
+  const now = AC.currentTime;
+  [0, 0.05].forEach((d, i) => {
+    const osc = AC.createOscillator(); const g = AC.createGain();
+    osc.type = 'square'; osc.frequency.setValueAtTime(900 - i * 200, now + d);
+    osc.frequency.exponentialRampToValueAtTime(300 - i * 60, now + d + 0.1);
+    g.gain.setValueAtTime(0.22, now + d); g.gain.exponentialRampToValueAtTime(0.001, now + d + 0.12);
+    osc.connect(g); g.connect(masterGain); osc.start(now + d); osc.stop(now + d + 0.12);
+  });
+  const src = AC.createBufferSource(); src.buffer = noiseBuffer(0.1);
+  const gn = AC.createGain(); const filt = AC.createBiquadFilter();
+  filt.type = 'highpass'; filt.frequency.value = 2000;
+  gn.gain.setValueAtTime(0.18, now); gn.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+  src.connect(filt); filt.connect(gn); gn.connect(masterGain); src.start(now); src.stop(now + 0.1);
+}
+
+function playEvolve() {
+  const now = AC.currentTime;
+  const notes = [392, 523.25, 659.25, 784];
+  notes.forEach((f, i) => {
+    const d = i * 0.12;
+    const o = AC.createOscillator(); const g = AC.createGain();
+    o.type = 'triangle'; o.frequency.setValueAtTime(f, now + d);
+    g.gain.setValueAtTime(0.001, now + d);
+    g.gain.linearRampToValueAtTime(0.22, now + d + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.001, now + d + 0.5);
+    o.connect(g); g.connect(masterGain); o.start(now + d); o.stop(now + d + 0.5);
+  });
+}
+
+/* Ambient background music — slow procedural pad loop */
+let musicNextTime = 0;
+const musicChords = [
+  [110, 146.83, 164.81], [98, 130.81, 155.56], [87.31, 116.54, 146.83], [98, 123.47, 164.81]
+];
+let musicChordIdx = 0;
+function scheduleMusic() {
+  if (muted) { musicNextTime = AC.currentTime + 2; return; }
+  const now = AC.currentTime;
+  while (musicNextTime < now + 3) {
+    const chord = musicChords[musicChordIdx % musicChords.length];
+    musicChordIdx++;
+    chord.forEach((freq) => {
+      const o = AC.createOscillator(); const g = AC.createGain();
+      o.type = 'sine'; o.frequency.value = freq;
+      const filt = AC.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = 700;
+      g.gain.setValueAtTime(0.001, musicNextTime);
+      g.gain.linearRampToValueAtTime(0.5, musicNextTime + 1.2);
+      g.gain.linearRampToValueAtTime(0.001, musicNextTime + 3.8);
+      o.connect(filt); filt.connect(g); g.connect(musicGain);
+      o.start(musicNextTime); o.stop(musicNextTime + 3.9);
+    });
+    musicNextTime += 4;
+  }
+}
+setInterval(scheduleMusic, 1000);
+
+/* ============================================================
+   GAME CONSTANTS
+   ============================================================ */
+const CANVAS_W = 1000, CANVAS_H = 680;
+const WALL_THICKNESS = 16;
+const BASE_TOP_Y = 90, BASE_BOTTOM_Y = 590;
+const BASE_GAP = BASE_BOTTOM_Y - BASE_TOP_Y;
+const MID_Y = (BASE_TOP_Y + BASE_BOTTOM_Y) / 2;
+const MIN_GAP = BASE_GAP * 0.22;
+const CANNON_X = 46;
+const TARGET_X_NORMAL = CANVAS_W - 66;
+const TARGET_X_OVERDRIVE = 2600;
+const SCREEN_TARGET_X = CANVAS_W - 66;
+
+const RARITY = [
+  { name: 'COMMON',    min: 1,  max: 3,  weight: 60, color: '#cfd3d8', mult: 1   },
+  { name: 'UNCOMMON',  min: 4,  max: 6,  weight: 25, color: '#2ecc71', mult: 1.6 },
+  { name: 'RARE',      min: 7,  max: 10, weight: 10, color: '#3498db', mult: 2.6 },
+  { name: 'EPIC',      min: 11, max: 16, weight: 4,  color: '#9b59b6', mult: 4.2 },
+  { name: 'LEGENDARY', min: 17, max: 30, weight: 1,  color: '#f1c40f', mult: 8   },
+  { name: 'MYTHIC',    min: 31, max: 50, weight: 0.25, color: '#ff3fd0', mult: 14 }
+];
+
+const GUN_TIERS = [
+  { name: 'Rusty Pistol',       dmg: 1,  size: 4,  color: '#9a9a9a', threshold: 0,     cooldown: 0.5,   auto: false },
+  { name: 'Service Pistol',     dmg: 2,  size: 5,  color: '#c9c9c9', threshold: 120,   cooldown: 0.42,  auto: false },
+  { name: 'Machine Pistol',     dmg: 3,  size: 6,  color: '#6fb7e0', threshold: 450,   cooldown: 0.24,  auto: true  },
+  { name: 'SMG',                dmg: 5,  size: 7,  color: '#5fd68a', threshold: 1300,  cooldown: 0.16,  auto: true  },
+  { name: 'Assault Rifle',      dmg: 8,  size: 9,  color: '#e0973f', threshold: 3200,  cooldown: 0.11,  auto: true  },
+  { name: 'Railgun',            dmg: 16, size: 13, color: '#e0b3ff', threshold: 7500,  cooldown: 0.08,  auto: true  },
+  { name: 'Overcharged Railgun',dmg: 26, size: 14, color: '#7fffea', threshold: 17000, cooldown: 0.065, auto: true  },
+  { name: 'Plasma Cannon',      dmg: 42, size: 16, color: '#ff6f61', threshold: 38000, cooldown: 0.05,  auto: true  },
+  { name: 'Singularity Cannon', dmg: 70, size: 19, color: '#ffffff', threshold: 85000, cooldown: 0.04,  auto: true, special: true }
+];
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const SAVE_KEY = 'stw_save_v1';
+const DEFAULT_UPGRADES = { faster: 0, tighten: 0, smith: 0, bouncer: 0, bigger: 0, autoGun: 0, lucky: 0, money: 0, fragment: 0 };
+let state = {
+  coins: 0,
+  bulletsFired: 0,
+  totalBounces: 0,
+  gunTier: 0,
+  tightenPercent: 0,
+  // targets[0] = top target wall, targets[1] = bottom target wall
+  targets: [
+    { hp: null, maxHp: null, breaks: 0 },
+    { hp: null, maxHp: null, breaks: 0 }
+  ],
+  upgrades: Object.assign({}, DEFAULT_UPGRADES),
+  muted: false
+};
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      state = Object.assign(state, parsed);
+      state.upgrades = Object.assign({}, DEFAULT_UPGRADES, parsed.upgrades || {});
+      if (!Array.isArray(parsed.targets)) {
+        // migrate from the old single-target-wall save format
+        state.targets = [
+          { hp: parsed.targetHp ?? null, maxHp: parsed.targetMaxHp ?? null, breaks: parsed.wallBreaks || 0 },
+          { hp: null, maxHp: null, breaks: 0 }
+        ];
+      }
+      delete state.targetHp; delete state.targetMaxHp; delete state.wallBreaks;
+    }
+  } catch (e) { /* corrupt save, ignore */ }
+  state.targets.forEach((t, i) => { if (t.maxHp == null) resetTargetWall(i); });
+  setMuted(!!state.muted);
+}
+
+function saveState() {
+  localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+  const el = document.getElementById('savedFlash');
+  el.style.opacity = '1';
+  setTimeout(() => { el.style.opacity = '0'; }, 900);
+}
+
+function resetTargetWall(idx) {
+  const base = 260;
+  const t = state.targets[idx];
+  t.maxHp = Math.round(base * Math.pow(1.55, t.breaks));
+  t.hp = t.maxHp;
+}
+
+function totalWallBreaks() {
+  return state.targets[0].breaks + state.targets[1].breaks;
+}
+
+/* ============================================================
+   UPGRADE ECONOMY
+   ============================================================ */
+const UP_DEF = {
+  faster:  { base: 10,  growth: 1.18, max: 25 },
+  tighten: { base: 50,  growth: 1.35, max: 15 },
+  smith:   { base: 30,  growth: 1.22, max: 15 },
+  bouncer: { base: 20,  growth: 1.20, max: 20 },
+  bigger:  { base: 25,  growth: 1.25, max: 20 },
+  autoGun: { base: 150, growth: 1.55, max: 5  },
+  lucky:   { base: 80,  growth: 1.30, max: 20 },
+  money:   { base: 40,  growth: 1.28, max: 20 },
+  fragment:{ base: 600, growth: 1.65, max: 5  }
+};
+const UPGRADE_KEYS = ['faster', 'tighten', 'smith', 'bouncer', 'bigger', 'autoGun', 'lucky', 'money', 'fragment'];
+
+function allMaxed() {
+  return UPGRADE_KEYS.every((k) => state.upgrades[k] >= UP_DEF[k].max);
+}
+
+function upgradeCost(key) {
+  const d = UP_DEF[key]; const lvl = state.upgrades[key];
+  return Math.round(d.base * Math.pow(d.growth, lvl));
+}
+
+let overdriveAnnounced = false;
+
+function checkOverdriveUnlock() {
+  if (allMaxed() && !overdriveAnnounced) {
+    overdriveAnnounced = true;
+    playEvolve();
+    addShake(8, 0.5);
+    const el = document.getElementById('evolveBanner');
+    el.innerHTML = 'OVERDRIVE UNLOCKED<small>Longer corridor &middot; Death Walls &middot; luckier rolls</small>';
+    el.style.transition = 'none';
+    el.style.opacity = '1';
+    requestAnimationFrame(() => {
+      el.style.transition = 'opacity 3s';
+      el.style.opacity = '0';
+    });
+  }
+}
+
+function buyUpgrade(key) {
+  const d = UP_DEF[key];
+  if (state.upgrades[key] >= d.max) return;
+  const cost = upgradeCost(key);
+  if (state.coins < cost) return;
+  state.coins -= cost;
+  state.upgrades[key]++;
+  playUpgrade();
+  checkOverdriveUnlock();
+  refreshUpgradeUI();
+  refreshStatsUI();
+}
+
+UPGRADE_KEYS.forEach((key) => {
+  document.getElementById('buy' + key.charAt(0).toUpperCase() + key.slice(1))
+    .addEventListener('click', () => buyUpgrade(key));
+});
+
+function refreshUpgradeUI() {
+  UPGRADE_KEYS.forEach((key) => {
+    const cap = key.charAt(0).toUpperCase() + key.slice(1);
+    const d = UP_DEF[key]; const lvl = state.upgrades[key];
+    document.getElementById('lvl' + cap).textContent = 'Lv ' + lvl + (lvl >= d.max ? ' (MAX)' : '');
+    const btn = document.getElementById('buy' + cap);
+    const costEl = document.getElementById('cost' + cap);
+    if (lvl >= d.max) {
+      btn.disabled = true; btn.textContent = 'MAXED';
+    } else {
+      const cost = upgradeCost(key);
+      costEl.textContent = cost;
+      btn.innerHTML = 'BUY — <span id="cost' + cap + '">' + cost + '</span> 🪙';
+      btn.disabled = state.coins < cost;
+    }
+  });
+}
+
+/* ============================================================
+   DERIVED GAMEPLAY VALUES
+   ============================================================ */
+function currentGapY() {
+  const gap = Math.max(MIN_GAP, BASE_GAP * (1 - state.tightenPercent / 100));
+  return { top: MID_Y - gap / 2, bottom: MID_Y + gap / 2, gap };
+}
+
+function bulletSpeed() {
+  return 260 * (1 + 0.08 * state.upgrades.faster);
+}
+
+function fireCooldown() {
+  const tier = GUN_TIERS[state.gunTier];
+  const smithBonus = 1 - Math.min(0.4, 0.03 * state.upgrades.smith);
+  return Math.max(0.05, tier.cooldown * smithBonus);
+}
+
+function bulletDamage() {
+  const tier = GUN_TIERS[state.gunTier];
+  return tier.dmg * (1 + 0.12 * state.upgrades.bigger);
+}
+
+function bulletVisualSize() {
+  const tier = GUN_TIERS[state.gunTier];
+  return tier.size * (1 + 0.06 * state.upgrades.bigger);
+}
+
+function nextEvolutionThreshold() {
+  if (state.gunTier >= GUN_TIERS.length - 1) return null;
+  const nextTier = GUN_TIERS[state.gunTier + 1];
+  const reduction = 1 - Math.min(0.6, 0.04 * state.upgrades.smith);
+  const prevThreshold = GUN_TIERS[state.gunTier].threshold;
+  return prevThreshold + (nextTier.threshold - prevThreshold) * reduction;
+}
+
+function tightenChance() {
+  return Math.min(0.4, 0.10 + 0.02 * state.upgrades.tighten);
+}
+
+function autoTurretMultiplier() {
+  // >1 = slower than manual fire rate; converges to 1 (matches manual rate) at max level
+  return Math.max(1, 1.7 - 0.14 * state.upgrades.autoGun);
+}
+
+function moneyMult() {
+  return 1 + 0.10 * state.upgrades.money;
+}
+
+// Bullets always bounce off the real outer walls (full corridor, like a classic pong lane) —
+// "path" here is purely which third of the corridor a bullet ends up in when it reaches the
+// target wall, which decides which target(s) it pays out to. It's recomputed live off the
+// bullet's actual y at impact, not locked in at fire time.
+function pathForY(y, top, bottom) {
+  const third = (bottom - top) / 3;
+  if (y < top + third) return 0;    // top path -> top target
+  if (y > bottom - third) return 2; // bottom path -> bottom target
+  return 1;                         // middle path -> splashes both targets
+}
+
+function worldTargetX() {
+  return allMaxed() ? TARGET_X_OVERDRIVE : TARGET_X_NORMAL;
+}
+
+function worldToScreenX(wx) {
+  const worldLen = worldTargetX() - CANNON_X;
+  const screenLen = SCREEN_TARGET_X - CANNON_X;
+  return CANNON_X + (wx - CANNON_X) * (screenLen / worldLen);
+}
+
+/* ============================================================
+   RARITY ROLL — Lucky Charm and Overdrive both shift weight
+   away from Common and toward the rarer tiers.
+   ============================================================ */
+function rollRarity() {
+  const shift = Math.min(RARITY[0].weight - 8, state.upgrades.lucky * 2 + (allMaxed() ? 15 : 0));
+  const otherTotal = RARITY.slice(1).reduce((s, r) => s + r.weight, 0);
+  const weights = RARITY.map((r, i) => (i === 0 ? r.weight - shift : r.weight + shift * (r.weight / otherTotal)));
+  const total = weights.reduce((s, w) => s + w, 0);
+  let r = Math.random() * total;
+  for (let i = 0; i < RARITY.length; i++) {
+    if (r < weights[i]) return i;
+    r -= weights[i];
+  }
+  return 0;
+}
+
+/* ============================================================
+   ENTITIES
+   ============================================================ */
+let bullets = [];
+let particles = [];
+let floatTexts = [];
+let shakeTime = 0, shakeMag = 0;
+let muzzleFlash = 0;
+
+/* ---------- Death Walls (Overdrive-only hazard) ---------- */
+let deathZone = null; // { wall: 'top'|'bottom', xStart, xEnd, timeLeft }
+let deathZoneCooldown = 4;
+
+function updateDeathZone(dt) {
+  if (!allMaxed()) { deathZone = null; return; }
+  if (deathZone) {
+    deathZone.timeLeft -= dt;
+    if (deathZone.timeLeft <= 0) { deathZone = null; deathZoneCooldown = 5 + Math.random() * 4; }
+    return;
+  }
+  deathZoneCooldown -= dt;
+  if (deathZoneCooldown <= 0) {
+    const worldLen = worldTargetX() - CANNON_X;
+    const zoneWidth = 130 + Math.random() * 70;
+    const xStart = CANNON_X + 150 + Math.random() * (worldLen - 300 - zoneWidth);
+    deathZone = {
+      wall: Math.random() < 0.5 ? 'top' : 'bottom',
+      xStart, xEnd: xStart + zoneWidth,
+      timeLeft: 4.5
+    };
+  }
+}
+
+function drawDeathZone(top, bottom) {
+  if (!deathZone) return;
+  const y = deathZone.wall === 'top' ? top : bottom;
+  const sx1 = worldToScreenX(deathZone.xStart);
+  const sx2 = worldToScreenX(deathZone.xEnd);
+  const pulse = 0.55 + 0.35 * Math.sin(performance.now() / 120);
+  ctx.fillStyle = `rgba(220,20,20,${pulse})`;
+  ctx.fillRect(sx1, deathZone.wall === 'top' ? y - WALL_THICKNESS : y, sx2 - sx1, WALL_THICKNESS);
+  ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+  ctx.strokeRect(sx1, deathZone.wall === 'top' ? y - WALL_THICKNESS : y, sx2 - sx1, WALL_THICKNESS);
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 10px "Courier New"';
+  ctx.textAlign = 'center';
+  ctx.fillText('☠', (sx1 + sx2) / 2, deathZone.wall === 'top' ? y - WALL_THICKNESS - 4 : y + WALL_THICKNESS + 12);
+}
+
+function isDeathHit(side, worldX) {
+  return !!deathZone && deathZone.wall === side && worldX >= deathZone.xStart && worldX <= deathZone.xEnd;
+}
+
+function spawnSparks(x, y, color, count, spread) {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const sp = (Math.random() * spread) + spread * 0.3;
+    particles.push({
+      x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+      life: 0.35 + Math.random() * 0.3, maxLife: 0.35 + Math.random() * 0.3,
+      color, size: 1.5 + Math.random() * 2.5
+    });
+  }
+}
+
+function spawnFloatText(x, y, text, color) {
+  floatTexts.push({ x, y, text, color, life: 1, vy: -40 });
+}
+
+function addShake(mag, dur) {
+  shakeMag = Math.max(shakeMag, mag);
+  shakeTime = Math.max(shakeTime, dur);
+}
+
+function fire(angle) {
+  const speed = bulletSpeed();
+  const tier = GUN_TIERS[state.gunTier];
+  const rarityIdx = rollRarity();
+  const r = RARITY[rarityIdx];
+  const target = r.min + Math.floor(Math.random() * (r.max - r.min + 1));
+  bullets.push({
+    x: CANNON_X + 20, y: MID_Y,
+    vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+    rarityIdx, target, bounces: 0,
+    color: tier.color, size: bulletVisualSize(), dmg: bulletDamage(),
+    special: !!tier.special,
+    trail: []
+  });
+  state.bulletsFired++;
+  playFire(state.gunTier);
+  muzzleFlash = 0.06;
+  addShake(2, 0.08);
+
+  showRarityPopup(r);
+  checkEvolution();
+  refreshStatsUI();
+}
+
+function showRarityPopup(r) {
+  const el = document.getElementById('rarityPopup');
+  el.textContent = r.name + ' ROLL';
+  el.style.color = r.color;
+  el.style.transition = 'none';
+  el.style.opacity = '1';
+  el.style.transform = 'translate(-50%,-50%) scale(1.15)';
+  requestAnimationFrame(() => {
+    el.style.transition = 'opacity 0.9s, transform 0.9s';
+    el.style.opacity = '0';
+    el.style.transform = 'translate(-50%,-70%) scale(1)';
+  });
+}
+
+function checkEvolution() {
+  const next = nextEvolutionThreshold();
+  if (next !== null && state.bulletsFired >= next) {
+    state.gunTier++;
+    playEvolve();
+    addShake(6, 0.4);
+    const el = document.getElementById('evolveBanner');
+    el.innerHTML = 'GUN EVOLVED<small>' + GUN_TIERS[state.gunTier].name + '</small>';
+    el.style.transition = 'none';
+    el.style.opacity = '1';
+    requestAnimationFrame(() => {
+      el.style.transition = 'opacity 2.2s';
+      el.style.opacity = '0';
+    });
+  }
+}
+
+function onDeathBounce(b, wallY) {
+  playDeathZap();
+  const sx = worldToScreenX(b.x);
+  spawnSparks(sx, wallY, '#ff2020', 26, 180);
+  spawnFloatText(sx, wallY, 'DESTROYED', '#ff3030');
+  addShake(5, 0.2);
+  refreshStatsUI();
+}
+
+// Returns true if the bullet was destroyed by a Death Wall (caller should remove it, no reward).
+function onBounce(b, wallY, side) {
+  if (isDeathHit(side, b.x)) {
+    onDeathBounce(b, wallY);
+    return true;
+  }
+
+  b.bounces++;
+  state.totalBounces++;
+  const r = RARITY[b.rarityIdx];
+  let coins = (1 + state.gunTier * 0.3) * r.mult + state.upgrades.bouncer;
+  const superChance = Math.min(0.5, state.upgrades.bouncer * 0.02);
+  let isSuper = false;
+  if (Math.random() < superChance) { coins *= 2; isSuper = true; }
+  coins = Math.round(coins * moneyMult() * 10) / 10;
+  state.coins += coins;
+
+  const sx = worldToScreenX(b.x);
+  playBounce(b.rarityIdx);
+  spawnSparks(sx, wallY, r.color, isSuper ? 14 : 6, isSuper ? 140 : 70);
+  spawnFloatText(sx, wallY, '+' + coins.toFixed(1), isSuper ? '#f1c40f' : r.color);
+  addShake(isSuper ? 3 : 1, 0.08);
+
+  if (Math.random() < tightenChance()) {
+    if (state.tightenPercent === 0) state.tightenPercent = 10;
+    else state.tightenPercent += 5;
+    state.tightenPercent = Math.min(state.tightenPercent, 78);
+    playTighten();
+    spawnFloatText(CANVAS_W / 2, 40, 'WALLS TIGHTEN! -' + state.tightenPercent + '%', '#ff8844');
+  }
+  refreshStatsUI();
+  return false;
+}
+
+function spawnFragments(parent) {
+  const count = 1 + state.upgrades.fragment; // level 1 -> 2 fragments ... level 5 -> 6 fragments
+  playFragmentSplit();
+  const baseAngle = Math.atan2(parent.vy, parent.vx);
+  for (let i = 0; i < count; i++) {
+    const rarityIdx = rollRarity();
+    const r = RARITY[rarityIdx];
+    const target = r.min + Math.floor(Math.random() * (r.max - r.min + 1));
+    const angle = baseAngle + (Math.random() - 0.5) * (Math.PI / 180 * 80);
+    const speed = bulletSpeed() * (0.85 + Math.random() * 0.3);
+    bullets.push({
+      x: parent.x, y: parent.y,
+      vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+      rarityIdx, target, bounces: 0,
+      color: '#ffd27f', size: parent.size * 0.6, dmg: parent.dmg * 0.5,
+      special: false, isFragment: true, fragMult: 0.5,
+      trail: []
+    });
+  }
+}
+
+function onDetonate(b) {
+  const r = RARITY[b.rarityIdx];
+  const bonus = Math.round(b.target * r.mult * 3 * moneyMult() * (b.fragMult || 1));
+  state.coins += bonus;
+  const sx = worldToScreenX(b.x);
+  playDetonate(b.rarityIdx);
+  spawnSparks(sx, b.y, r.color, 22 + b.rarityIdx * 8, 160 + b.rarityIdx * 40);
+  spawnFloatText(sx, b.y - 10, r.name + ' +' + bonus, r.color);
+  addShake(4 + b.rarityIdx * 2, 0.15 + b.rarityIdx * 0.05);
+
+  if (state.upgrades.fragment > 0 && !b.isFragment) {
+    spawnFragments(b);
+  }
+  refreshStatsUI();
+}
+
+function targetCenterY(idx) {
+  const { top, bottom } = currentGapY();
+  const midY = (top + bottom) / 2;
+  return idx === 0 ? (top + midY) / 2 : (midY + bottom) / 2;
+}
+
+function damageTarget(idx, appliedDmg, b) {
+  const t = state.targets[idx];
+  t.hp -= appliedDmg;
+  const dmgBonus = Math.round(appliedDmg * 0.6 * moneyMult());
+  state.coins += dmgBonus;
+  spawnSparks(SCREEN_TARGET_X, b.y, '#ffcc88', 10, 90);
+  spawnFloatText(SCREEN_TARGET_X - 10, b.y, '+' + dmgBonus, '#ffaa55');
+  if (t.hp <= 0) {
+    t.breaks++;
+    const lumpSum = Math.round(40 * Math.pow(1.4, t.breaks) * moneyMult());
+    state.coins += lumpSum;
+    playWallBreak();
+    const cy = targetCenterY(idx);
+    spawnSparks(SCREEN_TARGET_X, cy, '#ffffff', 40, 220);
+    spawnFloatText(SCREEN_TARGET_X - 40, cy, (idx === 0 ? 'TOP' : 'BOTTOM') + ' WALL BROKEN +' + lumpSum, '#ffffff');
+    addShake(10, 0.5);
+    resetTargetWall(idx);
+  }
+}
+
+function onTargetHit(b) {
+  playWallHit();
+  addShake(2, 0.1);
+  const fm = b.fragMult || 1;
+  const { top, bottom } = currentGapY();
+  const path = pathForY(b.y, top, bottom);
+  if (path === 0) {
+    damageTarget(0, b.dmg * fm, b);
+  } else if (path === 2) {
+    damageTarget(1, b.dmg * fm, b);
+  } else {
+    damageTarget(0, b.dmg * 0.55 * fm, b);
+    damageTarget(1, b.dmg * 0.55 * fm, b);
+  }
+  refreshStatsUI();
+}
+
+/* ============================================================
+   UPDATE / RENDER
+   ============================================================ */
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const autoBadgeEl = document.getElementById('autoBadge');
+let lastTime = null;
+let aimAngle = 0;
+let mouseDown = false;
+let mouseOverCanvas = false;
+let cooldownTimer = 0;
+let running = false;
+let autoSweepT = 0;
+let autoActive = false;
+
+function clampAngle(a) {
+  const limit = Math.PI / 180 * 55;
+  return Math.max(-limit, Math.min(limit, a));
+}
+
+// Aim angle is driven by vertical mouse position only, against a fixed reference distance —
+// not the mouse's actual horizontal distance from the cannon. Otherwise, aiming anywhere in the
+// natural middle/right of a 1000px-wide canvas (which is most of it) divides by a large horizontal
+// distance and produces such a shallow angle that bullets reach the target wall before they ever
+// have room to bounce off the top/bottom walls at all — the core "bounces off the wall" mechanic
+// silently never triggers for realistic mouse positions.
+const AIM_REF_DX = 170;
+
+canvas.addEventListener('mousemove', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const my = (e.clientY - rect.top) * (CANVAS_H / rect.height);
+  aimAngle = clampAngle(Math.atan2(my - MID_Y, AIM_REF_DX));
+  mouseOverCanvas = true;
+});
+canvas.addEventListener('mouseleave', () => { mouseOverCanvas = false; });
+canvas.addEventListener('mousedown', () => { mouseDown = true; tryFire('click'); });
+window.addEventListener('mouseup', () => { mouseDown = false; });
+canvas.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  const t = e.touches[0]; const rect = canvas.getBoundingClientRect();
+  const my = (t.clientY - rect.top) * (CANVAS_H / rect.height);
+  aimAngle = clampAngle(Math.atan2(my - MID_Y, AIM_REF_DX));
+  mouseDown = true; mouseOverCanvas = true; tryFire('click');
+}, { passive: false });
+window.addEventListener('touchend', () => { mouseDown = false; });
+
+function tryFire(source) {
+  if (!running) return;
+  // A manual click always fires, no matter the cooldown — the cooldown only
+  // throttles held-down auto-fire and the auto-turret, not deliberate clicks.
+  if (source !== 'click') {
+    if (cooldownTimer > 0) return;
+    const tier = GUN_TIERS[state.gunTier];
+    if (source === 'hold' && !tier.auto) return;
+  }
+  fire(aimAngle);
+  cooldownTimer = fireCooldown() * (source === 'auto' ? autoTurretMultiplier() : 1);
+}
+
+function update(dt) {
+  cooldownTimer = Math.max(0, cooldownTimer - dt);
+  if (mouseDown) {
+    const tier = GUN_TIERS[state.gunTier];
+    if (tier.auto && cooldownTimer <= 0) tryFire('hold');
+  } else if (state.upgrades.autoGun > 0) {
+    autoActive = true;
+    if (!mouseOverCanvas) {
+      autoSweepT += dt;
+      aimAngle = clampAngle(Math.sin(autoSweepT * 0.9) * (Math.PI / 180 * 45));
+    }
+    if (cooldownTimer <= 0) tryFire('auto');
+  } else {
+    autoActive = false;
+  }
+  autoBadgeEl.classList.toggle('active', autoActive);
+  if (shakeTime > 0) shakeTime -= dt; else shakeMag = 0;
+  if (muzzleFlash > 0) muzzleFlash -= dt;
+
+  const { top, bottom } = currentGapY();
+
+  for (let i = bullets.length - 1; i >= 0; i--) {
+    const b = bullets[i];
+    b.trail.push({ x: b.x, y: b.y });
+    if (b.trail.length > 10) b.trail.shift();
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+
+    let side = null;
+    if (b.y - b.size <= top && b.vy < 0) {
+      b.y = top + b.size; b.vy *= -1; side = 'top';
+    } else if (b.y + b.size >= bottom && b.vy > 0) {
+      b.y = bottom - b.size; b.vy *= -1; side = 'bottom';
+    }
+
+    let removed = false;
+    if (side) {
+      const killedByDeathWall = onBounce(b, side === 'top' ? top : bottom, side);
+      if (killedByDeathWall) { bullets.splice(i, 1); removed = true; }
+    }
+    if (!removed && b.bounces >= b.target) {
+      onDetonate(b);
+      bullets.splice(i, 1); removed = true;
+    } else if (!removed && b.x >= worldTargetX()) {
+      onTargetHit(b);
+      bullets.splice(i, 1); removed = true;
+    }
+    if (!removed && (b.x < 0 || b.x > worldTargetX() + 50)) bullets.splice(i, 1);
+  }
+  updateDeathZone(dt);
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    p.vy += 220 * dt;
+    p.life -= dt;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+  for (let i = floatTexts.length - 1; i >= 0; i--) {
+    const f = floatTexts[i];
+    f.y += f.vy * dt; f.life -= dt * 0.8;
+    if (f.life <= 0) floatTexts.splice(i, 1);
+  }
+}
+
+function drawWallSurface(y, thickness, dir) {
+  const grad = ctx.createLinearGradient(0, y, 0, y + thickness * dir);
+  grad.addColorStop(0, '#4a4d55');
+  grad.addColorStop(0.5, '#2a2c31');
+  grad.addColorStop(1, '#1a1b1e');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, dir > 0 ? y : y - thickness, CANVAS_W, thickness);
+  ctx.fillStyle = 'rgba(255,255,255,0.05)';
+  for (let x = 10; x < CANVAS_W; x += 34) {
+    ctx.beginPath();
+    ctx.arc(x, dir > 0 ? y + thickness / 2 : y - thickness / 2, 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function render() {
+  ctx.save();
+  ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+
+  if (shakeTime > 0) {
+    ctx.translate((Math.random() - 0.5) * shakeMag, (Math.random() - 0.5) * shakeMag);
+  }
+
+  const bgGrad = ctx.createLinearGradient(0, 0, 0, CANVAS_H);
+  bgGrad.addColorStop(0, '#0d0e12');
+  bgGrad.addColorStop(1, '#000000');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(-20, -20, CANVAS_W + 40, CANVAS_H + 40);
+
+  const { top, bottom } = currentGapY();
+  drawWallSurface(top, WALL_THICKNESS, -1);
+  drawWallSurface(bottom, WALL_THICKNESS, 1);
+
+  const midY = (top + bottom) / 2;
+  const laneH = (bottom - top) / 3;
+  ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+  ctx.setLineDash([7, 6]);
+  [top + laneH, top + 2 * laneH].forEach((ly) => {
+    ctx.beginPath(); ctx.moveTo(CANNON_X + 10, ly); ctx.lineTo(CANVAS_W - 20, ly); ctx.stroke();
+  });
+  ctx.setLineDash([]);
+
+  const targetSpans = [
+    { idx: 0, y0: top - 14, y1: midY },
+    { idx: 1, y0: midY, y1: bottom + 14 }
+  ];
+  targetSpans.forEach((span) => {
+    const t = state.targets[span.idx];
+    const hpRatio = Math.max(0, t.hp / t.maxHp);
+    const h = span.y1 - span.y0;
+    ctx.fillStyle = '#3a2020';
+    ctx.fillRect(SCREEN_TARGET_X - 4, span.y0, 24, h);
+    ctx.fillStyle = `rgba(${230 - hpRatio * 40},${70 + hpRatio * 30},${70},0.9)`;
+    const fillH = h * hpRatio;
+    ctx.fillRect(SCREEN_TARGET_X - 4, span.y1 - fillH, 24, fillH);
+    ctx.strokeStyle = '#663333'; ctx.strokeRect(SCREEN_TARGET_X - 4, span.y0, 24, h);
+  });
+  ctx.strokeStyle = 'rgba(0,0,0,0.7)';
+  ctx.beginPath(); ctx.moveTo(SCREEN_TARGET_X - 4, midY); ctx.lineTo(SCREEN_TARGET_X + 20, midY); ctx.stroke();
+
+  if (allMaxed()) {
+    ctx.fillStyle = 'rgba(255,63,208,0.85)';
+    ctx.font = 'bold 9px "Courier New"';
+    ctx.textAlign = 'center';
+    ctx.fillText('OVERDRIVE', SCREEN_TARGET_X + 8, top - 20);
+  }
+
+  drawDeathZone(top, bottom);
+
+  bullets.forEach((b) => {
+    for (let i = 0; i < b.trail.length; i++) {
+      const t = b.trail[i];
+      const a = (i / b.trail.length) * 0.5;
+      ctx.fillStyle = b.color;
+      ctx.globalAlpha = a;
+      ctx.beginPath(); ctx.arc(worldToScreenX(t.x), t.y, b.size * 0.6, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    const sx = worldToScreenX(b.x);
+    if (b.special) {
+      const hue = (performance.now() / 4) % 360;
+      ctx.shadowColor = `hsl(${hue},100%,65%)`; ctx.shadowBlur = 18;
+    } else {
+      ctx.shadowColor = b.color; ctx.shadowBlur = 10;
+    }
+    ctx.fillStyle = b.color;
+    ctx.beginPath(); ctx.arc(sx, b.y, b.size, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+  });
+
+  particles.forEach((p) => {
+    ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+    ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+
+  ctx.strokeStyle = '#555a63'; ctx.fillStyle = '#3a3d44';
+  ctx.save();
+  ctx.translate(CANNON_X, MID_Y);
+  ctx.rotate(aimAngle);
+  ctx.fillRect(-14, -6, 34, 12);
+  ctx.fillStyle = '#20222a';
+  ctx.fillRect(16, -4, 14, 8);
+  ctx.restore();
+  if (muzzleFlash > 0) {
+    ctx.save();
+    ctx.translate(CANNON_X + 30 * Math.cos(aimAngle), MID_Y + 30 * Math.sin(aimAngle));
+    ctx.fillStyle = 'rgba(255,220,120,0.9)';
+    ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  floatTexts.forEach((f) => {
+    ctx.globalAlpha = Math.max(0, f.life);
+    ctx.fillStyle = f.color;
+    ctx.font = 'bold 13px "Courier New"';
+    ctx.textAlign = 'center';
+    ctx.fillText(f.text, f.x, f.y);
+  });
+  ctx.globalAlpha = 1;
+
+  ctx.restore();
+}
+
+function refreshStatsUI() {
+  document.getElementById('coinsVal').textContent = Math.floor(state.coins);
+  document.getElementById('bulletsVal').textContent = state.bulletsFired;
+  document.getElementById('breaksVal').textContent = totalWallBreaks();
+  document.getElementById('statBounces').textContent = state.totalBounces;
+  document.getElementById('statTighten').textContent = Math.round(state.tightenPercent) + '%';
+  document.getElementById('statTier').textContent = (state.gunTier + 1) + ' / ' + GUN_TIERS.length;
+  document.getElementById('autoBadge').style.display = state.upgrades.autoGun > 0 ? 'block' : 'none';
+  document.getElementById('overdriveTitle').style.display = allMaxed() ? 'block' : 'none';
+  document.getElementById('overdriveDesc').style.display = allMaxed() ? 'block' : 'none';
+
+  document.getElementById('wallHpInner').style.width = Math.max(0, (state.targets[0].hp / state.targets[0].maxHp) * 100) + '%';
+  document.getElementById('wallHpInner2').style.width = Math.max(0, (state.targets[1].hp / state.targets[1].maxHp) * 100) + '%';
+
+  const tier = GUN_TIERS[state.gunTier];
+  const gunNameEl = document.getElementById('gunName');
+  const next = nextEvolutionThreshold();
+  if (next === null) {
+    gunNameEl.textContent = tier.name + ' — MAX EVOLUTION';
+    document.getElementById('gunProgInner').style.width = '100%';
+  } else {
+    const prev = tier.threshold;
+    const pct = Math.min(100, ((state.bulletsFired - prev) / (next - prev)) * 100);
+    gunNameEl.textContent = tier.name + '  (' + Math.floor(state.bulletsFired) + ' / ' + Math.round(next) + ')';
+    document.getElementById('gunProgInner').style.width = pct + '%';
+  }
+
+  refreshUpgradeUI();
+}
+
+function loop(ts) {
+  if (lastTime === null) lastTime = ts;
+  let dt = (ts - lastTime) / 1000;
+  lastTime = ts;
+  dt = Math.min(dt, 0.05);
+  if (running) update(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+/* ============================================================
+   AUTOSAVE
+   ============================================================ */
+setInterval(() => { if (running) saveState(); }, 30000);
+window.addEventListener('beforeunload', () => { if (running) saveState(); });
+
+/* ============================================================
+   START / RESET FLOW
+   ============================================================ */
+document.getElementById('startBtn').addEventListener('click', () => {
+  if (AC.state === 'suspended') AC.resume();
+  document.getElementById('startScreen').style.display = 'none';
+  running = true;
+  refreshStatsUI();
+});
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  document.getElementById('confirmReset').style.display = 'flex';
+});
+document.getElementById('confirmNo').addEventListener('click', () => {
+  document.getElementById('confirmReset').style.display = 'none';
+});
+document.getElementById('confirmYes').addEventListener('click', () => {
+  localStorage.removeItem(SAVE_KEY);
+  state = {
+    coins: 0, bulletsFired: 0, totalBounces: 0, gunTier: 0,
+    tightenPercent: 0,
+    targets: [
+      { hp: null, maxHp: null, breaks: 0 },
+      { hp: null, maxHp: null, breaks: 0 }
+    ],
+    upgrades: Object.assign({}, DEFAULT_UPGRADES), muted: false
+  };
+  resetTargetWall(0); resetTargetWall(1);
+  bullets = []; particles = []; floatTexts = [];
+  autoSweepT = 0; autoActive = false; deathZone = null; overdriveAnnounced = false;
+  document.getElementById('confirmReset').style.display = 'none';
+  refreshStatsUI();
+  saveState();
+});
+
+/* keep saved mute preference */
+const _origSetMuted = setMuted;
+setMuted = function (m) { _origSetMuted(m); state.muted = m; };
+
+loadState();
+overdriveAnnounced = allMaxed();
+refreshStatsUI();
+</script>
+</body>
+</html>

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><script>window.__HUB={"platform": "web", "id": "cp-worldrpg", "home": "/coded-hub/", "apps": [{"id": "cp-worldrpg", "pad": null}]};</script><script src="/coded-hub/kit.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Countries Ranking — Global Warfare</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- SELECT SCREEN -->
+<div id="select-screen" class="screen active">
+    <div class="bg-grid"></div>
+    <div class="select-inner">
+        <div class="title-block">
+            <div class="title-glow">🌍 COUNTRIES RANKING</div>
+            <div class="subtitle">Global Warfare Simulator</div>
+        </div>
+        <div class="search-row">
+            <input type="text" id="search-input" placeholder="🔍  Search any country..." autocomplete="off" spellcheck="false">
+            <select id="continent-filter">
+                <option value="">All Continents</option>
+                <option value="North America">North America</option>
+                <option value="South America">South America</option>
+                <option value="Europe">Europe</option>
+                <option value="Middle East">Middle East</option>
+                <option value="Asia">Asia</option>
+                <option value="Africa">Africa</option>
+                <option value="Oceania">Oceania</option>
+            </select>
+        </div>
+        <div class="country-grid" id="country-grid"></div>
+    </div>
+    <div id="selected-panel" class="selected-panel hidden">
+        <div id="selected-info"></div>
+        <button id="battle-btn" class="btn-war">⚔️ DECLARE WAR</button>
+    </div>
+</div>
+
+<!-- BATTLE SCREEN -->
+<div id="battle-screen" class="screen hidden">
+    <div class="bg-grid"></div>
+    <div class="battle-header">
+        <button id="back-btn" class="btn-icon-sm" title="Quit">✕ Surrender</button>
+        <div class="header-center">
+            <span id="turn-display" class="turn-label">TURN 1</span>
+            <span id="conquest-bar" class="conquest-bar hidden">🏆 0 conquered</span>
+        </div>
+        <button id="music-btn" class="btn-icon-sm" title="Toggle Music">🔊 Music</button>
+    </div>
+
+    <div class="battle-arena">
+        <!-- Player side -->
+        <div class="combatant" id="player-side">
+            <div class="country-flag-big" id="player-flag"></div>
+            <div class="country-name-big" id="player-name"></div>
+            <div class="hp-wrap">
+                <div class="hp-label">HP</div>
+                <div class="hp-track">
+                    <div class="hp-fill player-fill" id="player-hp-bar" style="width:100%"></div>
+                </div>
+                <span class="hp-num" id="player-hp-text">—</span>
+            </div>
+            <div class="stat-pills" id="player-stats"></div>
+            <div class="status-effect" id="player-status"></div>
+        </div>
+
+        <!-- Center -->
+        <div class="battle-center">
+            <div class="vs-ring">VS</div>
+            <div class="explosion-zone" id="explosion-zone"></div>
+            <div class="battle-status" id="battle-status">Choose your attack!</div>
+        </div>
+
+        <!-- Enemy side -->
+        <div class="combatant enemy-side" id="enemy-side">
+            <div class="country-flag-big" id="enemy-flag"></div>
+            <div class="country-name-big" id="enemy-name"></div>
+            <div class="hp-wrap">
+                <div class="hp-label">HP</div>
+                <div class="hp-track">
+                    <div class="hp-fill enemy-fill" id="enemy-hp-bar" style="width:100%"></div>
+                </div>
+                <span class="hp-num" id="enemy-hp-text">—</span>
+            </div>
+            <div class="stat-pills" id="enemy-stats"></div>
+            <div class="status-effect" id="enemy-status"></div>
+        </div>
+    </div>
+
+    <div class="battle-log-wrap">
+        <div class="battle-log" id="battle-log"></div>
+    </div>
+
+    <div class="attack-row" id="attack-row">
+        <button class="atk-btn ground" data-attack="ground">
+            <span class="atk-icon">🪖</span><span>Ground</span>
+        </button>
+        <button class="atk-btn air" data-attack="air">
+            <span class="atk-icon">✈️</span><span>Air Strike</span>
+        </button>
+        <button class="atk-btn naval" data-attack="naval">
+            <span class="atk-icon">⚓</span><span>Naval</span>
+        </button>
+        <button class="atk-btn cyber" data-attack="cyber">
+            <span class="atk-icon">💻</span><span>Cyber</span>
+        </button>
+        <button class="atk-btn economic" data-attack="economic">
+            <span class="atk-icon">💰</span><span>Sanctions</span>
+        </button>
+        <button class="atk-btn nuclear hidden" id="nuclear-btn" data-attack="nuclear">
+            <span class="atk-icon">☢️</span><span>Nuclear</span>
+        </button>
+    </div>
+</div>
+
+<!-- RESULT SCREEN -->
+<div id="result-screen" class="screen hidden">
+    <div class="bg-grid"></div>
+    <div class="result-box" id="result-box">
+        <div class="result-flag" id="result-flag"></div>
+        <div class="result-title" id="result-title"></div>
+        <div class="result-subtitle" id="result-subtitle"></div>
+        <div class="result-recap" id="result-recap"></div>
+        <div class="result-buttons">
+            <button id="next-enemy-btn" class="btn-next hidden">⚔️ NEXT ENEMY</button>
+            <button id="rematch-btn" class="btn-war">↩ REMATCH</button>
+            <button id="new-country-btn" class="btn-secondary">🌍 NEW COUNTRY</button>
+        </div>
+    </div>
+</div>
+
+<!-- Nuclear flash overlay -->
+<div id="nuke-flash" class="nuke-flash hidden"></div>
+
+<script src="countries.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
